@@ -92,16 +92,21 @@ it("retains result filters and table controls across refreshes and tab changes",
   await render();
   await clickTab("1445");
   await clickTab("results");
+  const pool = panel().querySelector<HTMLSelectElement>(
+    'select[data-portfolio-field="universe"]',
+  )!;
+  const choice = [...pool.options].find(
+    (option) => option.textContent === i18n.t("onlineReport.pools.hs300"),
+  )!.value;
+  await act(async () => {
+    pool.value = choice;
+    pool.dispatchEvent(new Event("change", { bubbles: true }));
+  });
   const table = panel().querySelector(".online-table-card")!;
   const search = table.querySelector<HTMLInputElement>(
     ".online-table-tools > input",
   )!;
-  const pool = table.querySelector<HTMLSelectElement>(
-    ".online-pool-picker select",
-  )!;
   await act(async () => {
-    pool.value = "hs300";
-    pool.dispatchEvent(new Event("change", { bubbles: true }));
     Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
       "value",
@@ -117,11 +122,11 @@ it("retains result filters and table controls across refreshes and tab changes",
   await clickTab("collection");
   await clickTab("results");
   expect(panel().querySelector(".online-table-card")).toBe(table);
-  expect(pool.value).toBe("hs300");
+  expect(pool.value).toBe(choice);
   expect(search.value).toBe("Synthetic");
   expect(
     table.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked,
-  ).toBe(false);
+  ).toBe(true);
 });
 
 it("uses exactly two navigation rows, labels time status and opens result views without more tabs", async () => {
@@ -136,10 +141,13 @@ it("uses exactly two navigation rows, labels time status and opens result views 
   );
   await clickTab("1445");
   await clickTab("results");
-  expect(panel().textContent).toContain("Synthetic 1");
+  expect(panel().textContent).toContain("Synthetic 2");
   expect(container.querySelectorAll('[role="tablist"]')).toHaveLength(2);
   expect(container.querySelector(".backtest-tabs")).toBeNull();
-  expect(container.querySelector("details")).toBeNull();
+  expect(container.querySelector(".portfolio-facts")?.textContent).toContain(
+    i18n.t("portfolio.fields.strategy"),
+  );
+  expect(container.querySelector("details[open]")).toBeNull();
 });
 
 it("groups before and bar under one time and keeps the opening snapshot only under Data", async () => {
@@ -250,10 +258,10 @@ it("keeps a failed model separate from another model's valid signal at the same 
   );
   await clickTab("1445");
   await clickTab("results");
-  expect(panel().textContent).toContain("Synthetic 1");
+  expect(panel().textContent).toContain("Synthetic 2");
   await selectModel("other");
   expect(panel().textContent).not.toContain(i18n.t("onlineWorkbench.noSignal"));
-  expect(panel().textContent).not.toContain("Synthetic 1");
+  expect(panel().textContent).not.toContain("Synthetic 2");
   await clickTab("results");
   expect(panel().textContent).toContain(
     i18n.t("onlinePipeline.reasons.data_not_ready_before_deadline"),
@@ -294,7 +302,7 @@ it.each(["en", "zh"])(
     expect(panel().textContent).toContain(i18n.t("onlineWorkbench.noSignal"));
     unpublished = false;
     await act(async () => vi.advanceTimersByTimeAsync(5_000));
-    expect(panel().textContent).toContain("Synthetic 1");
+    expect(panel().textContent).toContain("Synthetic 2");
     // A previously read history disappearing is a real error; retain its last valid signals.
     configureClient(
       new AxonXClient(async (url, init) => {
@@ -317,7 +325,7 @@ it.each(["en", "zh"])(
     expect(container.textContent).toContain(
       i18n.t("onlineWorkbench.historyError"),
     );
-    expect(panel().textContent).toContain("Synthetic 1");
+    expect(panel().textContent).toContain("Synthetic 2");
   },
 );
 
@@ -390,14 +398,14 @@ it("shows only the signal table in daily results without nested result views", a
   await render();
   await clickTab("1445");
   await clickTab("results");
-  expect(panel().textContent).toContain("Synthetic 1");
+  expect(panel().textContent).toContain("Synthetic 2");
   expect(
     panel().querySelector(
       `[aria-label="${i18n.t("onlineWorkbench.resultView")}"]`,
     ),
   ).toBeNull();
   expect(
-    panel().querySelector(`[aria-label="${i18n.t("backtest.universe")}"]`),
+    panel().querySelector('select[data-portfolio-field="universe"]'),
   ).not.toBeNull();
   expect(panel().querySelectorAll(".online-revision")).toHaveLength(0);
 });
@@ -406,10 +414,10 @@ it("never substitutes current signals, stages or logs for an empty historical da
   await render();
   await clickTab("1445");
   await clickTab("results");
-  expect(panel().textContent).toContain("Synthetic 1");
+  expect(panel().textContent).toContain("Synthetic 2");
   await date("2020-01-01");
   expect(panel().textContent).toContain(i18n.t("onlineWorkbench.noSignal"));
-  expect(panel().textContent).not.toContain("Synthetic 1");
+  expect(panel().textContent).not.toContain("Synthetic 2");
   expect(panel().textContent).not.toContain(
     i18n.t("onlineWorkbench.noTaskRecord"),
   );
@@ -427,7 +435,7 @@ it("keeps a daily archive readable after its child is replaced and metadata refr
   await render();
   await clickTab("1445");
   await clickTab("results");
-  expect(panel().textContent).toContain("Synthetic 1");
+  expect(panel().textContent).toContain("Synthetic 2");
   const playground = createPlayground();
   configureClient(
     new AxonXClient(async (url, init) => {
@@ -443,7 +451,7 @@ it("keeps a daily archive readable after its child is replaced and metadata refr
   expect(container.textContent).toContain(
     i18n.t("onlineWorkbench.historyError"),
   );
-  expect(panel().textContent).toContain("Synthetic 1");
+  expect(panel().textContent).toContain("Synthetic 2");
 });
 
 it("loads the daily parent archive without discovering current inference children", async () => {
@@ -460,10 +468,10 @@ it("loads the daily parent archive without discovering current inference childre
   expect(container.querySelectorAll("datalist option")).toHaveLength(12);
   await clickTab("1445");
   await clickTab("results");
-  expect(panel().textContent).toContain("Synthetic 1");
+  expect(panel().textContent).toContain("Synthetic 2");
   await date("2020-01-01");
   expect(panel().textContent).toContain(i18n.t("onlineWorkbench.noSignal"));
-  expect(panel().textContent).not.toContain("Synthetic 1");
+  expect(panel().textContent).not.toContain("Synthetic 2");
 });
 
 it("keeps archived models separate when another planned model has no result", async () => {
@@ -475,10 +483,10 @@ it("keeps archived models separate when another planned model has no result", as
   await render();
   await clickTab("1445");
   await clickTab("results");
-  expect(panel().textContent).toContain("Synthetic 1");
+  expect(panel().textContent).toContain("Synthetic 2");
   await selectModel("other");
   expect(panel().textContent).toContain(i18n.t("onlineWorkbench.noSignal"));
-  expect(panel().textContent).not.toContain("Synthetic 1");
+  expect(panel().textContent).not.toContain("Synthetic 2");
 });
 
 it("does not substitute a current worker for a missing daily archived result", async () => {
@@ -489,7 +497,7 @@ it("does not substitute a current worker for a missing daily archived result", a
   await clickTab("1445");
   await clickTab("results");
   expect(panel().textContent).toContain(i18n.t("onlineWorkbench.noSignal"));
-  expect(panel().textContent).not.toContain("Synthetic 1");
+  expect(panel().textContent).not.toContain("Synthetic 2");
 });
 
 it("keeps quality sources within the selected scope and displays checks directly", async () => {
@@ -633,9 +641,9 @@ it("consolidates the slot navigation and removes completed status-only predictio
   }));
   await render();
   await clickTab("results");
-  expect(panel().textContent).toContain("Synthetic 1");
+  expect(panel().textContent).toContain("Synthetic 2");
   expect(panel().querySelector(".online-metrics")).toBeNull();
-  expect(panel().querySelector(".online-signal-toolbar")).not.toBeNull();
+  expect(panel().querySelector(".portfolio-target-summary")).not.toBeNull();
   expect(panel().querySelector(".online-summary")).toBeNull();
   expect(panel().querySelector(".pipeline-model-content")).toBeNull();
   expect(panel().querySelector(".online-stage-heading")).toBeNull();

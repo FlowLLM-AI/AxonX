@@ -11,6 +11,10 @@ import { Picker, Select } from "../../shared/ui/Select";
 import { TaskLogPanel } from "../tasks/TaskLogPanel";
 import type { TaskNode } from "../tasks/tree";
 import { ComparisonResults } from "./ComparisonResults";
+import { BacktestView } from "../research/backtest/BacktestView";
+import type { BacktestArtifact } from "../research/backtest/types";
+import { isRecord } from "../../shared/lib/values";
+import { dateInput } from "../../shared/lib/format";
 import {
   compareError,
   compareModels,
@@ -67,9 +71,13 @@ export function ComparePipeline({
       : currentStage === "download"
         ? currentNodes
         : ownedCompareNodes(
-            model?.roles[
-              currentStage === "results" ? "comparison" : currentStage
-            ] || [],
+            currentStage === "backtest"
+              ? ["history_prediction", "history_portfolio", "backtest"].flatMap(
+                  (role) => model?.roles[role] || [],
+                )
+              : model?.roles[
+                  currentStage === "results" ? "comparison" : currentStage
+                ] || [],
             currentNodes,
           );
   const featureLog =
@@ -77,17 +85,20 @@ export function ComparePipeline({
       (node) =>
         node.status?.state === "failed" || node.record.state === "failed",
     ) ||
+    stageNodes.find(
+      (node) =>
+        node.status?.state === "running" || node.record.state === "running",
+    ) ||
     stageNodes
       .filter((node) => node.record.child_task_id?.startsWith("etl#"))
       .at(-1) ||
-    stageNodes[0];
+    stageNodes.at(-1);
   const scope = preparation ? currentStage : `${model?.name}:${currentStage}`;
-  const source =
-    currentStage === "etl"
+  const source = logIds[scope]
+    ? stageNodes.find((node) => identity(node) === logIds[scope])
+    : ["etl", "backtest"].includes(currentStage)
       ? featureLog
-      : logIds[scope]
-        ? stageNodes.find((node) => identity(node) === logIds[scope])
-        : stageNodes[0];
+      : stageNodes[0];
   const logs = currentStage === "logs" ? parent : source?.status;
   const badge = (state: string) => (
     <span className={`online-status status-${state}`}>
@@ -101,9 +112,18 @@ export function ComparePipeline({
       <div className="compare-stage-list">
         {selected.map((step) => {
           const state = compareStageState(step, parent);
-          const node = step.name.endsWith(":online_source")
-            ? undefined
-            : source;
+          const phase = step.name.split(":").at(-1)!;
+          const record = model?.roles[phase]?.at(-1);
+          const node =
+            phase === "online_source"
+              ? undefined
+              : currentStage === "backtest"
+                ? currentNodes.find(
+                    (item) =>
+                      item.record.child_task_id === record?.child_task_id &&
+                      item.record.started_at === record?.started_at,
+                  )
+                : source;
           const failedChild = node?.status?.error || node?.record.error;
           const rawError =
             state === "failed"
@@ -190,6 +210,7 @@ export function ComparePipeline({
     { id: "prediction", label: t("nightly.offlinePrediction") },
     { id: "portfolio", label: t("nightly.portfolioConstruction") },
     { id: "results", label: t("nightly.signalComparison") },
+    { id: "backtest", label: t("nightly.backtestReport") },
   ];
   const phase = {
     etl: "etl",
@@ -204,13 +225,18 @@ export function ComparePipeline({
     : steps.filter(
         (step) =>
           step.name.endsWith(`:${phase}`) ||
+          (currentStage === "backtest" &&
+            ["history_prediction", "history_portfolio", "backtest"].some(
+              (phase) => step.name.endsWith(`:${phase}`),
+            )) ||
           (currentStage === "results" &&
             step.name.endsWith(":online_source") &&
             step.state === "failed"),
       );
   const logToolbar = (
     <div className="daily-log-source">
-      {!preparation ? null : stageNodes.length > 1 ? (
+      {!preparation && currentStage !== "backtest" ? null : stageNodes.length >
+        1 ? (
         <label className="pipeline-log-source">
           {t("onlinePipeline.logSource")}
           <Select
@@ -288,6 +314,18 @@ export function ComparePipeline({
     )
       ? parent.error
       : "";
+  const backtest = isRecord(model?.outcome.backtest)
+    ? model.outcome.backtest
+    : null;
+  const backtestMeta =
+    backtest?.status === "done" && isRecord(backtest.output_params)
+      ? ({
+          ...parent,
+          task_type: "backtest",
+          input_sources: backtest.input_sources,
+          output_params: backtest.output_params,
+        } as BacktestArtifact)
+      : null;
   return (
     <article className="online-report pipeline-report online-daily-workbench compare-workbench">
       <ReplicaNotice replica={parent.replica} state={parent.state} />
@@ -349,6 +387,21 @@ export function ComparePipeline({
             role="tabpanel"
             aria-label={stageTabs.find((tab) => tab.id === currentStage)?.label}
           >
+            {currentStage === "backtest" && backtest && (
+              <div className="nightly-backtest-summary">
+                <strong>{t("nightly.backtestRange")}</strong>
+                <span>
+                  {backtest.start_date
+                    ? dateInput(String(backtest.start_date))
+                    : "—"}{" "}
+                  →{" "}
+                  {backtest.end_date
+                    ? dateInput(String(backtest.end_date))
+                    : "—"}
+                </span>
+                {badge(String(backtest.status))}
+              </div>
+            )}
             {!preparation && !selectedSteps.length && model && (
               <div className="compare-active-model">
                 <strong>{model.label}</strong>
@@ -376,7 +429,11 @@ export function ComparePipeline({
             {currentStage === "results" && model && (
               <ComparisonResults model={model} target={target} />
             )}
-            {currentStage !== "results" && logPanel}
+            {currentStage === "backtest" && backtestMeta ? (
+              <BacktestView meta={backtestMeta} target={target} />
+            ) : (
+              currentStage !== "results" && logPanel
+            )}
           </section>
         </>
       )}

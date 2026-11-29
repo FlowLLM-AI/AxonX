@@ -4,6 +4,8 @@ import { useAsyncResource } from "../../shared/hooks/useAsyncResource";
 import { Select } from "../../shared/ui/Select";
 import { loadPortfolioSignals } from "./api";
 import { PortfolioSelector } from "./PortfolioSelector";
+import { PortfolioTargets } from "./PortfolioTargets";
+import { usePortfolioSelection } from "./portfolio";
 import type { ResearchTask } from "./types";
 
 export function PortfolioView({
@@ -14,7 +16,9 @@ export function PortfolioView({
   target?: string;
 }) {
   const { t } = useTranslation();
-  const [selected, setSelected] = useState("0");
+  const [selected, setSelected, unavailable] = usePortfolioSelection(
+    meta.output_params.portfolios,
+  );
   const [day, setDay] = useState("");
   const plan = meta.output_params.portfolios[Number(selected)];
   const topN = Number(plan?.portfolio_id.top_n);
@@ -27,21 +31,14 @@ export function PortfolioView({
   const { data, error, loading } = useAsyncResource(load);
   const dates = [...new Set(data?.map((row) => row.trade_date) || [])].sort();
   const selectedDate = dates.includes(day) ? day : dates.at(-1) || "";
-  const visible = data
-    ?.filter(
-      (row) =>
-        row.trade_date === selectedDate &&
-        row.is_portfolio_candidate &&
-        row.target_rank !== null &&
-        row.target_rank <= topN,
-    )
-    .sort((left, right) => left.target_rank! - right.target_rank!);
+  const visible = data?.filter((row) => row.trade_date === selectedDate);
   return (
     <section className="viz-card wide portfolio-view">
       <PortfolioSelector
         portfolios={meta.output_params.portfolios}
         value={selected}
         onChange={setSelected}
+        unavailable={unavailable}
       />
       <section className="portfolio-targets">
         <header>
@@ -65,31 +62,7 @@ export function PortfolioView({
         ) : !visible?.length ? (
           <p>{t("portfolio.empty")}</p>
         ) : (
-          <div className="compare-table-wrap">
-            <table className="compare-table">
-              <thead>
-                <tr>
-                  {["date", "code", "rank", "weight"].map((key) => (
-                    <th key={key}>{t(`portfolio.${key}`)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visible?.map((row) => (
-                  <tr
-                    key={`${row.trade_date}:${row.trade_time}:${row.ts_code}`}
-                  >
-                    <td>
-                      {row.trade_date} {row.trade_time}
-                    </td>
-                    <td>{row.ts_code}</td>
-                    <td>{row.target_rank}</td>
-                    <td>{(100 / topN).toFixed(2)}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <PortfolioTargets key={selected} rows={visible || []} topN={topN} />
         )}
       </section>
     </section>

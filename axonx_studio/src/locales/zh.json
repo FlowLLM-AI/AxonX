@@ -193,7 +193,9 @@
       "etl": "更新历史特征",
       "online_source": "检查在线结果",
       "comparison": "比对预测",
-      "backtest": "评估投资组合"
+      "backtest": "评估投资组合",
+      "history_prediction": "历史预测",
+      "history_portfolio": "历史组合"
     },
     "units": {
       "requests": "证券请求",
@@ -829,14 +831,17 @@
       "orders": "委托记录",
       "positions": "持仓记录",
       "trades": "交易记录",
-      "daily": "每日账本"
+      "daily": "每日账本",
+      "labels": "个股收益",
+      "diagnostics": "股池效果"
     },
-    "portfolioConstruction": "组合构建"
+    "portfolioConstruction": "组合构建",
+    "backtestRange": "回测区间"
   },
   "onlineReport": {
     "tabsLabel": "在线报告",
     "tabs": {
-      "signal": "信号",
+      "signal": "候选与目标",
       "portfolio": "模拟组合",
       "performance": "历史表现",
       "history": "提交记录",
@@ -857,7 +862,7 @@
     "historyHint": "每日任务保留当天最终信号及其来源；查看其他交易日请打开对应日期的任务。",
     "effective": "有效版本",
     "superseded": "已被替代",
-    "incomplete": "市场覆盖不完整，组合表现存在数据缺口。",
+    "incomplete": "本次发布包含未完整评估的组合，请查看相关明细。",
     "suspensionAssumption": "当前组合配置将缺失行情视为停牌。",
     "missingDates": "缺失信号日期",
     "strategy": "组合",
@@ -872,10 +877,6 @@
     "provenance": "模型、策略与提交详情",
     "commitId": "提交 ID",
     "strategyId": "策略标识",
-    "recordedPool": "策略股池",
-    "viewPoolOnly": "仅查看筛选 · 已发布策略：{{pool}}",
-    "unknownPool": "当前策略股池定义暂不支持，仅展示所选查看股池。",
-    "missingPoolContext": "该记录缺少此股池所需的信号时点字段，需要重新生成预测。",
     "pools": {
       "all": "全市场",
       "hs300": "沪深300",
@@ -884,7 +885,6 @@
       "estimated_total_market_cap": "市值前{{percent}}%",
       "amount_to_signal": "成交额前{{percent}}%"
     },
-    "buyableOnly": "仅可买",
     "netReturn": "复合净收益",
     "performanceHint": "按所选日期区间重新计算，包含模拟交易成本。",
     "drawdown": "回撤",
@@ -892,7 +892,7 @@
     "cost": "交易成本",
     "dailyLedger": "每日组合账本",
     "summary": "周期汇总",
-    "labelsPending": "信号质量指标需要成熟标签，由后续回测评价。",
+    "labelsPending": "最新预测等待下一交易日同一时点的行情后成熟。",
     "columns": {
       "original_rank": "原始排名",
       "pool_rank": "池内排名",
@@ -945,7 +945,34 @@
       "year": "年度",
       "quarter": "季度",
       "month": "月度"
-    }
+    },
+    "outcomeHint": "次交易日同一时点的复权收益，按预测当时的股池和排名统计。未成熟或缺行情不计作零收益。",
+    "nextReturn": "次交易日收益",
+    "outcomeStatus": "评价状态",
+    "settledOn": "目标交易日",
+    "validLabels": "有效目标股票",
+    "outcomes": {
+      "top_n_return": "Top N 平均收益",
+      "pool_return": "股池平均收益",
+      "ic": "IC",
+      "rank_ic": "Rank IC",
+      "excess_return": "相对股池超额",
+      "ndcg": "NDCG"
+    },
+    "labelStatuses": {
+      "valid": "已成熟",
+      "pending": "待成熟",
+      "missing_data": "缺行情",
+      "suspended": "停牌",
+      "delisted": "已退市"
+    },
+    "previousOutcomes": "上次预测效果",
+    "currentPrediction": "本次预测",
+    "showPreviousStocks": "查看原始选股",
+    "hidePreviousStocks": "收起选股明细",
+    "outcomesUnavailable": "收益评价暂不可用",
+    "validPoolLabels": "股池有效样本",
+    "partialOutcomes": "部分目标股票或股池成员缺少行情，收益均值仅使用有效样本。"
   },
   "replica": {
     "coverage": "文件覆盖范围与省略项",
@@ -1143,13 +1170,13 @@
     }
   },
   "topComparison": {
-    "topN": "Top N",
+    "topN": "诊断显示范围",
     "invalid": "Top N 比对产物无效",
     "unavailable": "这份历史比对没有 Top N 明细，重新运行预测比对后生成。",
     "scope": "股池",
-    "buyable": "策略可买股票池",
+    "buyable": "当前股池候选",
     "allMarket": "全市场",
-    "all": "全市场模型预测",
+    "all": "全部预测（诊断）",
     "onlyDifferences": "只看差异",
     "counts": "在线 {{online}} / 离线 {{offline}} 只",
     "order": "数值顺序：在线 / 离线",
@@ -1235,6 +1262,39 @@
     "code": "股票",
     "rank": "排名",
     "weight": "目标权重",
-    "empty": "没有可用目标。"
+    "empty": "没有可用目标。",
+    "fields": {
+      "universe": "股票池",
+      "strategy": "持仓规则",
+      "top_n": "选股数量",
+      "score_selection": "分数来源",
+      "allocation": "分配方式",
+      "trade_time": "信号时点"
+    },
+    "fixedExpiry": "固定持有{{count}}个交易日",
+    "fixedExpiry_one": "固定持有{{count}}个交易日",
+    "fixedExpiry_other": "固定持有{{count}}个交易日",
+    "rankRetention": "按排名留仓 · 最少 {{days}} 天 · 排名缓冲 {{buffer}} 倍 · 替换 {{percent}}%",
+    "mean": "分数均值",
+    "rank_mean": "排名均值",
+    "seedCount": "{{count}}个 seed",
+    "equalSlot": "等额名额",
+    "adjusted": "已切换至存在的组合，相关参数已同步调整。",
+    "unavailable": "此前选择的组合不在本次结果中，当前显示本次已有组合。",
+    "slots": "入选 {{count}} / {{total}} 个名额",
+    "unallocated": "未分配目标比例 {{percent}}%",
+    "score": "最终分数",
+    "consistency": "当前组合一致性",
+    "stage": "核对阶段",
+    "result": "结果",
+    "ledger": "持仓与成交",
+    "fullPeriod": "全期统计（图表区间单独显示）",
+    "candidateTop30": "候选 Top30（信号排名）",
+    "offlineRows": "离线行数",
+    "onlineRows": "在线行数",
+    "showCandidates": "显示全部已记录候选",
+    "isTarget": "是否入选",
+    "seedCount_one": "{{count}}个 seed",
+    "seedCount_other": "{{count}}个 seed"
   }
 }

@@ -66,11 +66,13 @@ it.each(["en", "zh"])(
       await act(async () =>
         root.render(<PortfolioView meta={meta} target="remote" />),
       );
-      expect(container.querySelector("details")).toBeNull();
+      expect(
+        container.querySelector(".portfolio-facts")?.textContent,
+      ).toContain(i18n.t("portfolio.equalSlot"));
       expect(container.querySelector("tbody")?.textContent).toContain("20.00%");
       expect(container.querySelectorAll("tbody tr")).toHaveLength(5);
       const select = container.querySelector<HTMLSelectElement>(
-        `select[aria-label="${i18n.t("backtest.portfolio")} · top_n"]`,
+        'select[data-portfolio-field="top_n"]',
       )!;
       await act(async () => {
         select.value = "10";

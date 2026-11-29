@@ -61,9 +61,11 @@ it.each(["en", "zh"])(
         ).not.toBeNull();
       });
       const selector = container.querySelector<HTMLSelectElement>(
-        '.portfolio-selector select[aria-label$=" · universe"]',
+        '.portfolio-selector select[data-portfolio-field="universe"]',
       );
-      expect(selector?.selectedOptions[0].textContent).toBe("all");
+      expect(selector?.selectedOptions[0].textContent).toBe(
+        i18n.t("onlineReport.pools.all"),
+      );
       expect(container.querySelector(".base-files-card")).toBeNull();
       expect(container.querySelector(".artifact-kpis")).toBeNull();
       expect(container.textContent).not.toContain(
@@ -76,7 +78,9 @@ it.each(["en", "zh"])(
         selector!.value = selector!.options[1].value;
         selector!.dispatchEvent(new Event("change", { bubbles: true }));
       });
-      expect(selector?.selectedOptions[0].textContent).toContain("hs300");
+      expect(selector?.selectedOptions[0].textContent).toContain(
+        i18n.t("onlineReport.pools.hs300"),
+      );
       for (const index of [0, 1]) {
         expect(previewWorkspaceFile).toHaveBeenCalledWith(
           {

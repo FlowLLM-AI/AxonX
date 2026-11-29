@@ -117,7 +117,9 @@ export function Performance({
           ),
         ]}
       />
-      <h3>{t("onlineReport.summary")}</h3>
+      <h3>
+        {t("onlineReport.summary")} · {t("portfolio.fullPeriod")}
+      </h3>
       <ReportTable
         rows={summary}
         columns={[

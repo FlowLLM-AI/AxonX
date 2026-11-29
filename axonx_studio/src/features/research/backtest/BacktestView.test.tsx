@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../i18n";
 import { taskStatus } from "../../../playground/data";
 import { BacktestView } from "./BacktestView";
-import { loadBacktest } from "./api";
+import { loadBacktest, loadBacktestLedger, loadBacktestTargets } from "./api";
 import type {
   BacktestArtifact,
   ChartRow,
@@ -14,7 +14,11 @@ import type {
 
 // @vitest-environment jsdom
 
-vi.mock("./api", () => ({ loadBacktest: vi.fn() }));
+vi.mock("./api", () => ({
+  loadBacktest: vi.fn(),
+  loadBacktestLedger: vi.fn(),
+  loadBacktestTargets: vi.fn(),
+}));
 vi.mock("./BacktestChart", () => ({
   BacktestChart: ({
     rows,
@@ -94,6 +98,88 @@ const render = async () => {
   );
 };
 describe("stock backtest report", () => {
+  it.each(["en", "zh"])(
+    "loads the frozen targets and actual ledger on demand in %s",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      const published: BacktestArtifact = {
+        ...meta,
+        output_params: {
+          ...meta.output_params,
+          protocol: {
+            ...meta.output_params.protocol,
+            portfolio_task_id: "portfolio#sample",
+          },
+          portfolios: [
+            {
+              ...meta.output_params.portfolios[0],
+              artifacts: {
+                ...meta.output_params.portfolios[0].artifacts,
+                positions: "all_positions",
+              },
+            },
+          ],
+        },
+      };
+      vi.mocked(loadBacktestTargets).mockResolvedValue([
+        {
+          trade_date: "20260105",
+          trade_time: "1445",
+          ts_code: "FROZEN",
+          pred: 0.7,
+          target_rank: 1,
+          is_portfolio_candidate: true,
+        },
+        {
+          trade_date: "20260104",
+          trade_time: "1445",
+          ts_code: "OTHER_DATE",
+          pred: 0.9,
+          target_rank: 1,
+          is_portfolio_candidate: true,
+        },
+      ]);
+      vi.mocked(loadBacktestLedger).mockResolvedValue({
+        positions: [
+          { trade_date: "20260105", ts_code: "ACTUAL", weight: 0.37 },
+        ],
+        orders: [],
+        trades: [],
+      });
+      await act(async () =>
+        root.render(<BacktestView meta={published} target="remote" />),
+      );
+      expect(loadBacktestTargets).not.toHaveBeenCalled();
+      expect(loadBacktestLedger).not.toHaveBeenCalled();
+      const open = async (label: string) =>
+        act(async () => {
+          [
+            ...container.querySelectorAll<HTMLButtonElement>(
+              ".backtest-tabs button",
+            ),
+          ]
+            .find((button) => button.textContent === label)!
+            .click();
+        });
+      await open(i18n.t("portfolio.targets"));
+      expect(loadBacktestTargets).toHaveBeenCalledWith(published, "0", {
+        target: "remote",
+        signal: expect.any(AbortSignal),
+      });
+      expect(container.textContent).toContain("FROZEN");
+      expect(container.textContent).not.toContain("OTHER_DATE");
+      expect(container.textContent).toContain("100.00%");
+      await open(i18n.t("portfolio.ledger"));
+      expect(loadBacktestLedger).toHaveBeenCalledWith(published, "0", {
+        target: "remote",
+        signal: expect.any(AbortSignal),
+      });
+      expect(container.textContent).toContain("ACTUAL");
+      expect(container.textContent).toContain("37.00%");
+      expect(container.textContent).not.toContain("FROZEN");
+    },
+  );
+
   it.each(["en", "zh"])(
     "renders dynamic NDCG and provisional evaluation in %s",
     async (language) => {
@@ -293,6 +379,8 @@ it("ignores a stale universe response after selection changes", async () => {
     select.dispatchEvent(new Event("change", { bubbles: true }));
   });
   await act(async () => finish({ daily: [], summary: [] }));
-  expect(select.selectedOptions[0].textContent).toContain("hs300");
+  expect(select.selectedOptions[0].textContent).toContain(
+    i18n.t("onlineReport.pools.hs300"),
+  );
   expect(container.querySelector(".backtest-report")).not.toBeNull();
 });

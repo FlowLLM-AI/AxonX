@@ -68,6 +68,17 @@ export function compareModels(parent: TaskMetadata, nodes: TaskNode[]) {
           ]),
         );
         roles.etl = etlTaskRecords(parent, name);
+        for (const [role, stage] of Object.entries({
+          history_prediction: model.predict,
+          history_portfolio: model.portfolio,
+          backtest: model.backtest,
+        })) {
+          roles[role] = records.filter(
+            (record) =>
+              isRecord(stage) &&
+              record.node_name === `${name}-history-${stage.reg_name}`,
+          );
+        }
         const roots = Object.values(roles).flat();
         const children = ownedCompareNodes(roots, nodes);
         const steps = parent.steps.filter((step) => step.group === name);

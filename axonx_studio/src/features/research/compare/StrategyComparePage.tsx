@@ -16,6 +16,7 @@ import {
 } from "../../../shared/lib/format";
 import { upstreamTaskIds } from "../../../shared/lib/tasks";
 import { PortfolioSelector } from "../PortfolioSelector";
+import { usePortfolioSelection } from "../portfolio";
 import { getResearchTask, listResearchTasks } from "../api";
 import { loadBacktestDaily } from "../backtest/api";
 import type { BacktestArtifact, DailyRow } from "../backtest/types";
@@ -90,8 +91,6 @@ export default function StrategyComparePage({
   } = useAsyncResource(loadList);
   const tasks = summaries ?? EMPTY_TASKS;
 
-  const [universeA, setUniverseA] = useState("");
-  const [universeB, setUniverseB] = useState("");
   const loadSelected = useCallback(
     async (signal: AbortSignal) => {
       const ids = [idA, idB].filter((id) =>
@@ -112,6 +111,12 @@ export default function StrategyComparePage({
   } = useAsyncResource(loadSelected);
   const taskA = selectedTasks?.find((task) => task.task_id === idA) || null;
   const taskB = selectedTasks?.find((task) => task.task_id === idB) || null;
+  const [universeA, setUniverseA, unavailableA] = usePortfolioSelection(
+    taskA?.output_params.portfolios || [],
+  );
+  const [universeB, setUniverseB, unavailableB] = usePortfolioSelection(
+    taskB?.output_params.portfolios || [],
+  );
   const settingsA = comparisonSettings(taskA);
   const settingsB = comparisonSettings(taskB);
   const selectedA = taskA?.output_params.portfolios[Number(universeA)]
@@ -273,6 +278,7 @@ export default function StrategyComparePage({
                   </strong>
                   {task && (
                     <PortfolioSelector
+                      unavailable={index === 0 ? unavailableA : unavailableB}
                       label={`${t("backtest.portfolio")} ${index === 0 ? "A" : "B"}`}
                       portfolios={task.output_params.portfolios}
                       value={index === 0 ? selectedA : selectedB}

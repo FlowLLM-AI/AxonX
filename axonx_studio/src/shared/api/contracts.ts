@@ -493,7 +493,7 @@ export type StockReportSettings = {
   strategy_identity: string;
   dimensions: BacktestDimensions;
   date_range: Record<string, string>;
-  portfolio: Record<string, unknown>;
+  universes: Array<PortfolioUniverse>;
   portfolios: Record<string, Record<string, unknown>>;
   score_selection: Record<string, unknown>;
   evaluation_status: "done" | "incomplete_market_data";

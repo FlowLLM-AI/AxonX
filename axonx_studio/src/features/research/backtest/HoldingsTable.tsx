@@ -51,14 +51,13 @@ export function HoldingsPanel({
         return comparison * (sort.direction === "asc" ? 1 : -1);
       })
     : holdings;
-  const holdingDomain = (key: "prediction" | "daily_return" | "weight") => {
+  const holdingDomain = (key: "prediction" | "daily_return") => {
     const values = holdings.map((item) => item[key]);
     return new Set(values).size > 1 ? dataBarDomain(values) : undefined;
   };
   const domains = {
     prediction: holdingDomain("prediction"),
     daily_return: holdingDomain("daily_return"),
-    weight: holdingDomain("weight"),
   };
   const holdingHeader = (key: keyof Holding, label: string) => {
     const active = sort?.key === key;
@@ -103,7 +102,7 @@ export function HoldingsPanel({
     <section className="viz-card holdings-panel">
       <header>
         <div>
-          <small>TOP 30 HOLDINGS</small>
+          <small>{t("portfolio.candidateTop30")}</small>
           <h3>
             {row?.trade_date || "—"} · {holdings.length} {t("backtest.stocks")}
           </h3>
@@ -145,7 +144,6 @@ export function HoldingsPanel({
               {holdingHeader("name", t("backtest.name"))}
               {holdingHeader("prediction", t("backtest.prediction"))}
               {holdingHeader("daily_return", t("backtest.return"))}
-              {holdingHeader("weight", t("backtest.weight"))}
             </tr>
           </thead>
           <tbody>
@@ -168,13 +166,6 @@ export function HoldingsPanel({
                     value={item.daily_return}
                     format={percent}
                     domain={domains.daily_return}
-                  />
-                </td>
-                <td>
-                  <SummaryDataCell
-                    value={item.weight}
-                    format={percent}
-                    domain={domains.weight}
                   />
                 </td>
               </tr>

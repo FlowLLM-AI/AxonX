@@ -249,11 +249,12 @@ export function Select({
   onChange,
   className,
   id,
+  label,
   ...props
 }: Omit<
   SelectHTMLAttributes<HTMLSelectElement>,
   "value" | "defaultValue" | "multiple"
-> & { value: string | number }) {
+> & { value: string | number; label?: string }) {
   const native = useRef<HTMLSelectElement>(null);
   const wrapper = useRef<HTMLDivElement>(null);
   const options = Children.toArray(children)
@@ -273,6 +274,7 @@ export function Select({
     <div className="select-field" ref={wrapper}>
       <Picker
         id={id}
+        label={label}
         className={className}
         ariaLabel={props["aria-label"]}
         labelledBy={props["aria-labelledby"]}

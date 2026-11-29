@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { taskStatus } from "../../playground/data";
 import { axonx } from "../../shared/api/client";
+import type { InputSource } from "../../shared/api/contracts";
 import { getResearchTask, listResearchTasks } from "./api";
 
 afterEach(() => vi.restoreAllMocks());
@@ -50,4 +51,58 @@ it("checks selected task identity and category before exposing a research output
   await expect(getResearchTask("train", "train#another")).rejects.toThrow(
     "Research task changed",
   );
+});
+
+it.each(["run", "artifact"])(
+  "rejects a backtest source whose %s changed after publication",
+  async (changed) => {
+    const task = taskStatus("portfolio", "portfolio#sample");
+    const artifact = { path: "rankings.parquet", size: 100, revision: "100:1" };
+    task.output_params.artifacts = { rankings: artifact };
+    const expected: InputSource = {
+      started_at: task.started_at,
+      artifacts: { rankings: { ...artifact } },
+    };
+    if (changed === "run") task.started_at = "2026-01-02T00:00:00Z";
+    else artifact.revision = "100:2";
+    vi.spyOn(axonx, "invoke").mockResolvedValue(task);
+    await expect(
+      getResearchTask("portfolio", task.task_id, {}, expected),
+    ).rejects.toThrow("Research source changed since publication");
+  },
+);
+
+it("verifies the published source before projecting a sampled display replica", async () => {
+  const task = taskStatus("portfolio", "portfolio#sample");
+  const artifact = { path: "rankings.parquet", size: 100, revision: "100:1" };
+  task.output_params.artifacts = { rankings: artifact };
+  const expected: InputSource = {
+    started_at: task.started_at,
+    artifacts: { rankings: artifact },
+  };
+  task.replica = {
+    purpose: "display",
+    snapshot: null,
+    log: null,
+    source_revision: "run:1",
+    policy_revision: "display:3",
+    files: {
+      "rankings.parquet": {
+        size: 10,
+        revision: "100:1:['20260106']",
+        sampled: true,
+        rows: 1,
+        source_rows: 10,
+        dates: ["20260106"],
+      },
+    },
+    omitted: {},
+    source_log_path: "",
+  };
+  vi.spyOn(axonx, "invoke").mockResolvedValue(task);
+  const result = await getResearchTask("portfolio", task.task_id, {}, expected);
+  expect(result.output_params.artifacts.rankings.revision).toBe(
+    "100:1:['20260106']",
+  );
+  expect(task.output_params.artifacts).toEqual({ rankings: artifact });
 });

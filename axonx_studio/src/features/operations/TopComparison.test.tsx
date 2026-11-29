@@ -52,6 +52,28 @@ function fixture(): TopComparisonData {
     scopes: { buyable: group, all: structuredClone(group) },
   };
 }
+function publication() {
+  const snapshot = fixture();
+  return {
+    version: 2,
+    key: snapshot.key,
+    portfolios: Object.fromEntries(
+      [10, 5].map((n) => [
+        String(n),
+        {
+          universe: snapshot.universe,
+          score_selection: snapshot.score_selection,
+          strategy: { kind: "fixed_expiry", holding_days: 10 },
+          top_n: n,
+          allocation: "equal_slot",
+          trade_time: "1445",
+        },
+      ]),
+    ),
+    universes: { all: snapshot },
+    stages: { "10": {}, "5": {} },
+  };
+}
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
@@ -86,7 +108,7 @@ it.each(["en", "zh"])(
     await i18n.changeLanguage(language);
     vi.mocked(previewWorkspaceFile).mockResolvedValue({
       kind: "json",
-      data: fixture(),
+      data: publication(),
       truncated: false,
     } as Awaited<ReturnType<typeof previewWorkspaceFile>>);
     const container = document.createElement("div");
@@ -117,31 +139,30 @@ it.each(["en", "zh"])(
       );
       expect(headers).toContain(i18n.t("topComparison.code"));
       expect(headers).toContain(i18n.t("topComparison.name"));
-      expect(container.querySelectorAll("select")).toHaveLength(0);
-      expect(
-        container.querySelectorAll('.online-table-tools [role="combobox"]'),
-      ).toHaveLength(2);
-      expect(
-        container.querySelectorAll(".top-comparison-summary"),
-      ).toHaveLength(1);
-      const topN = container.querySelector<HTMLButtonElement>(
-        `[role="combobox"][aria-label="${i18n.t("topComparison.topN")}"]`,
+      const topN = container.querySelector<HTMLSelectElement>(
+        'select[data-portfolio-field="top_n"]',
       )!;
-      await act(async () => topN.click());
-      await act(async () =>
-        [...document.querySelectorAll<HTMLButtonElement>('[role="option"]')]
-          .find((option) => option.textContent?.includes("Top 5"))!
-          .click(),
-      );
+      await act(async () => {
+        topN.value = "5";
+        topN.dispatchEvent(new Event("change", { bubbles: true }));
+      });
       expect(container.textContent).toContain(
         i18n.t("topComparison.overlap", { count: 4, n: 5 }),
       );
-      expect(container.querySelectorAll("tbody > tr")).toHaveLength(6);
+      expect(
+        container.querySelectorAll(
+          ".top-comparison > .online-table-card tbody > tr",
+        ),
+      ).toHaveLength(6);
       const filter = container.querySelector<HTMLInputElement>(
         'input[type="checkbox"]',
       )!;
       await act(async () => filter.click());
-      expect(container.querySelectorAll("tbody > tr")).toHaveLength(2);
+      expect(
+        container.querySelectorAll(
+          ".top-comparison > .online-table-card tbody > tr",
+        ),
+      ).toHaveLength(2);
       expect(container.textContent).toContain("1 / 12");
       expect(container.querySelector("pre")).toBeNull();
     } finally {
@@ -177,7 +198,7 @@ it.each([true, false])(
     } as TaskMetadata);
     vi.mocked(previewWorkspaceFile).mockResolvedValue({
       kind: "json",
-      data: fixture(),
+      data: publication(),
       truncated: false,
     } as Awaited<ReturnType<typeof previewWorkspaceFile>>);
     const container = document.createElement("div");

@@ -57,17 +57,15 @@ it.each(
     await act(async () =>
       root.render(<ReportPage taskId={taskId} onOpenTask={vi.fn()} />),
     );
-    expect(container.textContent).toContain("Synthetic 1");
-    expect(container.textContent).toContain(
-      i18n.t("onlineReport.columns.rank_change"),
-    );
-    expect(container.querySelectorAll("tbody tr")).toHaveLength(25);
+    expect(container.textContent).toContain("Synthetic 2");
+    expect(container.textContent).toContain(i18n.t("portfolio.score"));
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(5);
     await act(async () =>
       container
         .querySelector<HTMLInputElement>('input[type="checkbox"]')!
         .click(),
     );
-    expect(container.querySelectorAll("tbody tr")).toHaveLength(30);
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(25);
     await click(i18n.t("onlineReport.tabs.portfolio"));
     expect(container.textContent).toContain(i18n.t("onlineReport.simulated"));
     expect(container.textContent).toContain(
@@ -174,56 +172,47 @@ it("rejects the former online signals protocol", () => {
   expect(() => parseStockReport(invalid)).toThrow();
 });
 
-it("preserves signal pool and buyability filters when the same commit is refreshed", async () => {
+it("reads the selected published universe instead of recomputing a browsing pool", async () => {
   const commit = parseStockReport(
     seed().tasks.get(taskId)!.output_params.report,
   ).commit;
-  const rows = [
-    {
-      rank: 1,
-      ts_code: "A",
-      pred: 1,
-      is_model_candidate: true,
-      is_buyable_at_signal: true,
-      index_weight_hs300: 1,
-    },
-  ];
-  const cache = {
-    load: vi.fn(async () => rows),
-    signals: vi.fn(async () => rows),
-  } as unknown as ArtifactTableCache;
-  await act(async () =>
-    root.render(<CommitReport commit={commit} cache={cache} tab="signal" />),
-  );
-  const select = container.querySelector<HTMLSelectElement>(
-    ".online-pool-picker select",
+  const key = Object.keys(commit.protocol.report.portfolios).find(
+    (key) =>
+      (commit.protocol.report.portfolios[key].universe as { kind: string })
+        .kind === "index",
   )!;
-  await act(async () => {
-    select.value = "hs300";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  await act(async () =>
-    container
-      .querySelector<HTMLInputElement>('input[type="checkbox"]')!
-      .click(),
+  const cache = {
+    outcomes: vi.fn(async () => ({ labels: [], diagnostics: [] })),
+    signals: vi.fn(async () => [
+      {
+        target_rank: 1,
+        is_portfolio_candidate: true,
+        ts_code: "INDEX",
+        pred: 7,
+      },
+    ]),
+  } as unknown as ArtifactTableCache;
+  const render = () => (
+    <CommitReport
+      commit={structuredClone(commit)}
+      cache={cache}
+      tab="signal"
+      portfolioKey={key}
+      onPortfolioChange={() => {}}
+    />
   );
-  await act(async () =>
-    root.render(
-      <CommitReport
-        commit={structuredClone(commit)}
-        cache={cache}
-        tab="signal"
-      />,
-    ),
+  await act(async () => root.render(render()));
+  await act(async () => root.render(render()));
+  expect(
+    container.querySelector('select[data-portfolio-field="universe"]')
+      ?.textContent,
+  ).toContain(i18n.t("onlineReport.pools.hs300"));
+  expect(container.querySelector("tbody")?.textContent).toContain("INDEX");
+  expect(cache.signals).toHaveBeenLastCalledWith(
+    expect.anything(),
+    commit.protocol.report.portfolios[key],
+    expect.any(AbortSignal),
   );
-  expect(
-    container.querySelector<HTMLSelectElement>(".online-pool-picker select")!
-      .value,
-  ).toBe("hs300");
-  expect(
-    container.querySelector<HTMLInputElement>('input[type="checkbox"]')!
-      .checked,
-  ).toBe(false);
 });
 
 it.each(["en", "zh"])(
@@ -240,17 +229,98 @@ it.each(["en", "zh"])(
       signals: vi.fn(async () => []),
     } as unknown as ArtifactTableCache;
     await act(async () =>
-      root.render(<CommitReport commit={commit} cache={cache} tab="signal" />),
+      root.render(
+        <CommitReport
+          commit={commit}
+          cache={cache}
+          tab="signal"
+          portfolioKey=""
+          onPortfolioChange={() => {}}
+        />,
+      ),
     );
     expect(container.textContent).not.toContain(
       i18n.t("onlineReport.incomplete"),
     );
     await act(async () =>
       root.render(
-        <CommitReport commit={commit} cache={cache} tab="portfolio" />,
+        <CommitReport
+          commit={commit}
+          cache={cache}
+          tab="portfolio"
+          portfolioKey=""
+          onPortfolioChange={() => {}}
+        />,
       ),
     );
     expect(container.textContent).toContain(i18n.t("onlineReport.incomplete"));
     expect(container.textContent).toContain(commit.trade_date);
   },
 );
+
+it.each(["en", "zh"])(
+  "shows previous outcomes directly beside today's forecast and loads its frozen stocks on demand in %s",
+  async (language) => {
+    await i18n.changeLanguage(language);
+    await act(async () =>
+      root.render(<ReportPage taskId={taskId} onOpenTask={vi.fn()} />),
+    );
+    const panel = container.querySelector(".prediction-outcomes")!;
+    expect(panel).not.toBeNull();
+    expect(panel.textContent).toContain(
+      i18n.t("onlineReport.previousOutcomes"),
+    );
+    expect(panel.querySelector("tbody")).toBeNull();
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(5);
+    await click(i18n.t("onlineReport.showPreviousStocks"));
+    expect(panel.querySelectorAll("tbody tr")).toHaveLength(5);
+    expect(panel.querySelector("tbody tr")?.textContent).toContain("0.3000");
+    expect(panel.querySelector("tbody tr")?.textContent).not.toContain(
+      "0.3010",
+    );
+    expect(panel.querySelector("tbody tr")?.textContent).toContain(
+      i18n.t("onlineReport.labelStatuses.valid"),
+    );
+    expect(container.querySelector(".prediction-title")?.textContent).toContain(
+      "2026-01-05",
+    );
+    await click(i18n.t("onlineReport.hidePreviousStocks"));
+    expect(panel.querySelector<HTMLElement>("[hidden]")).not.toBeNull();
+  },
+);
+
+it("keeps forecast rows visible when outcome artifacts cannot be read", async () => {
+  const commit = parseStockReport(
+    seed().tasks.get(taskId)!.output_params.report,
+  ).commit;
+  const cache = {
+    signals: vi.fn(async () => [
+      {
+        trade_date: commit.trade_date,
+        trade_time: commit.trade_time,
+        ts_code: "FROZEN",
+        target_rank: 1,
+        is_portfolio_candidate: true,
+        pred: 0.7,
+      },
+    ]),
+    outcomes: vi.fn(async () => {
+      throw new Error("Settlement source is unavailable");
+    }),
+  } as unknown as ArtifactTableCache;
+  await act(async () =>
+    root.render(
+      <CommitReport
+        commit={commit}
+        cache={cache}
+        tab="signal"
+        portfolioKey={Object.keys(commit.protocol.report.portfolios)[0]}
+        onPortfolioChange={() => {}}
+      />,
+    ),
+  );
+  expect(container.querySelector("tbody")?.textContent).toContain("FROZEN");
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+    i18n.t("onlineReport.outcomesUnavailable"),
+  );
+});

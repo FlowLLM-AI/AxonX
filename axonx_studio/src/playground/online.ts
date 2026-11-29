@@ -301,14 +301,6 @@ function seedStockOnline(
         top10_transaction_cost: 0.0002,
       };
     });
-    const portfolio = {
-      top_ns: [5, 10],
-      holding_days: 3,
-      score_aggregation: "mean",
-      missing_market_as_suspension: false,
-      buy_cost_rate: 0.0005,
-      sell_cost_rate: 0.0015,
-    };
     const settings: import("../features/operations/report").ReportSettings = {
       signals_format: "stock-signals-v3",
       score_column: "pred_seed_0",
@@ -319,22 +311,39 @@ function seedStockOnline(
         benchmarks: [{ key: "demo", label: "Synthetic benchmark" }],
       },
       date_range: { start: allDaily[0].trade_date, end: date },
-      portfolio,
+      universes: [
+        { key: "all", label: "All market", parameters: { kind: "all" } },
+        {
+          key: "hs300",
+          label: "CSI 300",
+          parameters: { kind: "index", index_codes: ["hs300"] },
+        },
+      ],
       portfolios: Object.fromEntries(
-        [5, 10].map((n, index) => [
-          [
-            "ecf61f27984e4a31752d56c5b2aa97d2d5bf9dbfeec5cc27cbb250e5aeb98c83",
-            "d48e60cb4e04ee4be4606caa6facb8836060138d08714a73899ffdb8c6191fc1",
-          ][index],
-          {
-            universe: { kind: "all" },
-            strategy: { kind: "fixed_expiry", holding_days: 3 },
-            top_n: n,
-            allocation: "equal_slot",
-            trade_time: "1445",
-            score_selection: { method: "mean", seeds: [0] },
-          },
-        ]),
+        [5, 10].flatMap((n, index) =>
+          ["all", "hs300"].map((pool) => [
+            (pool === "all"
+              ? [
+                  "ecf61f27984e4a31752d56c5b2aa97d2d5bf9dbfeec5cc27cbb250e5aeb98c83",
+                  "d48e60cb4e04ee4be4606caa6facb8836060138d08714a73899ffdb8c6191fc1",
+                ]
+              : [
+                  "1ed50f8816b3e436a70f90dc809ceeed6b407396c1aa27f0e267b206bf558e3d",
+                  "7ff655729b6e00771813768ef2f632ea0f7e10abed94e0149cad672f7a405164",
+                ])[index],
+            {
+              universe:
+                pool === "all"
+                  ? { kind: "all" }
+                  : { kind: "index", index_codes: ["hs300"] },
+              strategy: { kind: "fixed_expiry", holding_days: 3 },
+              top_n: n,
+              allocation: "equal_slot",
+              trade_time: "1445",
+              score_selection: { method: "mean", seeds: [0] },
+            },
+          ]),
+        ),
       ),
       score_selection: { method: "mean", seeds: [0] },
       evaluation_status: "done",
@@ -351,6 +360,47 @@ function seedStockOnline(
           target_rank: row.buyable_rank,
         })),
       predictions: signal,
+      labels: [
+        date,
+        ...(index ? [allDaily[index - 1].trade_date] : []),
+      ].flatMap((signalDate) =>
+        signal.map((row, rank) => ({
+          trade_date: signalDate,
+          trade_time: "1445",
+          ts_code: row.ts_code,
+          label_target_date:
+            signalDate === date
+              ? allDaily[index + 1]?.trade_date || null
+              : date,
+          label_return: signalDate === date ? null : 0.012 - rank * 0.0005,
+          label_valid: signalDate !== date,
+          label_status: signalDate === date ? "pending" : "valid",
+        })),
+      ),
+      diagnostics: index
+        ? Object.entries(settings.portfolios).map(
+            ([portfolio_key, identity]) => ({
+              portfolio_key,
+              trade_date: allDaily[index - 1].trade_date,
+              label_target_date: date,
+              selected_count: identity.top_n,
+              valid_count: identity.top_n,
+              pool_count:
+                (identity.universe as { kind: string }).kind === "all"
+                  ? signal.length
+                  : signal.length - 10,
+              pool_valid_count:
+                (identity.universe as { kind: string }).kind === "all"
+                  ? signal.length
+                  : signal.length - 10,
+              top_n_return: 0.012 - (Number(identity.top_n) + 1) * 0.00025,
+              pool_return: 0.003,
+              ic: 0.12,
+              rank_ic: 0.15,
+              ndcg: 0.84,
+            }),
+          )
+        : [],
       market: signal,
       daily,
       summary: [
@@ -409,6 +459,17 @@ function seedStockOnline(
         fee: 0.0003,
       })),
     };
+    tables.rankings.push(
+      ...signal
+        .filter((row, rank) => rank >= 10 && row.is_buyable_at_signal)
+        .map((row, rank) => ({
+          universe_key: "hs300",
+          trade_date: row.trade_date,
+          trade_time: row.trade_time,
+          ts_code: row.ts_code,
+          target_rank: rank + 1,
+        })),
+    );
     for (const role of ["daily", "summary", "positions", "orders", "trades"]) {
       tables[role] = Object.entries(settings.portfolios).flatMap(
         ([key, identity]) => {

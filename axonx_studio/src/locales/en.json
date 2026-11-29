@@ -193,7 +193,9 @@
       "etl": "Refreshing features",
       "online_source": "Checking online result",
       "comparison": "Comparing predictions",
-      "backtest": "Evaluating portfolio"
+      "backtest": "Evaluating portfolio",
+      "history_prediction": "Historical prediction",
+      "history_portfolio": "Historical portfolios"
     },
     "units": {
       "requests": "stock requests",
@@ -829,14 +831,17 @@
       "orders": "Orders",
       "positions": "Positions",
       "trades": "Trades",
-      "daily": "Daily ledger"
+      "daily": "Daily ledger",
+      "labels": "Stock outcomes",
+      "diagnostics": "Pool diagnostics"
     },
-    "portfolioConstruction": "Portfolio construction"
+    "portfolioConstruction": "Portfolio construction",
+    "backtestRange": "Backtest interval"
   },
   "onlineReport": {
     "tabsLabel": "Online report",
     "tabs": {
-      "signal": "Signals",
+      "signal": "Candidates and targets",
       "portfolio": "Simulated portfolio",
       "performance": "Forward performance",
       "history": "Submission history",
@@ -857,7 +862,7 @@
     "historyHint": "This daily Task retains its final signal and provenance. Open another daily Task to inspect another trading date.",
     "effective": "Effective",
     "superseded": "Superseded",
-    "incomplete": "Market coverage is incomplete. Portfolio performance includes gaps.",
+    "incomplete": "Some portfolios in this publication have incomplete evaluation data.",
     "suspensionAssumption": "Missing quotes are treated as suspensions under the configured portfolio policy.",
     "missingDates": "Missing signal dates",
     "strategy": "Portfolio",
@@ -872,10 +877,6 @@
     "provenance": "Model, strategy and publication details",
     "commitId": "Commit ID",
     "strategyId": "Strategy identity",
-    "recordedPool": "Strategy pool",
-    "viewPoolOnly": "Viewing only · published strategy: {{pool}}",
-    "unknownPool": "This strategy pool definition is unsupported. Only the selected viewing pool is shown.",
-    "missingPoolContext": "This record lacks the signal-time fields needed for this pool. Regenerate predictions to inspect it.",
     "pools": {
       "all": "All stocks",
       "hs300": "CSI 300",
@@ -884,7 +885,6 @@
       "estimated_total_market_cap": "Market cap top {{percent}}%",
       "amount_to_signal": "Turnover top {{percent}}%"
     },
-    "buyableOnly": "Buyable only",
     "netReturn": "Compounded net return",
     "performanceHint": "Rebased to the selected range, including simulated turnover costs.",
     "drawdown": "Drawdown",
@@ -892,7 +892,7 @@
     "cost": "Transaction costs",
     "dailyLedger": "Daily portfolio ledger",
     "summary": "Period summary",
-    "labelsPending": "Signal quality metrics require matured labels and are evaluated by subsequent backtests.",
+    "labelsPending": "The latest prediction matures when the next market day reaches the same signal time.",
     "columns": {
       "original_rank": "Original rank",
       "pool_rank": "Pool rank",
@@ -945,7 +945,34 @@
       "year": "Year",
       "quarter": "Quarter",
       "month": "Month"
-    }
+    },
+    "outcomeHint": "Adjusted returns to the next market day at the same time, using the original pool and ranks. Pending or missing quotes are not zero returns.",
+    "nextReturn": "Next-day return",
+    "outcomeStatus": "Outcome status",
+    "settledOn": "Target market date",
+    "validLabels": "Valid target outcomes",
+    "outcomes": {
+      "top_n_return": "Top N mean return",
+      "pool_return": "Pool mean return",
+      "ic": "IC",
+      "rank_ic": "Rank IC",
+      "excess_return": "Excess over pool",
+      "ndcg": "NDCG"
+    },
+    "labelStatuses": {
+      "valid": "Settled",
+      "pending": "Pending",
+      "missing_data": "Missing quote",
+      "suspended": "Suspended",
+      "delisted": "Delisted"
+    },
+    "previousOutcomes": "Previous prediction outcomes",
+    "currentPrediction": "Selected prediction",
+    "showPreviousStocks": "View original stock selections",
+    "hidePreviousStocks": "Hide stock selections",
+    "outcomesUnavailable": "Outcomes are unavailable",
+    "validPoolLabels": "Valid pool outcomes",
+    "partialOutcomes": "Some target stocks or pool members have unavailable quotes. Return means use valid observations only."
   },
   "replica": {
     "coverage": "File coverage and omissions",
@@ -1143,13 +1170,13 @@
     }
   },
   "topComparison": {
-    "topN": "Top N",
+    "topN": "Diagnostic rank limit",
     "invalid": "Invalid Top N comparison artifact",
     "unavailable": "This archived comparison has no Top N details. Rerun comparison to generate them.",
     "scope": "Stock pool",
-    "buyable": "Strategy buyable pool",
+    "buyable": "Selected universe candidates",
     "allMarket": "All market",
-    "all": "All model predictions",
+    "all": "All predictions (diagnostic)",
     "onlyDifferences": "Differences only",
     "counts": "Online {{online}} / Offline {{offline}} stocks",
     "order": "Values: online / offline",
@@ -1235,6 +1262,39 @@
     "code": "Stock",
     "rank": "Rank",
     "weight": "Target weight",
-    "empty": "No targets available."
+    "empty": "No targets available.",
+    "fields": {
+      "universe": "Stock universe",
+      "strategy": "Holding rule",
+      "top_n": "Selection size",
+      "score_selection": "Score selection",
+      "allocation": "Allocation",
+      "trade_time": "Signal time"
+    },
+    "fixedExpiry": "Hold for {{count}} trading days",
+    "fixedExpiry_one": "Hold for {{count}} trading day",
+    "fixedExpiry_other": "Hold for {{count}} trading days",
+    "rankRetention": "Rank retention · min {{days}}d · rank buffer {{buffer}} · replace {{percent}}%",
+    "mean": "Mean score",
+    "rank_mean": "Mean rank",
+    "seedCount": "{{count}} seeds",
+    "equalSlot": "Equal slots",
+    "adjusted": "Selected an existing portfolio and adjusted its related dimensions.",
+    "unavailable": "The previous portfolio is absent from this result. An available portfolio is shown.",
+    "slots": "Selected {{count}} / {{total}} slots",
+    "unallocated": "Unallocated target share {{percent}}%",
+    "score": "Final score",
+    "consistency": "Selected portfolio consistency",
+    "stage": "Stage",
+    "result": "Result",
+    "ledger": "Positions and trades",
+    "fullPeriod": "Full-period statistics (chart range shown separately)",
+    "candidateTop30": "Top 30 candidates (signal ranks)",
+    "offlineRows": "Offline rows",
+    "onlineRows": "Online rows",
+    "seedCount_one": "{{count}} seed",
+    "seedCount_other": "{{count}} seeds",
+    "showCandidates": "Show all recorded candidates",
+    "isTarget": "Selected target"
   }
 }

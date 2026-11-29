@@ -6,9 +6,11 @@ import { useAsyncResource } from "../../shared/hooks/useAsyncResource";
 import { selectOptions } from "../../shared/lib/values";
 import { Picker } from "../../shared/ui/Select";
 import { getTaskStatus } from "../tasks/api";
+import { PortfolioSelector } from "../research/PortfolioSelector";
+import { valueKey } from "../research/portfolio";
 import { ReportTable } from "./ReportTable";
 import {
-  parseTopComparison,
+  parsePortfolioComparison,
   TOP_NS,
   topRows,
   type TopStock,
@@ -33,7 +35,8 @@ export function TopComparison({
 }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState("");
-  const [n, setN] = useState<number>(10);
+  const [diagnosticN, setDiagnosticN] = useState<number | null>(null);
+  const [portfolioKey, setPortfolioKey] = useState("");
   const [scope, setScope] = useState<"buyable" | "all">("buyable");
   const [onlyDifferences, setOnlyDifferences] = useState(false);
   const load = useCallback(
@@ -53,13 +56,15 @@ export function TopComparison({
         signal,
       });
       await verifyTask();
-      const data = parseTopComparison(artifactData);
+      const data = parsePortfolioComparison(artifactData);
       if (data.key !== windowKey) throw new Error(t("topComparison.invalid"));
       return data;
     },
     [artifact, taskId, startedAt, target, windowKey, t],
   );
-  const { data, error, loading, reload } = useAsyncResource(load);
+  const { data: report, error, loading, reload } = useAsyncResource(load);
+  if (!portfolioKey && report)
+    setPortfolioKey(Object.keys(report.portfolios)[0]);
   if (!artifact)
     return <p className="compare-empty">{t("topComparison.unavailable")}</p>;
   if (error)
@@ -68,11 +73,24 @@ export function TopComparison({
         {error} <button onClick={() => void reload()}>{t("retry")}</button>
       </p>
     );
-  if (!data)
+  if (!report)
     return (
       <p>{loading ? t("shell.loading") : t("topComparison.unavailable")}</p>
     );
+  const keys = Object.keys(report.portfolios);
+  const selected = keys.includes(portfolioKey) ? portfolioKey : keys[0];
+  const identity = report.portfolios[selected];
+  const data = Object.values(report.universes).find(
+    (snapshot) => valueKey(snapshot.universe) === valueKey(identity.universe),
+  )!;
+  const n =
+    scope === "buyable"
+      ? Number(identity.top_n)
+      : (diagnosticN ?? Number(identity.top_n));
   const rows = topRows(data, scope, n);
+  const limits = [...new Set([...TOP_NS, Number(identity.top_n)])].sort(
+    (a, b) => a - b,
+  );
   const pair = (a?: number, b?: number, precision = 6) =>
     `${a === undefined ? "—" : a.toFixed(precision)} / ${b === undefined ? "—" : b.toFixed(precision)}`;
   const sides = (r: Record<string, unknown>) =>
@@ -82,23 +100,25 @@ export function TopComparison({
     ] as const;
   const filters = (
     <div className="top-comparison-filters">
-      <div className="comparison-top-picker">
-        <Picker
-          label={t("topComparison.topN")}
-          value={String(n)}
-          onChange={(value) => {
-            setN(Number(value));
-            setExpanded("");
-          }}
-          className="online-model-picker"
-          options={selectOptions(
-            TOP_NS.map(String),
-            Object.fromEntries(
-              TOP_NS.map((size) => [String(size), `Top ${size}`]),
-            ),
-          )}
-        />
-      </div>
+      {scope === "all" && (
+        <div className="comparison-top-picker">
+          <Picker
+            label={t("topComparison.topN")}
+            value={String(n)}
+            onChange={(value) => {
+              setDiagnosticN(Number(value));
+              setExpanded("");
+            }}
+            className="online-model-picker"
+            options={selectOptions(
+              limits.map(String),
+              Object.fromEntries(
+                limits.map((size) => [String(size), `Top ${size}`]),
+              ),
+            )}
+          />
+        </div>
+      )}
       <div className="comparison-pool-picker">
         <Picker
           label={t("topComparison.scope")}
@@ -130,6 +150,18 @@ export function TopComparison({
       : data.score_selection.method;
   return (
     <section className="top-comparison">
+      <PortfolioSelector
+        portfolios={keys.map((key) => ({
+          portfolio_id: report.portfolios[key],
+        }))}
+        value={String(keys.indexOf(selected))}
+        unavailable={!!portfolioKey && portfolioKey !== selected}
+        onChange={(value) => {
+          setPortfolioKey(keys[Number(value)]);
+          setDiagnosticN(null);
+          setExpanded("");
+        }}
+      />
       <div
         className="top-comparison-summary"
         title={`${t("topComparison.order")} · ${t("topComparison.stdHint")} · ${t("topComparison.selection")} ${selection}`}
@@ -160,8 +192,29 @@ export function TopComparison({
           ⓘ
         </span>
       </div>
+      <details className="portfolio-definition">
+        <summary>{t("portfolio.consistency")}</summary>
+        <ReportTable
+          rows={Object.entries(report.stages[selected]).map(
+            ([stage, result]) => ({
+              stage: t(`nightly.checks.${stage}`, stage),
+              result: t(
+                `onlinePipeline.status.${result.consistent ? "consistent" : "different"}`,
+              ),
+              offline_rows: result.offline_rows,
+              online_rows: result.online_rows,
+            }),
+          )}
+          columns={[
+            { key: "stage", label: t("portfolio.stage") },
+            { key: "result", label: t("portfolio.result") },
+            { key: "offline_rows", label: t("portfolio.offlineRows") },
+            { key: "online_rows", label: t("portfolio.onlineRows") },
+          ]}
+        />
+      </details>
       <ReportTable
-        key={`${scope}:${n}:${onlyDifferences}`}
+        key={`${selected}:${scope}:${n}:${onlyDifferences}`}
         actions={filters}
         rows={onlyDifferences ? rows.filter((r) => r.different) : rows}
         columns={[

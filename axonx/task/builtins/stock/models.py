@@ -135,7 +135,7 @@ class StockReportSettings(TaskModel):
     strategy_identity: str = Field(pattern=r"^[0-9a-f]{64}$")
     dimensions: BacktestDimensions
     date_range: dict[str, str]
-    portfolio: dict[str, Any]
+    universes: list[PortfolioUniverse] = Field(min_length=1)
     portfolios: dict[str, dict[str, Any]] = Field(min_length=1)
     score_selection: dict[str, Any]
     evaluation_status: Literal["done", "incomplete_market_data"]
@@ -143,6 +143,11 @@ class StockReportSettings(TaskModel):
 
     @model_validator(mode="after")
     def validate_settings(self):
+        if len({u.key for u in self.universes}) != len(self.universes):
+            raise ValueError("Universe keys must be unique")
+        definitions = [u.parameters or {"kind": u.key} for u in self.universes]
+        if any(identity.get("universe") not in definitions for identity in self.portfolios.values()):
+            raise ValueError("Portfolio universe is not published")
         if any(key != portfolio_key(identity) for key, identity in self.portfolios.items()):
             raise ValueError("Portfolio keys differ from their identities")
         start, end = (self.date_range.get(key, "") for key in ("start", "end"))
@@ -157,6 +162,8 @@ STOCK_REPORT_ARTIFACTS = frozenset(
     {
         "predictions",
         "rankings",
+        "labels",
+        "diagnostics",
         "market",
         "orders",
         "positions",

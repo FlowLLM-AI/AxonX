@@ -150,10 +150,13 @@ class PortfolioReader:
         self.scores = pl.read_parquet(self.paths["scores"]) if "scores" in self.paths else None
         self._signals = {}
 
-    def signals(self, portfolio):
-        universe = next(
+    def universe(self, portfolio):
+        return next(
             u for u in self.output.universes if (u.parameters or {"kind": u.key}) == portfolio.portfolio_id["universe"]
         )
+
+    def signals(self, portfolio):
+        universe = self.universe(portfolio)
         if universe.key not in self._signals:
             self._signals[universe.key] = restore_portfolio_signals(
                 self.predictions,

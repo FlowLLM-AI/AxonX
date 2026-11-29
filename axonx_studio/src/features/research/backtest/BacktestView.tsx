@@ -1,10 +1,14 @@
 import { AlertTriangle, LoaderCircle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BacktestPortfolioReport } from "../../../shared/api/contracts";
 import { taskDirectory } from "../../../shared/lib/tasks";
 import { PortfolioSelector } from "../PortfolioSelector";
-import { loadBacktest } from "./api";
+import { PortfolioTargets } from "../PortfolioTargets";
+import { PortfolioLedger } from "../PortfolioLedger";
+import { usePortfolioSelection, valueKey } from "../portfolio";
+import { useAsyncResource } from "../../../shared/hooks/useAsyncResource";
+import { loadBacktest, loadBacktestLedger, loadBacktestTargets } from "./api";
 import { Overview } from "./BacktestOverview";
 import { SummaryView } from "./BacktestSummary";
 import type { BacktestArtifact, DailyRow, SummaryRow } from "./types";
@@ -33,7 +37,9 @@ function PortfolioBacktest({
   target?: string;
 }) {
   const { t } = useTranslation();
-  const [universe, setUniverse] = useState("0");
+  const [universe, setUniverse, unavailable] = usePortfolioSelection(
+    meta.output_params.portfolios,
+  );
   const cache = useRef(
     new Map<string, { daily: DailyRow[]; summary: SummaryRow[] }>(),
   );
@@ -48,7 +54,8 @@ function PortfolioBacktest({
     setError("");
     setDaily([]);
     setSummary([]);
-    const cached = cache.current.get(universe);
+    const cacheKey = valueKey(report);
+    const cached = cache.current.get(cacheKey);
     if (cached) {
       setDaily(cached.daily);
       setSummary(cached.summary);
@@ -58,7 +65,7 @@ function PortfolioBacktest({
     loadBacktest(meta, universe, { target, signal: controller.signal })
       .then((data) => {
         if (controller.signal.aborted) return;
-        cache.current.set(universe, data);
+        cache.current.set(cacheKey, data);
         setDaily(data.daily);
         setSummary(data.summary);
       })
@@ -68,7 +75,7 @@ function PortfolioBacktest({
       })
       .finally(() => !controller.signal.aborted && setLoading(false));
     return () => controller.abort();
-  }, [meta, target, universe]);
+  }, [meta, target, universe, report]);
 
   return (
     <section>
@@ -76,6 +83,7 @@ function PortfolioBacktest({
         portfolios={meta.output_params.portfolios}
         value={universe}
         onChange={setUniverse}
+        unavailable={unavailable}
       />
       {report && (
         <div className="backtest-report-dates">
@@ -99,6 +107,9 @@ function PortfolioBacktest({
           meta={report}
           daily={daily}
           summary={summary}
+          source={meta}
+          portfolio={universe}
+          target={target}
         />
       )}
     </section>
@@ -109,21 +120,39 @@ function BacktestReport({
   meta,
   daily,
   summary,
+  source,
+  portfolio,
+  target,
 }: {
   meta: BacktestPortfolioReport;
   daily: DailyRow[];
   summary: SummaryRow[];
+  source: BacktestArtifact;
+  portfolio: string;
+  target?: string;
 }) {
   const { t } = useTranslation();
   const topNs = meta.dimensions.top_ns;
   const benchmarks = meta.dimensions.benchmarks;
   const [tab, setTab] = useState<
-    "gross" | "net" | "quality" | "overall" | "year" | "quarter" | "month"
+    | "gross"
+    | "net"
+    | "quality"
+    | "overall"
+    | "year"
+    | "quarter"
+    | "month"
+    | "targets"
+    | "ledger"
   >("gross");
   const [range, setRange] = useState<[number, number]>([0, daily.length - 1]);
   const [hoveredDate, setHoveredDate] = useState("");
   const [lockedDate, setLockedDate] = useState("");
   const tabs = [
+    ...(typeof source.output_params.protocol.portfolio_task_id === "string"
+      ? [["targets", t("portfolio.targets")]]
+      : []),
+    ...(meta.artifacts.positions ? [["ledger", t("portfolio.ledger")]] : []),
     ["gross", t("backtest.gross_return")],
     ["net", t("backtest.net_return")],
     ["quality", t("backtest.model_quality")],
@@ -151,7 +180,15 @@ function BacktestReport({
           </button>
         ))}
       </nav>
-      {tab === "gross" || tab === "net" || tab === "quality" ? (
+      {tab === "targets" || tab === "ledger" ? (
+        <ExecutionDetails
+          meta={source}
+          portfolio={portfolio}
+          target={target}
+          view={tab}
+          date={lockedDate || hoveredDate || daily.at(-1)!.trade_date}
+        />
+      ) : tab === "gross" || tab === "net" || tab === "quality" ? (
         <Overview
           view={tab}
           daily={daily}
@@ -172,5 +209,65 @@ function BacktestReport({
         />
       )}
     </div>
+  );
+}
+
+function ExecutionDetails({
+  meta,
+  portfolio,
+  target,
+  view,
+  date,
+}: {
+  meta: BacktestArtifact;
+  portfolio: string;
+  target?: string;
+  view: "targets" | "ledger";
+  date: string;
+}) {
+  const { t } = useTranslation();
+  const [selectedDate, setSelectedDate] = useState(date);
+  const load = useCallback(
+    (signal: AbortSignal) =>
+      view === "targets"
+        ? loadBacktestTargets(meta, portfolio, { target, signal }).then(
+            (rows) => ({ signals: rows as Record<string, unknown>[] }),
+          )
+        : loadBacktestLedger(meta, portfolio, { target, signal }),
+    [meta, portfolio, target, view],
+  );
+  const { data, loading, error } = useAsyncResource(load);
+  const rows: Record<string, Record<string, unknown>[]> = data || {};
+  const report = meta.output_params.portfolios[Number(portfolio)];
+  return (
+    <section>
+      <label>
+        {t("portfolio.date")}{" "}
+        <input
+          type="date"
+          value={`${selectedDate.slice(0, 4)}-${selectedDate.slice(4, 6)}-${selectedDate.slice(6)}`}
+          min={`${report.date_range.start.slice(0, 4)}-${report.date_range.start.slice(4, 6)}-${report.date_range.start.slice(6)}`}
+          max={`${report.date_range.end.slice(0, 4)}-${report.date_range.end.slice(4, 6)}-${report.date_range.end.slice(6)}`}
+          onChange={(event) =>
+            event.target.value &&
+            setSelectedDate(event.target.value.replaceAll("-", ""))
+          }
+        />
+      </label>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : loading ? (
+        <p>{t("shell.loading")}</p>
+      ) : view === "targets" ? (
+        <PortfolioTargets
+          rows={(rows.signals || []).filter(
+            (row) => row.trade_date === selectedDate,
+          )}
+          topN={Number(report.portfolio_id.top_n)}
+        />
+      ) : (
+        <PortfolioLedger tables={rows} date={selectedDate} />
+      )}
+    </section>
   );
 }

@@ -19,3 +19,17 @@ it("keeps zero equity after a complete loss and retains the gross return basis",
   const gross = cumulativeRows(rows, [5], [], false, "start");
   expect(gross[2].top5).toBeCloseTo(0.3);
 });
+
+it("keeps later cumulative values unknown after a missing return", () => {
+  const rows = [0.1, null, 0.2].map((value, index) => ({
+    trade_date: `2026010${index + 5}`,
+    top5_net_return: value,
+    candidate_count: 0,
+    ic: null,
+    rank_ic: null,
+    top30_holdings: null,
+  }));
+  expect(
+    cumulativeRows(rows, [5], [], true, "start").map((row) => row.top5),
+  ).toEqual([0, expect.closeTo(0.1), null, null]);
+});

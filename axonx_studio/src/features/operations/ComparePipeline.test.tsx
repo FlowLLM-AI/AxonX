@@ -97,7 +97,7 @@ it.each(["en", "zh"])(
     await i18n.changeLanguage(language);
     await render();
     expect(container.querySelectorAll('[role="tablist"]')).toHaveLength(1);
-    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(6);
+    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(7);
     expect(container.querySelector("pre")?.dataset.task).toBe(parent.task_id);
     await click("results");
     expect(container.querySelectorAll(".operation-tab-connector")).toHaveLength(
@@ -404,4 +404,69 @@ it("keeps shared download logs outside model stages", async () => {
   expect(container.querySelector("pre")).toBeNull();
   await click("logs");
   expect(container.querySelector("pre")?.dataset.task).toBe(parent.task_id);
+});
+
+it("selects each historical log independently and opens the producing stage", async () => {
+  const { taskStatus } = await import("../../playground/data");
+  const schedule = parent.input_params.pipelines as Record<
+    string,
+    Record<string, unknown>[]
+  >;
+  const pipeline = schedule["1445"].find(
+    (item) => item.task_name === "nightly",
+  )!;
+  pipeline.backtest = { reg_name: "a_stock_backtest" };
+  parent.state = "running";
+  const outcomes = parent.output_params.pipelines as Record<
+    string,
+    Record<string, Record<string, unknown>>
+  >;
+  outcomes["1445"].nightly.backtest = {
+    status: "running",
+    start_date: 20230101,
+    end_date: 20260105,
+  };
+  const stages = [
+    ["predict", "a_stock_predict"],
+    ["portfolio", "a_stock_portfolio"],
+    ["backtest", "a_stock_backtest"],
+  ] as const;
+  const ids: string[] = [];
+  for (const [kind, registration] of stages) {
+    const task = taskStatus(kind, `${kind}#${registration}#nightly-history`);
+    task.children = [];
+    if (kind === "backtest") task.state = "running";
+    const record = {
+      ...nodes[0].record,
+      node_name: `nightly-1445-history-${registration}`,
+      child_task_id: task.task_id,
+      reg_name: registration,
+      started_at: task.started_at,
+      state: task.state,
+    };
+    parent.children.push(record);
+    nodes.push({ record, status: task, error: "" });
+    ids.push(task.task_id);
+  }
+  await render();
+  await click("backtest");
+  expect(container.querySelector("pre")?.dataset.task).toBe(ids[2]);
+  const select = container.querySelector<HTMLSelectElement>(
+    ".pipeline-log-source select",
+  )!;
+  expect(select).not.toBeNull();
+  await act(async () => {
+    select.value = `${ids[0]}:${nodes.at(-3)!.record.started_at}`;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(container.querySelector("pre")?.dataset.task).toBe(ids[0]);
+  expect(
+    container.querySelector(".nightly-backtest-summary")?.textContent,
+  ).toContain("2023-01-01");
+  await act(async () =>
+    container
+      .querySelector<HTMLButtonElement>(".compare-stage-row button")!
+      .click(),
+  );
+  expect(openTask).toHaveBeenLastCalledWith(ids[0]);
 });

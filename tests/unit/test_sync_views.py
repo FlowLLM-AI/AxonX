@@ -311,7 +311,8 @@ def test_terminal_policy_retains_published_model_artifacts(workflow):
     }
 
 
-def test_model_nodes_match_exactly_even_when_names_overlap(tmp_path):
+@pytest.mark.parametrize("suffix", ["", "-history"])
+def test_model_nodes_match_exactly_even_when_names_overlap(tmp_path, suffix):
     source = tmp_path / "source"
     task = Workflow(
         {"pipelines": {"0945": [{"task_name": "model"}, {"task_name": "model-0945"}]}},
@@ -320,10 +321,14 @@ def test_model_nodes_match_exactly_even_when_names_overlap(tmp_path):
     )
     status = TaskExecutor(resolve_task=lambda _: Branch).execute(task)
     assert status.state == TaskState.SUCCEEDED
+    for child in status.children:
+        if child.node_name != child.reg_name:
+            child.node_name = child.node_name.removesuffix("-branch") + suffix + "-branch"
+    write_task_metadata(task.task_dir, status)
     for model in ("model", "model-0945"):
         group = task_group(source, task.task_id, (model,))
         assert set(group[task.task_id].output_params["pipelines"]["0945"]) == {model}
-        assert {child.node_name for child in group[task.task_id].children} == {"leaf", f"{model}-0945-branch"}
+        assert {child.node_name for child in group[task.task_id].children} == {"leaf", f"{model}-0945{suffix}-branch"}
 
 
 def test_partial_view_rejects_unrecognized_logical_child_nodes(workflow):

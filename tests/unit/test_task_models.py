@@ -296,8 +296,10 @@ def test_online_dates_share_calendar_validation():
         "strategy_identity": "a" * 64,
         "dimensions": {"top_ns": [1], "holding_detail_top_n": 1, "benchmarks": []},
         "date_range": {"start": "20240228", "end": "20240229"},
-        "portfolio": {},
-        "portfolios": {portfolio_key({"top_n": 1}): {"top_n": 1}},
+        "universes": [{"key": "all", "label": "All", "parameters": {"kind": "all"}}],
+        "portfolios": {
+            portfolio_key({"top_n": 1, "universe": {"kind": "all"}}): {"top_n": 1, "universe": {"kind": "all"}}
+        },
         "score_selection": {},
         "evaluation_status": "done",
     }
@@ -316,8 +318,10 @@ def test_stock_publication_rules_are_enforced_by_the_stock_contract(problem):
         "strategy_identity": "a" * 64,
         "dimensions": {"top_ns": [1], "holding_detail_top_n": 1, "benchmarks": []},
         "date_range": {"start": "20240229", "end": "20240229"},
-        "portfolio": {},
-        "portfolios": {portfolio_key({"top_n": 1}): {"top_n": 1}},
+        "universes": [{"key": "all", "label": "All", "parameters": {"kind": "all"}}],
+        "portfolios": {
+            portfolio_key({"top_n": 1, "universe": {"kind": "all"}}): {"top_n": 1, "universe": {"kind": "all"}}
+        },
         "score_selection": {},
         "evaluation_status": "done",
     }

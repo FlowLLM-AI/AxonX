@@ -42,6 +42,14 @@ Data processing, Factor analysis, Model training, Offline prediction, and Offlin
 
 Research screenshots use Playground's synthetic Tasks and artifacts in the current interface. They illustrate the controls and fields; their metrics are fictional. See [Research results](../research/results.md) and [Backtests](../research/backtest.md).
 
+## Portfolio display
+
+Portfolio configuration, Offline backtest, Online prediction and Prediction comparison share a compact portfolio selector. Options come from complete published identities: varying dimensions use inline controls, and fixed dimensions appear once as readable summaries. Refreshes and reordering preserve selection by identity. Online workflows support configured multiple universes; selection updates targets, simulated ledgers and results together. New forward portfolios start on their first publication.
+
+Candidates and targets read frozen ranks and final scores. Slot weights are `1/top_n`; unfilled slots are not redistributed. Simulated positions read `positions`, and orders/trades read their ledger artifacts. Backtest Top30 candidates are signal diagnostics. Online and offline curves share missing-return handling, with chart ranges distinguished from full-period statistics. Prediction comparison exposes per-portfolio consistency; diagnostic rank limits over all predictions are separate from the traded TopN.
+
+Online results show previous prediction outcomes beside the selected forecast, with Top N and pool means, excess return and coverage. Expand the card to load the original frozen selections. Outcomes load independently from forecasts; missing quotes remain missing and partial coverage is explicit. Nightly comparison shows the backtest interval and state, stage-specific logs and errors, and a historical report with portfolio selection, return curves, risk, quality and ledger views.
+
 ## Agent and API entry points
 
 ![Studio API catalog with get_task_def request and response](../../figures/studio/api-catalog.png)

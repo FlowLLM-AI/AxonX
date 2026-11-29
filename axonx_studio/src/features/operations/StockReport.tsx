@@ -39,6 +39,9 @@ export function StockReport({
   );
   useEffect(() => () => cache.clear(), [cache]);
   const [tab, setTab] = useState<ReportTab>("signal");
+  const [portfolioKey, setPortfolioKey] = useState(
+    () => Object.keys(report.commit.protocol.report.portfolios)[0],
+  );
   const [commitId, setCommitId] = useState("");
   const [provenance, setProvenance] = useState(false);
   const suppliedHistory = selection?.history;
@@ -191,10 +194,12 @@ export function StockReport({
           ) : (
             <CommitReport
               cache={cache}
-              key={`${target}:${commit.commit_id}:${tab}`}
+              key={`${target}:${commit.commit_id}`}
               commit={commit}
               history={history}
               tab={flat ? "signal" : tab}
+              portfolioKey={portfolioKey}
+              onPortfolioChange={setPortfolioKey}
             />
           )}
           {!flat && (

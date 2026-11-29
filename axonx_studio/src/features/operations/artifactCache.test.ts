@@ -11,6 +11,49 @@ vi.mock(import("../../shared/api/artifacts"), async (original) => ({
 const artifact = { path: "signal.parquet", size: 10, revision: "1:1" };
 beforeEach(() => vi.resetAllMocks());
 
+it("reuses raw artifacts while restoring each universe's frozen ranks", async () => {
+  const current = parseStockReport(
+    seed().tasks.get("inference#playground_online#demo")!.output_params.report,
+  ).commit;
+  const base = {
+    trade_date: current.trade_date,
+    trade_time: current.trade_time,
+  };
+  vi.mocked(loadArtifactRows).mockImplementation(async (_id, artifact) =>
+    artifact === current.artifacts.predictions
+      ? ["A", "B"].map((ts_code, index) => ({
+          ...base,
+          ts_code,
+          pred_seed_0: index + 1,
+        }))
+      : [
+          { ...base, ts_code: "A", universe_key: "all", target_rank: 1 },
+          { ...base, ts_code: "B", universe_key: "hs300", target_rank: 1 },
+        ],
+  );
+  const cache = new ArtifactTableCache(current.task_id);
+  const identities = Object.values(current.protocol.report.portfolios);
+  const all = await cache.signals(
+    current,
+    identities.find(
+      (identity) => (identity.universe as { kind: string }).kind === "all",
+    )!,
+  );
+  const index = await cache.signals(
+    current,
+    identities.find(
+      (identity) => (identity.universe as { kind: string }).kind === "index",
+    )!,
+  );
+  expect(
+    all.filter((row) => row.is_portfolio_candidate).map((row) => row.ts_code),
+  ).toEqual(["A"]);
+  expect(
+    index.filter((row) => row.is_portfolio_candidate).map((row) => row.ts_code),
+  ).toEqual(["B"]);
+  expect(loadArtifactRows).toHaveBeenCalledTimes(2);
+});
+
 it("assembles daily snapshots through the selected publication without duplicating cumulative ledgers", async () => {
   const current = parseStockReport(
     seed().tasks.get("inference#playground_online#demo")!.output_params.report,
@@ -127,4 +170,116 @@ it("cancelling one tab preserves shared work, while disposal cancels owned reque
   });
   cache.clear();
   await disposed;
+});
+
+it("reads matured outcomes from the next publication only when it pins the original decision", async () => {
+  const current = parseStockReport(
+    seed().tasks.get("inference#playground_online#demo")!.output_params.report,
+  ).commit;
+  const previous = structuredClone(current);
+  previous.commit_id = "e".repeat(32);
+  previous.task_id = "online#a_stock_online#demo-20260102";
+  previous.trade_date = "20260102";
+  current.protocol.history_sources = [
+    {
+      task_id: previous.task_id,
+      started_at: previous.started_at,
+      commit_id: previous.commit_id,
+    },
+  ];
+  const history: OnlineHistory = {
+    version: 1,
+    task_type: "inference",
+    kind: "online_history",
+    strategy_identity: current.protocol.report.strategy_identity,
+    commits: [previous, current],
+  };
+  const label = {
+    trade_date: previous.trade_date,
+    trade_time: previous.trade_time,
+    ts_code: "A",
+    label_return: 0.12,
+    label_status: "valid",
+  };
+  vi.mocked(loadArtifactRows).mockImplementation(async (id, artifact) =>
+    artifact.path === current.artifacts.labels.path
+      ? [{ ...label, label_return: id === current.task_id ? 0.12 : null }]
+      : [
+          {
+            trade_date: previous.trade_date,
+            portfolio_key: "pool",
+            pool_return: 0.01,
+          },
+        ],
+  );
+  const cache = new ArtifactTableCache(previous.task_id);
+  expect((await cache.outcomes(previous, history)).labels).toEqual([label]);
+  expect(loadArtifactRows).toHaveBeenCalledWith(
+    current.task_id,
+    current.artifacts.labels,
+    expect.anything(),
+  );
+  const replacement = { ...previous, commit_id: "f".repeat(32) };
+  expect(
+    (await cache.outcomes(replacement, history)).labels[0].label_return,
+  ).toBeNull();
+});
+
+it("exposes the immediately preceding pinned decision with its outcomes without loading old predictions", async () => {
+  const current = parseStockReport(
+    seed().tasks.get("inference#playground_online#demo")!.output_params.report,
+  ).commit;
+  const previous = structuredClone(current);
+  previous.commit_id = "d".repeat(32);
+  previous.task_id = "online#a_stock_online#demo-20260102";
+  previous.trade_date = "20260102";
+  current.protocol.history_sources = [
+    {
+      task_id: previous.task_id,
+      started_at: previous.started_at,
+      commit_id: previous.commit_id,
+    },
+  ];
+  const history: OnlineHistory = {
+    version: 1,
+    task_type: "inference",
+    kind: "online_history",
+    strategy_identity: current.protocol.report.strategy_identity,
+    commits: [previous, current],
+  };
+  const priorLabel = {
+    trade_date: previous.trade_date,
+    trade_time: previous.trade_time,
+    ts_code: "A",
+    label_return: 0.1,
+    label_valid: true,
+  };
+  vi.mocked(loadArtifactRows).mockImplementation(async (_id, artifact) =>
+    artifact.path === current.artifacts.labels.path
+      ? [
+          priorLabel,
+          {
+            ...priorLabel,
+            trade_date: current.trade_date,
+            label_return: null,
+            label_valid: false,
+          },
+        ]
+      : [
+          {
+            trade_date: previous.trade_date,
+            portfolio_key: "pool",
+            pool_return: 0.01,
+          },
+        ],
+  );
+  const cache = new ArtifactTableCache(current.task_id);
+  const result = await cache.outcomes(current, history);
+  expect(result.previous?.commit.commit_id).toBe(previous.commit_id);
+  expect(result.previous?.labels).toEqual([priorLabel]);
+  expect(result.labels).toHaveLength(1);
+  expect(result.labels[0].trade_date).toBe(current.trade_date);
+  expect(loadArtifactRows).toHaveBeenCalledTimes(2);
+  previous.commit_id = "c".repeat(32);
+  expect((await cache.outcomes(current, history)).previous).toBeNull();
 });

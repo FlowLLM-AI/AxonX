@@ -118,10 +118,10 @@ it.each(["en", "zh"])(
     );
     expect(container.querySelector(".compare-tabs")).not.toBeNull();
     const topA = container.querySelector<HTMLSelectElement>(
-      'select[aria-label$=" A · top_n"]',
+      '.compare-side-a select[data-portfolio-field="top_n"]',
     )!;
     const topB = container.querySelector<HTMLSelectElement>(
-      'select[aria-label$=" B · top_n"]',
+      '.compare-side-b select[data-portfolio-field="top_n"]',
     )!;
     await act(async () => {
       topB.value = "3";

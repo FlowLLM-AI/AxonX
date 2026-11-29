@@ -10,6 +10,7 @@ import type {
   DailyRow,
   SummaryRow,
 } from "./types";
+import { cumulativeReturns } from "../../../shared/lib/returns";
 
 export const IC_SERIES: ChartSeries[] = [
   { key: "ic", label: "IC" },
@@ -43,7 +44,6 @@ export function cumulativeRows(
   compound: boolean,
   startLabel: string,
 ): ChartRow[] {
-  const totals = new Map<string, number>();
   const definitions = [
     ...topNs.map(
       (topN) =>
@@ -56,26 +56,25 @@ export function cumulativeRows(
       ({ key }) => [`benchmark_${key}`, `benchmark_${key}_return`] as const,
     ),
   ];
-  for (const [key] of definitions) totals.set(key, compound ? 1 : 0);
+  const totals = new Map(
+    definitions.map(([key, source]) => [
+      key,
+      cumulativeReturns(
+        rows.map((row) => row[source]),
+        compound,
+      ),
+    ]),
+  );
   const result: ChartRow[] = [
     {
       date: startLabel,
       ...Object.fromEntries(definitions.map(([key]) => [key, 0])),
     },
   ];
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     const point: ChartRow = { date: row.trade_date };
-    for (const [key, source] of definitions) {
-      const daily = number(row[source]);
-      if (!Number.isFinite(daily)) {
-        point[key] = null;
-        continue;
-      }
-      const next = compound
-        ? totals.get(key)! * (1 + daily)
-        : totals.get(key)! + daily;
-      totals.set(key, next);
-      point[key] = compound ? next - 1 : next;
+    for (const [key] of definitions) {
+      point[key] = totals.get(key)![index];
     }
     result.push(point);
   }

@@ -67,7 +67,11 @@ function settings(value: unknown): value is ReportSettings {
     validDate(start) &&
     validDate(end) &&
     start <= end &&
-    isRecord(value.portfolio) &&
+    Array.isArray(value.universes) &&
+    value.universes.length > 0 &&
+    value.universes.every(
+      (u) => isRecord(u) && typeof u.key === "string" && isRecord(u.parameters),
+    ) &&
     isRecord(value.portfolios) &&
     Object.keys(value.portfolios).length > 0 &&
     Object.entries(value.portfolios).every(
@@ -113,6 +117,8 @@ function parseCommit(value: unknown): OnlineCommit {
   for (const role of [
     "rankings",
     "predictions",
+    "labels",
+    "diagnostics",
     "market",
     "daily",
     "summary",

@@ -322,7 +322,15 @@ def task_group(root: Path, task_id: str, model_names: Sequence[str] = ()) -> dic
             status = status.model_copy(deep=True)
             children = []
             for child in status.children:
-                model = nodes.get(child.node_name.removesuffix("-" + child.reg_name))
+                name = child.node_name.removesuffix("-" + child.reg_name)
+                model = next(
+                    (
+                        nodes[key]
+                        for key in sorted(nodes, key=len, reverse=True)
+                        if name == key or name.startswith(key + "-")
+                    ),
+                    None,
+                )
                 if model is None and child.node_name != child.reg_name:
                     raise SnapshotChangedError(f"Shared Task child has no model node name: {child.node_name}")
                 if model is None or model in selected:

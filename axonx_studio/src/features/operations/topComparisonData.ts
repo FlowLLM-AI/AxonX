@@ -1,4 +1,53 @@
 import { isRecord } from "../../shared/lib/values";
+import { valueKey } from "../research/portfolio";
+
+export interface PortfolioComparisonData {
+  version: 2;
+  key: string;
+  portfolios: Record<string, Record<string, unknown>>;
+  universes: Record<string, TopComparisonData>;
+  stages: Record<
+    string,
+    Record<
+      string,
+      { consistent: boolean; offline_rows: number; online_rows: number }
+    >
+  >;
+}
+
+export function parsePortfolioComparison(
+  value: unknown,
+): PortfolioComparisonData {
+  if (
+    !isRecord(value) ||
+    value.version !== 2 ||
+    typeof value.key !== "string" ||
+    !isRecord(value.portfolios) ||
+    !Object.keys(value.portfolios).length ||
+    !isRecord(value.universes) ||
+    !isRecord(value.stages)
+  )
+    throw new Error("Invalid portfolio comparison artifact");
+  const snapshots = Object.values(value.universes).map(parseTopComparison);
+  for (const [key, identity] of Object.entries(value.portfolios)) {
+    if (
+      !isRecord(identity) ||
+      !Number.isInteger(identity.top_n) ||
+      Number(identity.top_n) <= 0 ||
+      !snapshots.some(
+        (snapshot) =>
+          snapshot.key === value.key &&
+          valueKey(snapshot.universe) === valueKey(identity.universe),
+      ) ||
+      !isRecord(value.stages[key]) ||
+      !Object.values(value.stages[key]).every(
+        (stage) => isRecord(stage) && typeof stage.consistent === "boolean",
+      )
+    )
+      throw new Error("Invalid portfolio comparison identity");
+  }
+  return value as unknown as PortfolioComparisonData;
+}
 
 export const TOP_NS = [5, 10, 20, 30, 50] as const;
 export interface TopStock {

@@ -1,6 +1,10 @@
 import { displayArtifacts, loadArtifactRows } from "../../shared/api/artifacts";
 import { axonx, type RequestOptions } from "../../shared/api/client";
-import type { TaskMetadata, TaskSummary } from "../../shared/api/contracts";
+import type {
+  InputSource,
+  TaskMetadata,
+  TaskSummary,
+} from "../../shared/api/contracts";
 import { loadParquetRows, readJsonFile } from "../../shared/api/tables";
 import { taskDirectory } from "../../shared/lib/tasks";
 import { restorePortfolioSignals, valueKey } from "./portfolio";
@@ -24,6 +28,7 @@ export async function getResearchTask<K extends ResearchKind>(
   kind: K,
   taskId: string,
   options: RequestOptions = {},
+  expected?: InputSource,
 ): Promise<ResearchTask<K>> {
   const metadata: TaskMetadata = await getTaskStatus(taskId, options);
   options.signal?.throwIfAborted();
@@ -33,6 +38,15 @@ export async function getResearchTask<K extends ResearchKind>(
     metadata.state !== "succeeded"
   )
     throw new Error("Research task changed; refresh the task list");
+  const artifacts = metadata.output_params.artifacts as Record<string, unknown>;
+  if (
+    expected &&
+    (Date.parse(metadata.started_at) !== Date.parse(expected.started_at) ||
+      Object.entries(expected.artifacts).some(
+        ([key, record]) => valueKey(artifacts?.[key]) !== valueKey(record),
+      ))
+  )
+    throw new Error("Research source changed since publication");
   return (
     metadata.replica
       ? {
