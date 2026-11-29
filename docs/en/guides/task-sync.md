@@ -39,7 +39,7 @@ The internal Job runs once per minute in the App timezone. It reuses the pipelin
 
 Each invocation scans source metadata. Version detection uses execution identity, file inventory, sizes, nanosecond mtimes and publication policy without reading payloads for content hashing. Successful versions are retained in sender memory. Unchanged groups are skipped, failures are retried on the next invocation, and source service restart republishes selected groups once. Remote deletion or modification does not trigger retransmission. Changing file contents while preserving size and mtime is not detected.
 
-Model selection reuses model `task_name`, logical child `node_name` and progress `name`/`group`. Selected views retain available matching child executions and shared descendants. Parent parameters, results and progress are projected to the selected models; mixed parent logs and aggregate artifacts are omitted. Replaced child executions are excluded rather than associated with old parent calls. Sources remain unchanged.
+Model selection reuses model `task_name`, logical child `node_name` and progress `name`/`group`. Selected views retain available matching child executions and shared descendants. Parent parameters, results and progress are projected to the selected models; mixed parent logs and aggregate artifacts are omitted. Deleted or replaced child executions are excluded; archived parent results remain available without attaching newer executions to old calls. Sources remain unchanged.
 
 ## Transfer and display
 

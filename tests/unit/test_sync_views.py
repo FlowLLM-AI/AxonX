@@ -164,6 +164,32 @@ def test_excluded_restarted_branch_does_not_block_the_selected_model(workflow, t
     assert read_entry(target, status.task_id).output_params["pipelines"]["0945"]["axon2-0945"]["status"] == "done"
 
 
+@pytest.mark.parametrize("missing", ["branch", "leaf"])
+@pytest.mark.parametrize("patterns", [(), ("axon2-*",)])
+@pytest.mark.parametrize("when", ["live", "terminal"])
+def test_deleted_child_does_not_block_archived_workflow_results(workflow, tmp_path, missing, patterns, when):
+    source, status = workflow
+    native = next(child for child in status.children if child.node_name.startswith("axon2-0945-"))
+    branch = read_entry(source, native.child_task_id)
+    removed = native.child_task_id if missing == "branch" else branch.children[-1].child_task_id
+    shutil.rmtree(task_path(source, removed))
+    original = (task_path(source, status.task_id) / "metadata.json").read_bytes()
+
+    group = task_group(source, status.task_id, patterns)
+    assert removed not in group
+    assert all(child.child_task_id != removed for metadata in group.values() for child in metadata.children)
+    target = tmp_path / "target"
+    assert send(source, status, target, tmp_path, patterns, when)
+    parent = read_entry(target, status.task_id)
+    assert (
+        parent.output_params["pipelines"]["0945"]["axon2-0945"]
+        == status.output_params["pipelines"]["0945"]["axon2-0945"]
+    )
+    assert (task_path(source, status.task_id) / "metadata.json").read_bytes() == original
+    if missing == "leaf":
+        assert read_entry(source, branch.task_id).children == branch.children
+
+
 def test_updating_a_view_preserves_other_remote_directories(workflow, tmp_path):
     source, status = workflow
     target = tmp_path / "target"
