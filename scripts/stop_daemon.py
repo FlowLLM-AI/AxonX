@@ -43,7 +43,12 @@ def stop_daemon(directory: Path, timeout: float) -> None:
         process.wait(timeout=timeout)
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if service is not None and service.is_running() and service.status() != psutil.STATUS_ZOMBIE:
-            raise RuntimeError("The old service is still running; deployment stopped before changing source")
+            try:
+                service.wait(timeout=timeout)
+            except psutil.TimeoutExpired as exc:
+                raise RuntimeError(
+                    "The old service is still running; deployment stopped before changing source"
+                ) from exc
 
 
 def main(argv: list[str] | None = None) -> None:

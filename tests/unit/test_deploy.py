@@ -92,8 +92,18 @@ def test_surviving_service_aborts_deployment(tmp_path, running_daemon):
     _daemon, service = running_daemon
     service.is_running.return_value = True
     service.status.return_value = psutil.STATUS_RUNNING
+    service.wait.side_effect = psutil.TimeoutExpired(1)
     with pytest.raises(RuntimeError, match="still running"):
         deploy.stop_daemon(tmp_path, 1)
+
+
+def test_service_finishing_after_supervisor_is_awaited(tmp_path, running_daemon):
+    _daemon, service = running_daemon
+    service.is_running.return_value = True
+    service.status.return_value = psutil.STATUS_RUNNING
+    deploy.stop_daemon(tmp_path, 3)
+    service.wait.assert_called_once_with(timeout=3)
+    service.terminate.assert_not_called()
 
 
 def test_real_daemon_and_service_exit_before_deployment_continues(tmp_path):
