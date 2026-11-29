@@ -67,6 +67,9 @@ def plan_task(root: Path, task_id: str, *, snapshot: TaskMetadata | None = None,
             comparison = value.get("comparison")
             if isinstance(comparison, dict):
                 yield from references(comparison)
+            backtest = value.get("backtest")
+            if isinstance(backtest, dict):
+                yield from references(backtest.get("output_params", {}))
             for pipelines in value.get("pipelines", {}).values():
                 if isinstance(pipelines, dict):
                     for result in pipelines.values():

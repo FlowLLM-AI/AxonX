@@ -5,6 +5,7 @@ import os
 import shutil
 from datetime import timedelta
 
+import polars as pl
 import pytest
 from pydantic import Field
 
@@ -162,6 +163,41 @@ def test_excluded_restarted_branch_does_not_block_the_selected_model(workflow, t
     assert read_entry(source, status.task_id).children == status.children
     send(source, status, target, tmp_path, ("axon2-*",))
     assert read_entry(target, status.task_id).output_params["pipelines"]["0945"]["axon2-0945"]["status"] == "done"
+
+
+@pytest.mark.parametrize("model", ["axon-v1", "axon2-0945"])
+@pytest.mark.parametrize("when", ["live", "terminal"])
+@pytest.mark.parametrize("delete_children", [False, True])
+def test_model_views_retain_owned_backtest_reports(workflow, tmp_path, model, when, delete_children):
+    source, status = workflow
+    directory = task_path(source, status.task_id)
+    for slot, models in status.output_params["pipelines"].items():
+        for name, result in models.items():
+            path = directory / "outputs" / slot / name / "backtest" / "daily.parquet"
+            path.parent.mkdir(parents=True)
+            pl.DataFrame({"trade_date": ["20260105", "20260106"], "net_return": [0.01, -0.02]}).write_parquet(path)
+            record = artifact_record(path, directory)
+            result["backtest"] = {"status": "done", "output_params": {"artifacts": {"daily": record}}}
+            status.output_params.setdefault("artifacts", {})[name] = record
+    write_task_metadata(directory, status)
+    original = (directory / "metadata.json").read_bytes()
+    if delete_children:
+        for path in source.glob("tasks/*/*"):
+            if path != directory:
+                shutil.rmtree(path)
+
+    target = tmp_path / "target"
+    assert send(source, status, target, tmp_path, (model,), when)
+    parent = read_entry(target, status.task_id)
+    assert "artifacts" not in parent.output_params  # The unfiltered aggregate is removed from model views.
+    retained = list(task_path(target, status.task_id).glob("outputs/*/*/backtest/daily.parquet"))
+    assert len(retained) == 1 and retained[0].parts[-3] == model
+    relative = retained[0].relative_to(task_path(target, status.task_id)).as_posix()
+    assert relative in parent.replica.files
+    assert not parent.replica.files[relative].sampled
+    assert retained[0].read_bytes() == (directory / relative).read_bytes()
+    assert pl.read_parquet(retained[0])["net_return"].to_list() == [0.01, -0.02]
+    assert (directory / "metadata.json").read_bytes() == original
 
 
 @pytest.mark.parametrize("missing", ["branch", "leaf"])
