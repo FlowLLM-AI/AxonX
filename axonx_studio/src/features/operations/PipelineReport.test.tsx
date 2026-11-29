@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const tasks = seed().tasks;
-  parent = structuredClone(tasks.get("base#playground_online#demo")!);
+  parent = structuredClone(tasks.get("online#playground_online#demo")!);
   child = structuredClone(tasks.get("inference#playground_online#demo")!);
   parent.state = "running";
   parent.children[0].state = "running";
@@ -187,7 +187,7 @@ it("uses the latest named child attempt without duplicating the model count", as
 it("shows the business reason when a missed input window never started a child", async () => {
   parent.state = "failed";
   parent.children = [];
-  parent.output_params.models = {
+  parent.output_params.pipelines = {
     "1445": { status: "missed", reason: "data_not_ready_before_deadline" },
   };
   await render();
@@ -202,7 +202,7 @@ it("shows the business reason when a missed input window never started a child",
 it("shows nightly model plans, skipped comparisons and direct ETL task logs", async () => {
   parent.report_kind = "compare_pipeline";
   parent.input_params = {
-    models: {
+    pipelines: {
       "1445": [{ task_name: "demo", train: { reg_name: "a_stock_train" } }],
     },
   };
@@ -224,7 +224,7 @@ it("shows nightly model plans, skipped comparisons and direct ETL task logs", as
     },
   ];
   parent.output_params = {
-    models: {
+    pipelines: {
       "1445": { demo: { status: "done", comparison: { status: "skipped" } } },
     },
   };
@@ -266,7 +266,7 @@ it("shows nightly model plans, skipped comparisons and direct ETL task logs", as
 it("keeps nightly stages visible when a comparison report is malformed", async () => {
   parent.report_kind = "compare_pipeline";
   parent.input_params = {
-    models: {
+    pipelines: {
       "1445": [
         {
           task_name: "demo",
@@ -290,12 +290,12 @@ it("keeps nightly stages visible when a comparison report is malformed", async (
 it("settles unfinished nightly model summaries after download failure and cancellation", async () => {
   parent.report_kind = "compare_pipeline";
   parent.input_params = {
-    models: {
+    pipelines: {
       "1445": [{ task_name: "demo", train: { reg_name: "a_stock_train" } }],
     },
   };
   parent.output_params = {
-    models: { "1445": { demo: { status: "pending" } } },
+    pipelines: { "1445": { demo: { status: "pending" } } },
   };
   parent.children = [];
   parent.steps = [];
@@ -528,7 +528,7 @@ it.each(["en", "zh"])(
         error,
       },
     ];
-    parent.output_params.models = {
+    parent.output_params.pipelines = {
       "1445": {
         demo: { status: "failed", stages: { etl: previous.child_task_id } },
       },
@@ -574,7 +574,7 @@ it("shows reused ETL from its input reference without inventing a child executio
       phase: "reused",
     },
   ];
-  parent.output_params.models = {
+  parent.output_params.pipelines = {
     "1445": {
       demo: { status: "done", stages: { etl: "etl#a_stock_etl#demo" } },
     },

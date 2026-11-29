@@ -7,6 +7,7 @@ from pydantic import Field, model_validator
 
 from axonx.task.builtins.stock.models import StockBacktestInput, StockPortfolioInput
 from axonx.task.core.base import BaseTask, TaskStep
+from axonx.task.models.identity import TaskType
 from axonx.task.models.params import BaseInputParams, BaseOutputParams
 
 from .analysis import FactorAnalysisInputParams
@@ -53,6 +54,7 @@ class Alpha158ResearchTask(BaseTask):
     the research, while the parent owns child names and dependency references.
     """
 
+    task_type = TaskType.RESEARCH
     input_cls = ResearchInputParams
     output_cls = ResearchOutputParams
 

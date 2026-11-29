@@ -64,7 +64,7 @@ beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   await i18n.changeLanguage("en");
   const tasks = seed().tasks;
-  parent = structuredClone(tasks.get("base#playground_compare#demo")!);
+  parent = structuredClone(tasks.get("compare#playground_compare#demo")!);
   const seen = new Set<string>();
   nodes = [];
   const visit = (task: TaskMetadata) =>
@@ -132,7 +132,7 @@ it("shows a failure once, retains skipped stages and opens its exact child log",
       s.state = "skipped";
       s.error = "upstream_failed";
     });
-  parent.output_params.models = {
+  parent.output_params.pipelines = {
     "1445": {
       nightly: { status: "failed", error: step.error },
       missing: { status: "done" },
@@ -230,7 +230,7 @@ it.each(["en", "zh"])(
 );
 
 it("prefers the parent's archived comparison and keeps it after children disappear", async () => {
-  const outcomes = parent.output_params.models as Record<
+  const outcomes = parent.output_params.pipelines as Record<
     string,
     Record<string, Record<string, unknown>>
   >;
@@ -317,7 +317,7 @@ it("resolves owned descendants and ignores an earlier attempt and similarly name
 });
 
 it("shows registered portfolio logs through their semantic stage", async () => {
-  const schedule = parent.input_params.models as Record<
+  const schedule = parent.input_params.pipelines as Record<
     string,
     Record<string, unknown>[]
   >;
@@ -341,7 +341,7 @@ it("shows registered portfolio logs through their semantic stage", async () => {
 });
 
 it("finds comparison output through its declared custom registration", async () => {
-  const schedule = parent.input_params.models as Record<
+  const schedule = parent.input_params.pipelines as Record<
     string,
     Record<string, unknown>[]
   >;
@@ -359,11 +359,11 @@ it("finds comparison output through its declared custom registration", async () 
 });
 
 it("keeps the same model isolated across signal times", () => {
-  parent.input_params.models = {
+  parent.input_params.pipelines = {
     "1445": [{ task_name: "same", train: { reg_name: "a_stock_train" } }],
     "0945": [{ task_name: "same", train: { reg_name: "a_stock_train" } }],
   };
-  parent.output_params.models = {
+  parent.output_params.pipelines = {
     "0945": { same: { status: "failed", error: "morning failed" } },
     "1445": { same: { status: "done" } },
   };

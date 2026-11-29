@@ -24,8 +24,8 @@ export function HistoryPreparation({
 }) {
   const { t, i18n } = useTranslation();
   const steps = parent.steps.filter((step) => step.group === "history");
-  const outcomes = isRecord(parent.output_params.models)
-    ? parent.output_params.models
+  const outcomes = isRecord(parent.output_params.pipelines)
+    ? parent.output_params.pipelines
     : {};
   const historyIds = new Map(
     Object.entries(outcomes).flatMap(([time, models]) =>

@@ -44,7 +44,7 @@ export function historyTaskRecords(parent: TaskMetadata) {
 }
 
 export function dailyModels(parent: TaskMetadata, nodes: ReportNode[]) {
-  const plan = (parent.input_params.models || {}) as Record<
+  const plan = (parent.input_params.pipelines || {}) as Record<
     string,
     { task_name: string }[]
   >;
@@ -64,7 +64,7 @@ export function dailyModels(parent: TaskMetadata, nodes: ReportNode[]) {
             item.record.child_task_id === record?.child_task_id &&
             item.record.started_at === record?.started_at,
         );
-        const outcomes = parent.output_params.models as
+        const outcomes = parent.output_params.pipelines as
           Record<string, Record<string, unknown>> | undefined;
         const outcome = (outcomes?.[slot]?.[name] || outcomes?.[slot]) as
           | {

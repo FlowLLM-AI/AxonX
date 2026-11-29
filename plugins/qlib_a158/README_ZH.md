@@ -87,7 +87,7 @@ axonx plugin list --target 'http://<host>:1024'
 axonx app --workspace-dir /tmp/axonx-research
 # 在另一终端执行；该工作区需已准备历史数据：
 axonx exec --task qlib_a158_research --task-name baseline --workspace-dir /tmp/axonx-research
-axonx status --task-id 'base#qlib_a158_research#baseline' --detail full
+axonx status --task-id 'research#qlib_a158_research#baseline' --detail full
 ```
 
 Task ID 格式为 `<type>#<registration>#<task_name>`。从日志或完整状态保存 ID 和 `started_at`；同名重跑替换该 Task 的当前产物。父子调用表示流程组合，`upstream_task_ids` 表示消费数据的依赖；展示副本不能作为研究输入。

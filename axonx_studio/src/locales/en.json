@@ -111,7 +111,10 @@
       "api": "Collection",
       "inference": "Inference",
       "analysis": "Reconciliation",
-      "base": "Tasks"
+      "base": "Tasks",
+      "online": "Online workflow",
+      "compare": "Prediction comparison",
+      "research": "Research workflow"
     },
     "status": {
       "running": "Running",
@@ -228,7 +231,10 @@
     "train": "Training",
     "predict": "Prediction",
     "inference": "Inference",
-    "backtest": "Backtest"
+    "backtest": "Backtest",
+    "online": "Online workflow",
+    "compare": "Prediction comparison",
+    "research": "Research workflow"
   },
   "machine": {
     "cpuMemory": "CPU & memory"
@@ -720,7 +726,10 @@
       "train": "Training",
       "predict": "Prediction",
       "inference": "Inference",
-      "backtest": "Backtest"
+      "backtest": "Backtest",
+      "online": "Online workflow",
+      "compare": "Prediction comparison",
+      "research": "Research workflow"
     },
     "loading_task_relationships": "Loading task dependencies…",
     "unable_to_load_relationships": "Unable to load dependencies",

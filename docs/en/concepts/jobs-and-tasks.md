@@ -19,6 +19,10 @@ Jobs expose application capabilities. Tasks execute synchronous research and per
 
 A registration such as `demo` resolves a class; `task_name` identifies an instance, for example `base#demo#check`.
 
+## Task types
+
+Task types describe responsibility, independently of parent/child relationships. `online` owns a daily online workflow and its retained results; `compare` owns prediction reconciliation; `research` owns an offline research chain. Their directories are `tasks/online/`, `tasks/compare/` and `tasks/research/`. `inference` remains the fixed-model inference execution type. Leaf stages retain `api`, `etl`, `analysis`, `train`, `predict`, `portfolio` and `backtest`; `base` is for generic Tasks. Generated names use `tmp/tasks/<type>/` instead.
+
 ## Local and remote execution
 
 Local `exec` runs in the CLI process. `exec --target HOST:PORT` calls the destination's `cli` Job, which owns a child command and streams stdout/stderr until completion. HTTP/MCP callers can invoke `cli` with `argv: ["exec", "--task", "demo", ...]`. A command response contains stdout, stderr, exit_code and truncation flags. The default cli Job continues after connection closure, drains stdout/stderr and discards unobserved output events. Use Task kill to stop execution; service shutdown stops its command groups. Inspect evidence before retrying.

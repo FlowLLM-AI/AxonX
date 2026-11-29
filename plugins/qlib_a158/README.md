@@ -87,7 +87,7 @@ Use the standard application configuration. Installed `plugin.yaml` files contri
 axonx app --workspace-dir /tmp/axonx-research
 # In another terminal, with historical inputs already prepared there:
 axonx exec --task qlib_a158_research --task-name baseline --workspace-dir /tmp/axonx-research
-axonx status --task-id 'base#qlib_a158_research#baseline' --detail full
+axonx status --task-id 'research#qlib_a158_research#baseline' --detail full
 ```
 
 Task IDs use `<type>#<registration>#<task_name>`. Save both the ID and `started_at` from logs or full status; rerunning the same name replaces that Task's current outputs. Parent/child calls describe composition, while `upstream_task_ids` describes consumed data. Display replicas cannot be used as research inputs.

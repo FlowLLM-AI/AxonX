@@ -111,7 +111,10 @@
       "api": "实时采集",
       "inference": "在线推理",
       "analysis": "预测比对",
-      "base": "任务"
+      "base": "任务",
+      "online": "在线运行",
+      "compare": "预测比对",
+      "research": "离线研究"
     },
     "status": {
       "running": "运行中",
@@ -228,7 +231,10 @@
     "train": "训练",
     "predict": "预测",
     "inference": "在线推理",
-    "backtest": "回测"
+    "backtest": "回测",
+    "online": "在线运行",
+    "compare": "预测比对",
+    "research": "离线研究"
   },
   "machine": {
     "cpuMemory": "CPU 与内存"
@@ -720,7 +726,10 @@
       "train": "模型训练",
       "predict": "离线预测",
       "inference": "在线推理",
-      "backtest": "离线回测"
+      "backtest": "离线回测",
+      "online": "在线运行",
+      "compare": "预测比对",
+      "research": "离线研究"
     },
     "loading_task_relationships": "正在加载上下游依赖…",
     "unable_to_load_relationships": "无法读取上下游依赖",

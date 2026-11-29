@@ -17,7 +17,7 @@ it("assembles daily snapshots through the selected publication without duplicati
   ).commit;
   const previous = structuredClone(current);
   previous.commit_id = "f".repeat(32);
-  previous.task_id = "base#a_stock_online#demo-20260102";
+  previous.task_id = "online#a_stock_online#demo-20260102";
   previous.trade_date = "20260102";
   const history: OnlineHistory = {
     version: 1,

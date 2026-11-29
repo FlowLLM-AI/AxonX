@@ -53,7 +53,7 @@ beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   await i18n.changeLanguage("zh");
   const tasks = seed().tasks;
-  parent = structuredClone(tasks.get("base#playground_online#demo")!);
+  parent = structuredClone(tasks.get("online#playground_online#demo")!);
   const child = structuredClone(tasks.get("inference#playground_online#demo")!);
   nodes = [
     {
@@ -211,7 +211,7 @@ it("shows a shared ETL tab only for independent preparation and preserves histor
 });
 
 it("retains the chosen model name and stage when changing times and refreshing", async () => {
-  parent.input_params.models = {
+  parent.input_params.pipelines = {
     "1000": [{ task_name: "demo" }, { task_name: "other" }],
     "1445": [{ task_name: "demo" }, { task_name: "other" }],
   };
@@ -236,10 +236,10 @@ it("retains the chosen model name and stage when changing times and refreshing",
 });
 
 it("keeps a failed model separate from another model's valid signal at the same time", async () => {
-  parent.input_params.models = {
+  parent.input_params.pipelines = {
     "1445": [{ task_name: "demo" }, { task_name: "other" }],
   };
-  parent.output_params.models = {
+  parent.output_params.pipelines = {
     "1445": {
       other: { status: "failed", error: "data_not_ready_before_deadline" },
     },
@@ -267,7 +267,7 @@ it.each(["en", "zh"])(
     vi.useFakeTimers();
     const playground = createPlayground();
     let unpublished = true;
-    parent.output_params.models = {};
+    parent.output_params.pipelines = {};
     nodes[0].report = null;
     parent.children[0].state = "running";
     nodes[0].status!.state = "running";
@@ -469,7 +469,7 @@ it("loads the daily parent archive without discovering current inference childre
 it("keeps archived models separate when another planned model has no result", async () => {
   parent.children = [];
   nodes = [];
-  parent.input_params.models = {
+  parent.input_params.pipelines = {
     "1445": [{ task_name: "demo" }, { task_name: "other" }],
   };
   await render();
@@ -483,7 +483,7 @@ it("keeps archived models separate when another planned model has no result", as
 
 it("does not substitute a current worker for a missing daily archived result", async () => {
   parent.children = [];
-  parent.output_params.models = {};
+  parent.output_params.pipelines = {};
   nodes = [];
   await render();
   await clickTab("1445");
@@ -577,7 +577,7 @@ it("places failure next to the task name and hides only the generic exit message
 });
 
 it("opens the model menu below the control and supports keyboard selection and dismissal", async () => {
-  parent.input_params.models = {
+  parent.input_params.pipelines = {
     "1445": [{ task_name: "demo" }, { task_name: "other" }],
   };
   await render();
@@ -689,7 +689,7 @@ it.each(["zh", "en"])(
     parent.state = "running";
     parent.children = [];
     nodes = [];
-    parent.input_params.models = {
+    parent.input_params.pipelines = {
       "0945": [{ task_name: "default-0945" }],
       "1000": [{ task_name: "default-1000" }],
     };
@@ -720,7 +720,7 @@ it.each(["zh", "en"])(
           state: collection,
         },
       ];
-      parent.output_params.models = {
+      parent.output_params.pipelines = {
         "1000": { "default-1000": { status: prediction } },
       };
       await render();
@@ -745,7 +745,7 @@ it.each(["zh", "en"])(
     parent.state = "running";
     parent.children = [];
     nodes = [];
-    parent.input_params.models = {
+    parent.input_params.pipelines = {
       "1000": [{ task_name: "first" }, { task_name: "second" }],
     };
     const template = parent.steps[0];
@@ -777,7 +777,7 @@ it.each(["zh", "en"])(
     });
     await render();
     expect(state().textContent).toBe(i18n.t("onlineWorkbench.states.ready"));
-    parent.output_params.models = {
+    parent.output_params.pipelines = {
       "1000": {
         first: { status: "pending" },
         second: { status: "pending" },

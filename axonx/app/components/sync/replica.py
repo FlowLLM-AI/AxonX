@@ -294,8 +294,8 @@ def task_group(root: Path, task_id: str, model_names: Sequence[str] = ()) -> dic
     parent = read_entry(root, task_id)
     if parent is None or parent.replica is not None:
         raise SnapshotChangedError(f"Task source is unavailable: {task_id}")
-    models = parent.input_params.get("models", [])
-    schedule = models.items() if isinstance(models, dict) else [("", models)]
+    pipelines = parent.input_params.get("pipelines", [])
+    schedule = pipelines.items() if isinstance(pipelines, dict) else [("", pipelines)]
     nodes = {
         f"{model['task_name']}-{slot}" if slot else model["task_name"]: model["task_name"]
         for slot, entries in schedule
@@ -331,10 +331,12 @@ def task_group(root: Path, task_id: str, model_names: Sequence[str] = ()) -> dic
             for field in ("input_params", "output_params"):
                 projected = _project(getattr(status, field), names - selected)
                 setattr(status, field, {} if projected is _OMIT else projected)
-            schedule = status.input_params.get("models")
-            outcomes = status.output_params.get("models")
+            schedule = status.input_params.get("pipelines")
+            outcomes = status.output_params.get("pipelines")
             if isinstance(schedule, dict) and isinstance(outcomes, dict):
-                status.output_params["models"] = {slot: value for slot, value in outcomes.items() if slot in schedule}
+                status.output_params["pipelines"] = {
+                    slot: value for slot, value in outcomes.items() if slot in schedule
+                }
             status.output_params.pop("artifacts", None)
             steps = []
             for step in status.steps:

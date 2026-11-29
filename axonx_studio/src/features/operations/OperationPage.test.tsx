@@ -57,7 +57,7 @@ afterEach(async () => {
 
 describe("online pipeline", () => {
   it("shows root pipeline collection, model stages and logs; comparison has its own page", async () => {
-    await render("base#playground_online#demo");
+    await render("online#playground_online#demo");
     await act(async () =>
       container
         .querySelector<HTMLButtonElement>('[role="tab"][id$="-logs-tab"]')!
@@ -77,12 +77,12 @@ describe("online pipeline", () => {
         )!
         .click(),
     );
-    expect(onOpenTask).toHaveBeenCalledWith("base#playground_online#demo");
+    expect(onOpenTask).toHaveBeenCalledWith("online#playground_online#demo");
     expect(container.querySelector(".online-filters")).toBeNull();
     expect(container.querySelector(".task-index-header")).not.toBeNull();
     expect(container.querySelectorAll(".task-index article")).toHaveLength(1);
     expect(container.textContent).not.toContain("Synthetic nightly comparison");
-    await render("base#playground_compare#demo", "comparison");
+    await render("compare#playground_compare#demo", "comparison");
     expect(container.textContent).toContain("onlinePipeline.nightly");
     await act(async () =>
       container
@@ -143,7 +143,7 @@ describe("online pipeline", () => {
 });
 
 it("keeps report kinds separate even with a direct link to another report kind", async () => {
-  await render("base#playground_compare#demo", "online");
+  await render("compare#playground_compare#demo", "online");
   expect(container.querySelector(".online-report")).toBeNull();
   expect(container.textContent).toContain("operations.empty");
   expect(container.querySelectorAll(".task-index article")).toHaveLength(1);

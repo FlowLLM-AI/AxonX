@@ -71,8 +71,8 @@ function preview(data: unknown) {
 }
 
 it("loads the selected daily model from metadata without reading mutable children", async () => {
-  const source = seed().tasks.get("base#playground_online#demo")!;
-  const models = source.output_params.models as Record<
+  const source = seed().tasks.get("online#playground_online#demo")!;
+  const models = source.output_params.pipelines as Record<
     string,
     Record<string, { report: ReturnType<typeof parseStockReport> }>
   >;
@@ -92,7 +92,7 @@ it("loads the selected daily model from metadata without reading mutable childre
   expect(previewWorkspaceFile).toHaveBeenCalledTimes(1);
   expect(previewWorkspaceFile).toHaveBeenCalledWith(
     {
-      path: `tasks/base/${source.task_id}/metadata.json`,
+      path: `tasks/online/${source.task_id}/metadata.json`,
       offset: 0,
       limit: 1,
     },
@@ -145,16 +145,17 @@ it.each(["task", "execution"])(
 
 it("follows exact daily source executions and rejects a replaced historical result", async () => {
   const current = structuredClone(
-    seed().tasks.get("base#playground_online#demo")!,
+    seed().tasks.get("online#playground_online#demo")!,
   );
   const previous = structuredClone(current);
-  previous.task_id = "base#a_stock_online#online-20260102";
+  previous.task_id = "online#a_stock_online#online-20260102";
   previous.started_at = "2026-01-02T06:00:00Z";
-  const currentModels = current.output_params.models as Record<
+  const currentModels = current.output_params.pipelines as Record<
     string,
     Record<string, { report: ReturnType<typeof parseStockReport> }>
   >;
-  const previousModels = previous.output_params.models as typeof currentModels;
+  const previousModels = previous.output_params
+    .pipelines as typeof currentModels;
   const old = previousModels["1445"].demo.report.commit;
   old.task_id = previous.task_id;
   old.started_at = previous.started_at;

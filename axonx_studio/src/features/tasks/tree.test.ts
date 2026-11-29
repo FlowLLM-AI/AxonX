@@ -8,7 +8,7 @@ vi.mock("./api", () => ({ getTaskStatus: vi.fn() }));
 
 it("retains the current nested Task when another branch references an earlier execution of the same Task", async () => {
   const parent = structuredClone(
-    seed().tasks.get("base#playground_online#demo")!,
+    seed().tasks.get("online#playground_online#demo")!,
   );
   const record = parent.children[0];
   const branch = (id: string): TaskMetadata => ({
@@ -66,7 +66,7 @@ it("retains the current nested Task when another branch references an earlier ex
 
 it("does not load an older Task while a child has not started", async () => {
   const parent = structuredClone(
-    seed().tasks.get("base#playground_online#demo")!,
+    seed().tasks.get("online#playground_online#demo")!,
   );
   parent.children = [{ ...parent.children[0], started_at: null }];
   vi.mocked(getTaskStatus).mockClear();
@@ -84,7 +84,7 @@ it("does not load an older Task while a child has not started", async () => {
 
 it("loads the same shared child execution across independent display publications", async () => {
   const tasks = seed().tasks;
-  const parent = structuredClone(tasks.get("base#playground_online#demo")!);
+  const parent = structuredClone(tasks.get("online#playground_online#demo")!);
   const child = structuredClone(tasks.get(parent.children[0].child_task_id!)!);
   const publication = (
     revision: number,

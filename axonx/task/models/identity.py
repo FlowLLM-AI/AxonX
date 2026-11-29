@@ -26,6 +26,9 @@ class TaskType(StrEnum):
     """Task producer types, also used in Task IDs and protocol headers."""
 
     BASE = "base"
+    ONLINE = "online"
+    COMPARE = "compare"
+    RESEARCH = "research"
     API = "api"
     ETL = "etl"
     ANALYSIS = "analysis"

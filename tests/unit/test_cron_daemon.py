@@ -31,14 +31,14 @@ cron:
       - axonx exec --task first
       - >-
         --collection '{"daily_workers": 10, "requests_per_minute": 3000}'
-      - &models >-
-        --models '{
+      - &pipelines >-
+        --pipelines '{
           "0945": [{"task_name": "中文 a b; $(touch unwanted)"}]
         }'
   - expression: "30 21 * * 1-5"
     command:
       - axonx exec --task second
-      - *models
+      - *pipelines
 """)
     config = ApplicationConfig.model_validate(values)
     arguments = []
@@ -50,7 +50,11 @@ cron:
         assert entry.argv[:2] == ("axonx", "exec")
     assert [entry["task"] for entry in arguments] == ["first", "second"]
     assert arguments[0]["collection"] == {"daily_workers": 10, "requests_per_minute": 3000}
-    assert arguments[0]["models"] == arguments[1]["models"] == {"0945": [{"task_name": "中文 a b; $(touch unwanted)"}]}
+    assert (
+        arguments[0]["pipelines"]
+        == arguments[1]["pipelines"]
+        == {"0945": [{"task_name": "中文 a b; $(touch unwanted)"}]}
+    )
 
 
 def test_cron_tokenizes_quotes_after_joining_all_fragments():
@@ -58,7 +62,7 @@ def test_cron_tokenizes_quotes_after_joining_all_fragments():
     assert entry.argv == ("worker", "--message", "a b", "--empty", "")
 
 
-@pytest.mark.parametrize("fragment", [None, 7, True, {"models": []}, ["--models", "[]"]])
+@pytest.mark.parametrize("fragment", [None, 7, True, {"pipelines": []}, ["--pipelines", "[]"]])
 def test_cron_rejects_non_text_fragments(fragment):
     with pytest.raises(ValueError, match="Command fragments must be strings"):
         CronConfig(expression="* * * * *", command=["axonx exec --task demo", fragment])

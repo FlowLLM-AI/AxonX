@@ -19,6 +19,10 @@ Job 暴露应用能力，Task 同步执行研究并持久化证据。CLI、HTTP�
 
 `demo` 等注册名解析到类，`task_name` 标识实例，例如 `base#demo#check`。
 
+## Task 类型
+
+Task 类型表达职责，与父子关系独立。`online` 负责每日在线运行及结果留存，`compare` 负责预测比对，`research` 负责完整离线研究链，分别保存在 `tasks/online/`、`tasks/compare/`、`tasks/research/`。`inference` 继续表示固定模型的实际推理执行。各阶段保留 `api`、`etl`、`analysis`、`train`、`predict`、`portfolio`、`backtest` 类型；`base` 用于通用 Task。自动生成名称的任务保存在 `tmp/tasks/<type>/`。
+
 ## 本地与远程执行
 
 本地 `exec` 在 CLI 进程执行。`exec --target HOST:PORT` 调用目标服务的 `cli` Job，由它拥有命令子进程并传输 stdout/stderr 直到完成。HTTP/MCP 调用方可用 `argv: ["exec", "--task", "demo", ...]` 调用 `cli`。命令响应包含 stdout、stderr、exit_code 和截断标志。默认 cli Job 在连接关闭后继续执行，持续读取 stdout/stderr 并丢弃无人订阅的输出事件。停止执行使用 Task kill；服务关闭会停止其命令进程组。重试前先检查证据。

@@ -28,7 +28,7 @@ BUDGET = 8_000_000
 
 
 class Inputs(BaseInputParams):
-    models: dict = Field(default_factory=dict)
+    pipelines: dict = Field(default_factory=dict)
 
 
 class BranchInput(BaseInputParams):
@@ -36,7 +36,7 @@ class BranchInput(BaseInputParams):
 
 
 class Outputs(BaseOutputParams):
-    models: dict
+    pipelines: dict
 
 
 class Branch(BaseTask):
@@ -63,28 +63,28 @@ class Nested(Branch):
 class Workflow(BaseTask):
     input_cls = Inputs
     output_cls = Outputs
-    models: dict
+    pipelines: dict
 
     def build_task_steps(self):
         yield self.run
 
     def run(self):
-        self.models = {}
+        self.pipelines = {}
         self.run_task("leaf", task_name="market-input", node_name="leaf")
-        for slot, models in self.input_params.models.items():
-            self.models[slot] = {}
+        for slot, models in self.input_params.pipelines.items():
+            self.pipelines[slot] = {}
             for model in models:
                 name = model["task_name"]
                 self.report_progress(name=f"history:{name}-{slot}", group="history", state="running")
                 child = self.run_task(
                     "branch", task_name=f"h-{slot}-{len(self.children)}", node_name=f"{name}-{slot}-branch", model=model
                 )
-                self.models[slot][name] = {"status": "done", "stages": {"branch": child.child_task_id}}
+                self.pipelines[slot][name] = {"status": "done", "stages": {"branch": child.child_task_id}}
                 self.report_progress(name=f"history:{name}-{slot}", state="done")
         self.logger.info("mixed parent log: axon-v1 and axon2-0945")
 
     def build_output_params(self):
-        return Outputs(models=self.models)
+        return Outputs(pipelines=self.pipelines)
 
 
 @pytest.fixture
@@ -94,7 +94,7 @@ def workflow(tmp_path):
     task = Workflow(
         {
             "task_name": "combined",
-            "models": {
+            "pipelines": {
                 "0945": [{"task_name": "axon2-0945"}],
                 "1445": [{"task_name": "axon-v1"}],
             },
@@ -161,7 +161,7 @@ def test_excluded_restarted_branch_does_not_block_the_selected_model(workflow, t
     # Source invocation history stays intact; a replica contains only available runs.
     assert read_entry(source, status.task_id).children == status.children
     send(source, status, target, tmp_path, ("axon2-*",))
-    assert read_entry(target, status.task_id).output_params["models"]["0945"]["axon2-0945"]["status"] == "done"
+    assert read_entry(target, status.task_id).output_params["pipelines"]["0945"]["axon2-0945"]["status"] == "done"
 
 
 def test_updating_a_view_preserves_other_remote_directories(workflow, tmp_path):
@@ -251,7 +251,7 @@ def test_terminal_failure_publishes_only_the_selected_model_error(workflow, tmp_
     source, status = workflow
     status.state, status.exit_code = TaskState.FAILED, 1
     status.error = "axon2-0945 private failure"
-    status.output_params["models"]["0945"]["axon2-0945"].update(error=status.error)
+    status.output_params["pipelines"]["0945"]["axon2-0945"].update(error=status.error)
     write_task_metadata(task_path(source, status.task_id), status)
     target = tmp_path / "target"
     assert send(source, status, target, tmp_path, ("axon-v1",), "terminal")
@@ -288,7 +288,7 @@ def test_terminal_policy_retains_published_model_artifacts(workflow):
 def test_model_nodes_match_exactly_even_when_names_overlap(tmp_path):
     source = tmp_path / "source"
     task = Workflow(
-        {"models": {"0945": [{"task_name": "model"}, {"task_name": "model-0945"}]}},
+        {"pipelines": {"0945": [{"task_name": "model"}, {"task_name": "model-0945"}]}},
         workspace_path=source,
         reg_name="workflow",
     )
@@ -296,7 +296,7 @@ def test_model_nodes_match_exactly_even_when_names_overlap(tmp_path):
     assert status.state == TaskState.SUCCEEDED
     for model in ("model", "model-0945"):
         group = task_group(source, task.task_id, (model,))
-        assert set(group[task.task_id].output_params["models"]["0945"]) == {model}
+        assert set(group[task.task_id].output_params["pipelines"]["0945"]) == {model}
         assert {child.node_name for child in group[task.task_id].children} == {"leaf", f"{model}-0945-branch"}
 
 

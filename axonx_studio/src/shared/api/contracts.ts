@@ -650,6 +650,9 @@ export type TaskSummary = {
 
 export type TaskType =
   | "base"
+  | "online"
+  | "compare"
+  | "research"
   | "api"
   | "etl"
   | "analysis"

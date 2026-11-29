@@ -208,6 +208,8 @@ example_plugin = ["plugin.yaml"]
 
 ### Task 与产物约定
 
+每日在线流程使用 `TaskType.ONLINE`，预测比对流程使用 `TaskType.COMPARE`，离线研究链使用 `TaskType.RESEARCH`；固定模型的实际推理仍使用 `TaskType.INFERENCE`。类型不由父子关系决定。具名父任务分别保存在 `tasks/online/`、`tasks/compare/`、`tasks/research/`，子任务按各阶段类型独立保存。加法示例等通用 Task 保留 `BASE`。
+
 - 输入/输出继承对应 Pydantic 模型，未声明的 Task 入参会被拒绝。步骤同步执行，通过 `self.state` 传值，`build_output_params()` 返回 `output_cls` 实例。
 - 输出文件写入 `self.task_dir`，跨同名重跑保留的状态写入 `self.persistent_dir`；研究输入路径使用 `self.resolve_workspace_path()`。用 `report_progress()` 报告进度，在 `close()` 中释放资源；输出在清理后构建，须保留所需状态。
 - 执行中用 `self.resolve_task(reg_name)` 获取声明的 Task 类及 `input_cls`；注册解析由执行环境注入，不导入宿主。可选的 `self.input_budget` 由子任务继承，执行器在步骤边界检查截止时间。

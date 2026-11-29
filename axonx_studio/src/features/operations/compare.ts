@@ -31,14 +31,14 @@ export function ownedCompareNodes(
 }
 
 export function compareModels(parent: TaskMetadata, nodes: TaskNode[]) {
-  const outcomes = isRecord(parent.output_params.models)
-    ? parent.output_params.models
+  const outcomes = isRecord(parent.output_params.pipelines)
+    ? parent.output_params.pipelines
     : {};
   const records = [
     ...new Map(parent.children.map((r) => [r.node_name, r])).values(),
   ];
-  const schedule = isRecord(parent.input_params.models)
-    ? parent.input_params.models
+  const schedule = isRecord(parent.input_params.pipelines)
+    ? parent.input_params.pipelines
     : {};
   return Object.entries(schedule)
     .sort(([a], [b]) => a.localeCompare(b))

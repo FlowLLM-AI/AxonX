@@ -214,6 +214,8 @@ The distribution name `axonx-example` is used for package management, entry-poin
 
 ### Task and artifact conventions
 
+Use `TaskType.ONLINE` for a daily online workflow, `TaskType.COMPARE` for prediction reconciliation, and `TaskType.RESEARCH` for an offline research chain. Fixed-model execution remains `TaskType.INFERENCE`; parent/child relationships do not determine the type. Named parents use `tasks/online/`, `tasks/compare/` or `tasks/research/`; their children keep stage-specific directories. Generic Tasks such as the addition example retain `BASE`.
+
 - Derive inputs/outputs from the appropriate Pydantic models; undeclared Task inputs are rejected. Steps run synchronously and pass values through `self.state`. `build_output_params()` returns an `output_cls` instance.
 - Write output files to `self.task_dir` and state retained across same-name reruns to `self.persistent_dir`. Resolve research input paths with `self.resolve_workspace_path()`. Report progress with `report_progress()` and release resources in `close()`. Output is built after cleanup, so retain the state it needs.
 - Resolve declared implementations with `self.resolve_task(reg_name)` during execution; the injected resolver supplies their Task class and `input_cls` without importing a host. `self.input_budget` optionally bounds work and is inherited by child Tasks; the executor checks it at step boundaries.

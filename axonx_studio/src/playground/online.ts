@@ -111,8 +111,8 @@ export function seedOnline(
     files.set(`${taskDirectory(id)}/metadata.json`, json(task));
   }
   const child = tasks.get("inference#playground_online#demo")!;
-  const id = "base#playground_online#demo";
-  const parent = taskStatus("base", id);
+  const id = "online#playground_online#demo";
+  const parent = taskStatus("online", id);
   parent.report_kind = "online_pipeline";
   parent.input_params = {
     task_name: "demo",
@@ -211,7 +211,7 @@ export function seedOnline(
     },
   ];
   parent.steps.push(step);
-  parent.input_params.models = { "1445": [{ task_name: "demo" }] };
+  parent.input_params.pipelines = { "1445": [{ task_name: "demo" }] };
   const report = structuredClone(
     child.output_params.report,
   ) as import("../features/operations/report").StockOnlineReport;
@@ -224,7 +224,7 @@ export function seedOnline(
     if (preview)
       files.set(`${taskDirectory(parent.task_id)}/${artifact.path}`, preview);
   }
-  parent.output_params.models = {
+  parent.output_params.pipelines = {
     "1445": { demo: { status: "done", report } },
   };
 
@@ -270,7 +270,7 @@ function seedStockOnline(
     const ownerId =
       i === allDaily.length - 1
         ? task.task_id
-        : `base#playground_online#demo-${date}`;
+        : `online#playground_online#demo-${date}`;
     const commitId = (i + 1).toString(16).padStart(32, "0");
     const signal = Array.from({ length: 30 }, (_, rank) => ({
       trade_date: date,
@@ -541,14 +541,14 @@ function seedStockOnline(
         json({
           ...task,
           task_id: ownerId,
-          task_type: "base",
+          task_type: "online",
           report_kind: "online_pipeline",
           started_at: commit.started_at,
           finished_at: commit.committed_at,
           children: [],
-          input_params: { models: { "1445": [{ task_name: "demo" }] } },
+          input_params: { pipelines: { "1445": [{ task_name: "demo" }] } },
           output_params: {
-            models: {
+            pipelines: {
               "1445": {
                 demo: {
                   status: "done",

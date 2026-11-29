@@ -10,9 +10,9 @@ function dailyReport(value: unknown, taskId: string, modelId?: string) {
     throw new Error("Invalid Task metadata");
   const output = value.output_params;
   let raw = output.report;
-  if (isRecord(output.models)) {
+  if (isRecord(output.pipelines)) {
     const [slot, name] = (modelId || "").split(":");
-    const models = output.models[slot];
+    const models = output.pipelines[slot];
     raw =
       isRecord(models) && isRecord(models[name]) ? models[name].report : null;
   }

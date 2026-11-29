@@ -7,12 +7,12 @@ export function seedNightly(
   tasks: Map<string, TaskMetadata>,
   files: Map<string, WorkspacePreview>,
 ) {
-  const parent = taskStatus("base", "base#playground_compare#demo");
+  const parent = taskStatus("compare", "compare#playground_compare#demo");
   parent.report_kind = "compare_pipeline";
   parent.input_params = {
     task_name: "demo",
     trade_date: "2026-01-05",
-    models: {
+    pipelines: {
       "0945": [{ task_name: "morning", train: { reg_name: "a_stock_train" } }],
       "1445": [
         {
@@ -44,7 +44,7 @@ export function seedNightly(
     },
   };
   const template = tasks
-    .get("base#playground_online#demo")!
+    .get("online#playground_online#demo")!
     .steps.find((step) => step.parent)!;
   const step = (
     name: string,
@@ -66,7 +66,7 @@ export function seedNightly(
     scheduled_at: null,
     deadline: null,
   });
-  const download = taskStatus("base", "base#tushare_mins#nightly");
+  const download = taskStatus("api", "api#tushare_mins#nightly");
   const etl = taskStatus("etl", "etl#a_stock_etl#nightly");
   const comparison = taskStatus(
     "analysis",
@@ -145,7 +145,7 @@ export function seedNightly(
   parent.steps.find((item) => item.name === "nightly-1445:etl")!.phase =
     "rebuilt";
   parent.output_params = {
-    models: {
+    pipelines: {
       "0945": {
         morning: {
           status: "done",
