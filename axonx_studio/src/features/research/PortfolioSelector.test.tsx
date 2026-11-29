@@ -55,6 +55,39 @@ function Selection() {
   );
 }
 
+it("retains the full score-selection definition behind the concise summary", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div"),
+    root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        <PortfolioSelector
+          portfolios={[
+            {
+              portfolio_id: {
+                ...identities[0],
+                score_selection: { method: "mean", seeds: [0, 42] },
+              },
+            },
+          ]}
+          value="0"
+          onChange={vi.fn()}
+        />,
+      ),
+    );
+    expect(
+      container.querySelector(".portfolio-definition")?.textContent,
+    ).toContain("[0, 42]");
+    expect(
+      container.querySelector(".portfolio-definition summary")?.textContent,
+    ).toBe(i18n.t("portfolio.definition"));
+    expect(container.querySelectorAll("select")).toHaveLength(0);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it.each(["en", "zh"])(
   "shows fixed execution rules as readable summaries in %s",
   async (language) => {

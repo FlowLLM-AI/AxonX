@@ -78,6 +78,28 @@ export function PortfolioSelector({
       </dl>
       {adjusted && <p role="status">{t("portfolio.adjusted")}</p>}
       {unavailable && <p role="status">{t("portfolio.unavailable")}</p>}
+      <details className="portfolio-definition">
+        <summary>{t("portfolio.definition")}</summary>
+        <dl>
+          {Object.entries(portfolios[Number(value)]?.portfolio_id || {}).map(
+            ([key, item]) => (
+              <div key={key}>
+                <dt>{t(`portfolio.fields.${key}`, key)}</dt>
+                <dd>
+                  {portfolioValueLabel(item, key)}
+                  {key === "score_selection" &&
+                  item &&
+                  typeof item === "object" &&
+                  "seeds" in item &&
+                  Array.isArray(item.seeds)
+                    ? ` · [${item.seeds.join(", ")}]`
+                    : null}
+                </dd>
+              </div>
+            ),
+          )}
+        </dl>
+      </details>
     </fieldset>
   );
 }

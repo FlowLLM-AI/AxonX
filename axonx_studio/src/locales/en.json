@@ -1263,6 +1263,7 @@
     "rank": "Rank",
     "weight": "Target weight",
     "empty": "No targets available.",
+    "definition": "Complete portfolio definition",
     "fields": {
       "universe": "Stock universe",
       "strategy": "Holding rule",
