@@ -1269,6 +1269,18 @@
   color: var(--accent);
   background: var(--accent-soft);
 }
+.return-coverage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.return-coverage button {
+  flex-shrink: 0;
+}
 .backtest-overview,
 .summary-view {
   display: grid;

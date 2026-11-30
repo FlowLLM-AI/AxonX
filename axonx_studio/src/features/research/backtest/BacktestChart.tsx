@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useChart, type ChartRenderer } from "../../../shared/hooks/useChart";
+import { toNumber } from "../../../shared/lib/format";
 import type { ChartRow, ChartSeries } from "./types";
 
 export function BacktestChart({
@@ -30,10 +31,15 @@ export function BacktestChart({
       const line = token("--line");
       const surface = token("--surface");
       const ink = token("--ink");
-      const format = (value: number, kind?: ChartSeries["format"]) =>
-        kind === "percent" || (!kind && percent)
-          ? `${(value * 100).toFixed(1)}%`
-          : value.toFixed(kind === "precise" ? 4 : kind === "decimal" ? 2 : 3);
+      const format = (value: unknown, kind?: ChartSeries["format"]) => {
+        const numeric = toNumber(value);
+        if (!Number.isFinite(numeric)) return "—";
+        return kind === "percent" || (!kind && percent)
+          ? `${(numeric * 100).toFixed(1)}%`
+          : numeric.toFixed(
+              kind === "precise" ? 4 : kind === "decimal" ? 2 : 3,
+            );
+      };
       const axisFormat = (axis: 0 | 1) =>
         series.find((item) => (item.axis || 0) === axis)?.format;
       const dualAxis = series.some((item) => item.axis === 1);
@@ -100,7 +106,7 @@ export function BacktestChart({
             backgroundColor: surface,
             borderColor: line,
             textStyle: { color: ink },
-            valueFormatter: (value: unknown) => format(Number(value)),
+            valueFormatter: (value: unknown) => format(value),
           },
           xAxis: {
             type: "category",
@@ -172,8 +178,7 @@ export function BacktestChart({
             smooth: false,
             barMaxWidth: 24,
             tooltip: {
-              valueFormatter: (value: unknown) =>
-                format(Number(value), item.format),
+              valueFormatter: (value: unknown) => format(value, item.format),
             },
             lineStyle: {
               width: item.dashed ? 1.4 : 2,

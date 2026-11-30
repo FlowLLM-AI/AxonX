@@ -10,6 +10,7 @@ import {
 import { BacktestChart } from "./BacktestChart";
 import { DateRangeSlider } from "./DateRangeSlider";
 import { HoldingsPanel } from "./HoldingsTable";
+import { ReturnCoverage } from "./ReturnCoverage";
 import { cumulativeRows, IC_SERIES, lastOnOrBefore, signalRows } from "./model";
 import type { BenchmarkDefinition, ChartSeries, DailyRow } from "./types";
 
@@ -111,14 +112,19 @@ export function Overview({
   );
   const returnSeries = useMemo<ChartSeries[]>(
     () => [
-      ...topNs.map((topN) => ({ key: `top${topN}`, label: `Top ${topN}` })),
+      ...topNs.map((topN) => ({
+        key: `top${topN}`,
+        label: `Top ${topN}`,
+        sourceKey: `top${topN}_${view === "net" ? "net" : "gross"}_return`,
+      })),
       ...benchmarks.map(({ key, label }) => ({
         key: `benchmark_${key}`,
         label,
+        sourceKey: `benchmark_${key}_return`,
         dashed: true,
       })),
     ],
-    [benchmarks, topNs],
+    [benchmarks, topNs, view],
   );
   const grossRows = useMemo(
     () => cumulativeRows(selected, topNs, benchmarks, false, t("common.start")),
@@ -179,6 +185,13 @@ export function Overview({
           <RotateCcw />
         </button>
       </section>
+      {view !== "quality" && (
+        <ReturnCoverage
+          rows={selected}
+          columns={returnSeries.map((item) => item.sourceKey || item.key)}
+          onCompleteRange={(start) => setRange([range[0] + start, range[1]])}
+        />
+      )}
       {view === "gross" && (
         <ChartCard
           title={t("backtest.cumulative_gross_return")}

@@ -161,5 +161,6 @@ class BaseStockBacktestTask(BaseBacktestTask):
                 input_revisions=self.state["input_revisions"],
                 top30_holdings="Signal targets; actual positions are published separately",
                 ic="Fixed-next-market-day raw labels on frozen portfolio candidates",
+                benchmark_origin="Zero elapsed return on the first signal date; later missing returns stay unknown",
             ),
         )

@@ -99,6 +99,61 @@ const render = async () => {
 };
 describe("stock backtest report", () => {
   it.each(["en", "zh"])(
+    "rebases strategy and benchmarks to a common complete range in %s",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      const rows = [0, 0.1, null, 0.2, 0.3].map((value, index) => ({
+        ...daily[0],
+        trade_date: `2026010${index + 5}`,
+        top1_gross_return: 0.1,
+        top3_gross_return: 0.2,
+        benchmark_index_return: value,
+      }));
+      vi.mocked(loadBacktest).mockResolvedValue({
+        daily: rows,
+        summary: [],
+      });
+      const published = {
+        ...meta,
+        output_params: {
+          ...meta.output_params,
+          portfolios: [
+            {
+              ...meta.output_params.portfolios[0],
+              dimensions: {
+                ...meta.output_params.portfolios[0].dimensions,
+                benchmarks: [{ key: "index", label: "Index" }],
+              },
+            },
+          ],
+        },
+      };
+      await act(async () =>
+        root.render(<BacktestView meta={published} target="remote" />),
+      );
+      expect(
+        container.querySelector(".return-coverage")?.textContent,
+      ).toContain("20260107");
+      await act(async () =>
+        container
+          .querySelector<HTMLButtonElement>(".return-coverage button")!
+          .click(),
+      );
+      expect(container.querySelector(".return-coverage")).toBeNull();
+      const chart = JSON.parse(
+        container.querySelector<HTMLElement>("[data-chart]")!.dataset.chart!,
+      );
+      expect(chart.rows.map((row: ChartRow) => row.date)).toEqual([
+        i18n.t("common.start"),
+        "20260108",
+        "20260109",
+      ]);
+      expect(chart.rows[2].top1).toBeCloseTo(0.2);
+      expect(chart.rows[2].benchmark_index).toBeCloseTo(0.5);
+    },
+  );
+
+  it.each(["en", "zh"])(
     "loads the frozen targets and actual ledger on demand in %s",
     async (language) => {
       await i18n.changeLanguage(language);

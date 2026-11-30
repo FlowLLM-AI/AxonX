@@ -74,6 +74,23 @@ def test_online_ledgers_share_predictions_and_publish_only_daily_portfolio_rows(
         assert frames["summary"].filter(pl.col("portfolio_key") == key).height == 4
 
 
+def test_benchmarks_start_at_zero_without_filling_later_unavailable_returns():
+    signals, market, calendar = market_inputs()
+    signals = signals.with_columns(pl.lit(1.0).alias("index_weight_hs300"))
+    result = run_backtest(
+        prepare_portfolio_signals(signals),
+        market,
+        calendar,
+        fixed_labels(signals, market, calendar),
+        BacktestConfig(top_ns=(1,), buy_cost_rate=0, sell_cost_rate=0),
+        as_of_date="20240104",
+    )
+    for key in ("universe", "hs300"):
+        values = result.frames["daily"][f"benchmark_{key}_return"].to_list()
+        assert values[:2] == pytest.approx([0.0, 0.1])
+        assert values[2:] == [None, None]
+
+
 @pytest.mark.parametrize("assume_suspension", [False, True])
 def test_unavailable_quotes_carry_marks_and_delay_fixed_exits(assume_suspension):
     signals, market, calendar = market_inputs(("quoted", "suspended", "missing_data", "quoted"))

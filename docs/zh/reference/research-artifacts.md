@@ -241,6 +241,8 @@ Backtest 输入的 `upstream_task_ids` 必须包含 Portfolio Task，可额外�
 
 当前页面硬编码 `top30_holdings`，不会因 holding_detail_top_n 的值改变而自动寻找新列。qlib_a158 这个字段是信号目标、包含未成交候选；不能描述为实际持仓账本。
 
+股票基准在首个信号日以零已发生收益起算，之后缺失的收益保持未知。图表从首个有效观测开始累计，遇到中途缺口后不再累计，提示框中的不可用值显示为 `—`。缺口提示可选择共同的连续完整区间，策略与基准按同一区间重新起算。
+
 ## 汇总表的展示字段
 
 每行用 `period_type` 标明 `overall`、`year`、`quarter` 或 `month`，并提供 `period`、`period_start`、`period_end`、`trading_days`。

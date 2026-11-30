@@ -605,6 +605,8 @@
     "accounting_protocols_differ": "这两份回测使用不同的记账协议。"
   },
   "backtest": {
+    "return_data_gaps": "{{count}} 个交易日缺少收益（首次 {{date}}），跨缺口的累计收益未知。",
+    "show_complete_range": "查看连续有效区间",
     "net_relative_max_drawdown": "净相对最大回撤",
     "dateRange": {
       "start": "开始日期",

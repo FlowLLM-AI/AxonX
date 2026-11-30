@@ -241,6 +241,8 @@ Details are arrays of structures; the frontend reads `rank`, `ts_code`, `name`, 
 
 The current page hardcodes `top30_holdings`; changing holding_detail_top_n does not automatically select another column. In qlib_a158, this field represents signal targets and includes candidates that did not trade; it must not be described as an actual holdings ledger.
 
+Stock benchmarks start at zero elapsed return on the first signal date. Later missing returns remain unknown. Charts begin at the first available observation and stop accumulating across a subsequent gap; unavailable tooltip values display as `—`. The coverage notice can select a common continuous complete interval, rebasing both strategy and benchmark curves over that interval.
+
 ## Presentation fields in the summary table
 
 Each row uses `period_type` to identify `overall`, `year`, `quarter`, or `month`, and supplies `period`, `period_start`, `period_end`, and `trading_days`.

@@ -605,6 +605,8 @@
     "accounting_protocols_differ": "Accounting protocols differ between these backtests."
   },
   "backtest": {
+    "return_data_gaps": "Returns are missing on {{count}} trading days (first: {{date}}). Cumulative returns across a gap are unknown.",
+    "show_complete_range": "View continuous complete range",
     "net_relative_max_drawdown": "Net relative max drawdown",
     "dateRange": {
       "start": "Start date",

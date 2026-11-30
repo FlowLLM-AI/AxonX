@@ -67,6 +67,7 @@ def daily_output(dates, daily, signals, targets, labels, as_of_date, config):
     output = output.join(diagnostics, on="trade_date", how="left").with_columns(
         pl.col("ic", "rank_ic").cast(pl.Float64)
     )
+    output = initialize_benchmark_returns(output, benchmarks, dates[0])
     if labels is not None:
         target_labels = labels.select(*KEYS, pl.col("label_return").alias("_target_return"))
         targets = targets.join(target_labels, on=list(KEYS), how="left", validate="1:1")
@@ -87,6 +88,17 @@ def daily_output(dates, daily, signals, targets, labels, as_of_date, config):
     )
     output = output.join(details, on="trade_date", how="left").with_columns(pl.col("candidate_count").fill_null(0))
     return output, targets, benchmarks
+
+
+def initialize_benchmark_returns(daily, benchmarks, start_date):
+    """Set zero elapsed return at inception, preserving later unavailable observations."""
+    return daily.with_columns(
+        pl.when((pl.col("trade_date") == start_date) & pl.col(f"benchmark_{key}_return").is_null())
+        .then(0.0)
+        .otherwise(pl.col(f"benchmark_{key}_return"))
+        .alias(f"benchmark_{key}_return")
+        for key in benchmarks
+    )
 
 
 def _diagnostics(

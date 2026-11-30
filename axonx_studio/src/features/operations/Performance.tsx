@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BacktestChart } from "../research/backtest/BacktestChart";
 import { DateRangeSlider } from "../research/backtest/DateRangeSlider";
+import { ReturnCoverage } from "../research/backtest/ReturnCoverage";
 import type { ChartSeries } from "../research/backtest/types";
 import { ReportTable } from "./ReportTable";
 import { performanceRows } from "./curves";
@@ -31,10 +32,16 @@ export function Performance({
     [selected, benchmarks],
   );
   const series: ChartSeries[] = [
-    { key: "net", label: `Top ${topN}`, format: "percent" },
+    {
+      key: "net",
+      label: `Top ${topN}`,
+      format: "percent",
+      sourceKey: "net_return",
+    },
     ...benchmarks.map(({ key, label }) => ({
       key,
       label,
+      sourceKey: `benchmark_${key}_return`,
       dashed: true,
       format: "percent" as const,
     })),
@@ -59,6 +66,11 @@ export function Performance({
         />
         <span>{selected.at(-1)?.trade_date as string}</span>
       </div>
+      <ReturnCoverage
+        rows={selected}
+        columns={series.map((item) => item.sourceKey || item.key)}
+        onCompleteRange={(start) => setRange([range[0] + start, range[1]])}
+      />
       <section className="viz-card">
         <header>
           <p className="eyebrow">FORWARD PERFORMANCE</p>
