@@ -26,6 +26,7 @@ import { HistoryPreparation } from "./HistoryPreparation";
 import { DailyLogs } from "./PipelineLogs";
 import { PipelineSteps } from "./PipelineSteps";
 import { ScopeQuality, type QualitySource } from "./ScopeQuality";
+import { PredictionSources } from "./PredictionSources";
 import { StockReport } from "./StockReport";
 
 export function OnlineWorkbench({
@@ -386,7 +387,16 @@ export function OnlineWorkbench({
           label: t("onlineWorkbench.predictionResults"),
           lazy: true,
           content: (
-            <>
+            <PredictionSources
+              key={`${target}:${parent.task_id}:${parent.started_at}:${date}:${scope}:${modelName}`}
+              task={parent.task_id}
+              started={parent.started_at}
+              day={date}
+              slot={scope}
+              model={live ? modelName : ""}
+              target={target}
+              running={live && parent.state === "running"}
+            >
               {resultStages}
               {commit ? (
                 <StockReport
@@ -410,7 +420,7 @@ export function OnlineWorkbench({
                   </p>
                 )
               )}
-            </>
+            </PredictionSources>
           ),
         },
         ...qualityTabs,

@@ -1257,6 +1257,23 @@
     "requiredOutput": "必有",
     "optionalOutput": "可选"
   },
+  "shadowReport": {
+    "source": "结果来源",
+    "shadow": "影子预测",
+    "official": "正式预测",
+    "invalid": "影子名单暂不可用，下面显示正式结果。",
+    "ema": "EMA 历史权重",
+    "scored": "打分股票",
+    "eligible": "可买股票",
+    "todayWeight": "今日权重",
+    "name": "名称",
+    "emaScore": "EMA 排序分",
+    "raw": "今日原始分",
+    "price": "时点价格",
+    "previous": "昨日涨跌",
+    "change": "同点涨跌",
+    "hint": "仅供对照，未替换正式名单。同点涨跌从 {{previous}} 的 {{slot}} 计算至今天同一时点。"
+  },
   "portfolio": {
     "unspecified": "未指定",
     "targets": "每日目标",

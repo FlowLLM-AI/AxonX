@@ -439,3 +439,28 @@
     margin-left: 0;
   }
 }
+.online-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 14px;
+  background: var(--surface-2);
+  border-radius: 10px;
+  width: fit-content;
+}
+.online-sources button {
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  border-radius: 7px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.online-sources button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--surface);
+  border-color: var(--line);
+}

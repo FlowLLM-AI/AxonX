@@ -1257,6 +1257,23 @@
     "requiredOutput": "Required",
     "optionalOutput": "Optional"
   },
+  "shadowReport": {
+    "source": "Signal source",
+    "shadow": "Shadow prediction",
+    "official": "Official prediction",
+    "invalid": "The shadow ranking is unavailable. Showing official results.",
+    "ema": "EMA history weight",
+    "scored": "Scored",
+    "eligible": "Eligible",
+    "todayWeight": "Today’s weight",
+    "name": "Name",
+    "emaScore": "EMA score",
+    "raw": "Raw score",
+    "price": "Signal price",
+    "previous": "Prior day",
+    "change": "Same-time return",
+    "hint": "For comparison only. Same-time return starts at {{slot}} on {{previous}} and ends at this signal."
+  },
   "portfolio": {
     "unspecified": "Not specified",
     "targets": "Daily targets",
