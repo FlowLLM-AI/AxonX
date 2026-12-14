@@ -138,6 +138,8 @@ npm run build:playground
 
 当天任务的预测结果可同时展示正式报告和独立的影子排名。Studio 通过现有的工作区预览读取 `operations/online-observations/<YYYYMMDD>/<HHMM>/<模型名>.json`。仅当 `stock_shadow_v1` 匹配任务 ID、启动时间、交易日、时点和模型时才提供来源切换。股池名称、EMA 档位、TopN、默认值和每组已排序的股票来自同一份文件。界面只截取前 N 名，缺失收益显示为短横线。没有影子文件时仍可查看原报告。
 
+在线预测和预测比对共用滚动回测视图。可选的 `operations/rolling-backtest/latest.json` 记录最新完整批次的版本、交易日、模型生效日和组合选项。按版本读取 `<版本>/summary/<股池>-<EMA>.json` 和 `<版本>/<时点>/<股池>-<EMA>.json`。前者用于比较同一组合在各时点的表现，后者包含各档 TopN 的累计净收益和逐日累加毛收益。界面拒绝混用不同版本或不完整的曲线。切换历史任务时，回测仍显示最新完整批次。
+
 在线工作台允许首条信号发布前不存在历史清单，使用 `preview_file` 的 `allow_missing: true` 读取；已经发布或成功读取过的历史仍为必需。可选文件不存在时返回 `null`；无效路径、内容损坏和读取异常仍报错。运行中的阶段或模型失败原因替代通用的“暂无信号”提示。已完成阶段省略重复阶段文字、单项计数和满进度条；修订警告只显示一次，组合评估不完整的提示只在组合与绩效视图展示。
 
 Task 执行由 features/tasks/execution.ts、TaskExecution.tsx 管理，连接所有权独立于页面选择，调用 cli argv、核验进程结果、观察 metadata 并比较 started_at。应与 Schema 表单编辑和所选导航路由分离。

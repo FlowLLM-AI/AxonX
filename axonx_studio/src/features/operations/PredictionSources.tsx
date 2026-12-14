@@ -4,7 +4,8 @@ import { previewWorkspaceFile } from "../../shared/api/workspace";
 import { useAsyncResource } from "../../shared/hooks/useAsyncResource";
 import { useRefresh } from "../../shared/hooks/useRefresh";
 import { dateInput, formatFixed, formatPercent } from "../../shared/lib/format";
-import { Picker } from "../../shared/ui/Select";
+import { RankingFields } from "./RankingFields";
+import type { Selection } from "./rollingBooks";
 import {
   observationPath,
   parseObservation,
@@ -21,10 +22,14 @@ export function PredictionSources({
   model,
   target,
   running,
+  selection,
+  onChange,
   children,
 }: ObservationKey & {
   target?: string;
   running: boolean;
+  selection?: Selection;
+  onChange: (s: Selection) => void;
   children: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -88,7 +93,13 @@ export function PredictionSources({
         </button>
       </div>
       <div hidden={official}>
-        <ShadowRankings view={data} day={day} slot={slot} />
+        <ShadowRankings
+          view={data}
+          day={day}
+          slot={slot}
+          value={selection ?? data.default}
+          onChange={onChange}
+        />
       </div>
       {official && children}
     </>
@@ -99,16 +110,17 @@ function ShadowRankings({
   view,
   day,
   slot,
+  value,
+  onChange,
 }: {
   view: Observation;
   day: string;
   slot: string;
+  value: Selection;
+  onChange: (s: Selection) => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.language.startsWith("zh") ? "zh" : "en";
-  const [pool, setPool] = useState(view.default.pool);
-  const [ema, setEma] = useState(view.default.ema_percent);
-  const [top, setTop] = useState(view.default.top_n);
+  const { t } = useTranslation();
+  const { pool, ema_percent: ema, top_n: top } = value;
   const selected = view.pools.find((p) => p.id === pool);
   const rows = selected?.rankings[ema]?.slice(0, top);
   return (
@@ -116,39 +128,7 @@ function ShadowRankings({
       <fieldset className="portfolio-selector">
         <legend>{t("backtest.portfolio")}</legend>
         <div className="portfolio-fields">
-          <label>
-            <Picker
-              label={t("portfolio.fields.universe")}
-              value={pool}
-              onChange={setPool}
-              options={view.pools.map((p) => ({
-                value: p.id,
-                label: p[locale],
-              }))}
-            />
-          </label>
-          <label>
-            <Picker
-              label={t("shadowReport.ema")}
-              value={String(ema)}
-              onChange={(v) => setEma(Number(v))}
-              options={view.ema_percent.map((n) => ({
-                value: String(n),
-                label: (n / 100).toFixed(2),
-              }))}
-            />
-          </label>
-          <label>
-            <Picker
-              label={t("portfolio.fields.top_n")}
-              value={String(top)}
-              onChange={(v) => setTop(Number(v))}
-              options={view.top_ns.map((n) => ({
-                value: String(n),
-                label: `Top ${n}`,
-              }))}
-            />
-          </label>
+          <RankingFields view={view} value={value} onChange={onChange} />
         </div>
         <dl className="portfolio-facts">
           <div>

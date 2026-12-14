@@ -1257,6 +1257,27 @@
     "requiredOutput": "必有",
     "optionalOutput": "可选"
   },
+  "rolling": {
+    "tab": "滚动回测",
+    "latest": "最新离线回测",
+    "coverage": "{{slots}} 个时点 · {{count}} 个组合 · {{days}} 个交易日",
+    "net": "累计净收益",
+    "annual": "年化净收益",
+    "gross": "毛收益累加",
+    "gross_add": "毛收益累加",
+    "turnover": "日均双边换手",
+    "top_rankic": "TopN RankIC",
+    "drawdown": "最大回撤",
+    "trough": "回撤谷底",
+    "recovered": "收复日期",
+    "cost": "净收益扣费后按日复利，买入费率 0.05%，卖出费率 0.15%。毛收益直接累加，不扣费、不复利。红色区间为最大回撤。15:00 的信号采用收盘数据，实际成交价可能不同。",
+    "compare": "同一组合的分时表现 · 点击时点查看曲线",
+    "unavailable": "本批次数据不可用，请刷新后重试。",
+    "groups": "各组模型的生效日期",
+    "from": "起生效",
+    "newest": "最新训练组",
+    "pending": "（未进入当前回测区间）"
+  },
   "shadowReport": {
     "source": "结果来源",
     "shadow": "影子预测",

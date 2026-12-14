@@ -1,3 +1,6 @@
+import { RollingBacktest } from "./RollingBacktest";
+import { useRollingIndex } from "./useRollingIndex";
+import type { Selection } from "./rollingBooks";
 import { ArrowUpRight, FileText } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,6 +41,8 @@ export function ComparePipeline({
   error?: string;
 }) {
   const { t, i18n } = useTranslation();
+  const rolling = useRollingIndex(target);
+  const [selection, chooseSelection] = useState<Selection>();
   const models = compareModels(parent, nodes);
   const preferred =
     models.find(
@@ -211,6 +216,7 @@ export function ComparePipeline({
     { id: "portfolio", label: t("nightly.portfolioConstruction") },
     { id: "results", label: t("nightly.signalComparison") },
     { id: "backtest", label: t("nightly.backtestReport") },
+    ...(rolling.data ? [{ id: "rolling", label: t("rolling.tab") }] : []),
   ];
   const phase = {
     etl: "etl",
@@ -372,13 +378,18 @@ export function ComparePipeline({
             ariaLabel={t("onlineWorkbench.stageLabel")}
             tabs={stageTabs}
             actions={
-              <Picker
-                value={model?.name || ""}
-                onChange={setModel}
-                label={t("onlineWorkbench.model")}
-                className="online-model-picker"
-                options={models.map((m) => ({ value: m.name, label: m.label }))}
-              />
+              currentStage !== "rolling" && (
+                <Picker
+                  value={model?.name || ""}
+                  onChange={setModel}
+                  label={t("onlineWorkbench.model")}
+                  className="online-model-picker"
+                  options={models.map((m) => ({
+                    value: m.name,
+                    label: m.label,
+                  }))}
+                />
+              )
             }
           />
           <section
@@ -387,52 +398,71 @@ export function ComparePipeline({
             role="tabpanel"
             aria-label={stageTabs.find((tab) => tab.id === currentStage)?.label}
           >
-            {currentStage === "backtest" && backtest && (
-              <div className="nightly-backtest-summary">
-                <strong>{t("nightly.backtestRange")}</strong>
-                <span>
-                  {backtest.start_date
-                    ? dateInput(String(backtest.start_date))
-                    : "—"}{" "}
-                  →{" "}
-                  {backtest.end_date
-                    ? dateInput(String(backtest.end_date))
-                    : "—"}
-                </span>
-                {badge(String(backtest.status))}
-              </div>
-            )}
-            {!preparation && !selectedSteps.length && model && (
-              <div className="compare-active-model">
-                <strong>{model.label}</strong>
-                <small>{model.provider}</small>
-                {badge(model.state)}
-              </div>
-            )}
-            {(currentStage !== "results" ||
-              selectedSteps.some((step) => step.state === "failed")) &&
-              stageRows(selectedSteps)}
-            {stageNodes
-              .filter((node) => node.error && node.status)
-              .map((node) => (
-                <p className="online-warning" role="alert" key={identity(node)}>
-                  {node.error}
-                </p>
-              ))}
-            {currentStage === "results" &&
-              typeof model?.outcome.error === "string" &&
-              !steps.some((step) => step.state === "failed") && (
-                <p className="online-warning">
-                  {compareError(model.outcome.error)}
-                </p>
-              )}
-            {currentStage === "results" && model && (
-              <ComparisonResults model={model} target={target} />
-            )}
-            {currentStage === "backtest" && backtestMeta ? (
-              <BacktestView meta={backtestMeta} target={target} />
+            {currentStage === "rolling" ? (
+              rolling.data && (
+                <RollingBacktest
+                  index={rolling.data}
+                  target={target}
+                  initialSlot={model?.name.slice(-4)}
+                  selection={selection}
+                  onChange={chooseSelection}
+                  refresh={() => void rolling.reload()}
+                />
+              )
             ) : (
-              currentStage !== "results" && logPanel
+              <>
+                {currentStage === "backtest" && backtest && (
+                  <div className="nightly-backtest-summary">
+                    <strong>{t("nightly.backtestRange")}</strong>
+                    <span>
+                      {backtest.start_date
+                        ? dateInput(String(backtest.start_date))
+                        : "—"}{" "}
+                      →{" "}
+                      {backtest.end_date
+                        ? dateInput(String(backtest.end_date))
+                        : "—"}
+                    </span>
+                    {badge(String(backtest.status))}
+                  </div>
+                )}
+                {!preparation && !selectedSteps.length && model && (
+                  <div className="compare-active-model">
+                    <strong>{model.label}</strong>
+                    <small>{model.provider}</small>
+                    {badge(model.state)}
+                  </div>
+                )}
+                {(currentStage !== "results" ||
+                  selectedSteps.some((step) => step.state === "failed")) &&
+                  stageRows(selectedSteps)}
+                {stageNodes
+                  .filter((node) => node.error && node.status)
+                  .map((node) => (
+                    <p
+                      className="online-warning"
+                      role="alert"
+                      key={identity(node)}
+                    >
+                      {node.error}
+                    </p>
+                  ))}
+                {currentStage === "results" &&
+                  typeof model?.outcome.error === "string" &&
+                  !steps.some((step) => step.state === "failed") && (
+                    <p className="online-warning">
+                      {compareError(model.outcome.error)}
+                    </p>
+                  )}
+                {currentStage === "results" && model && (
+                  <ComparisonResults model={model} target={target} />
+                )}
+                {currentStage === "backtest" && backtestMeta ? (
+                  <BacktestView meta={backtestMeta} target={target} />
+                ) : (
+                  currentStage !== "results" && logPanel
+                )}
+              </>
             )}
           </section>
         </>

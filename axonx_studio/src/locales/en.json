@@ -1257,6 +1257,27 @@
     "requiredOutput": "Required",
     "optionalOutput": "Optional"
   },
+  "rolling": {
+    "tab": "Rolling backtest",
+    "latest": "Latest offline backtest",
+    "coverage": "{{slots}} times · {{count}} portfolios · {{days}} sessions",
+    "net": "Net return",
+    "annual": "Annualized net",
+    "gross": "Gross return sum",
+    "gross_add": "Gross return sum",
+    "turnover": "Daily two-way turnover",
+    "top_rankic": "Top N Rank IC",
+    "drawdown": "Max drawdown",
+    "trough": "Trough",
+    "recovered": "Recovery",
+    "cost": "Net returns compound daily after costs of 0.05% on buys and 0.15% on sells. Gross returns are summed before costs. Red marks the largest drawdown. The 15:00 signal uses closing data. Actual fills can differ.",
+    "compare": "Select a signal time to view its return chart",
+    "unavailable": "This release is unavailable. Refresh to retry.",
+    "groups": "Effective dates by model group",
+    "from": "onward",
+    "newest": "Latest group",
+    "pending": "(outside this backtest)"
+  },
   "shadowReport": {
     "source": "Signal source",
     "shadow": "Shadow prediction",

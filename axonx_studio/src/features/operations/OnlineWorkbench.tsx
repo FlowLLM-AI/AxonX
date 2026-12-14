@@ -1,3 +1,6 @@
+import { RollingBacktest } from "./RollingBacktest";
+import { useRollingIndex } from "./useRollingIndex";
+import type { Selection } from "./rollingBooks";
 import { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TaskMetadata } from "../../shared/api/contracts";
@@ -46,6 +49,8 @@ export function OnlineWorkbench({
 }) {
   const { t, i18n } = useTranslation();
   const prefix = useId();
+  const rolling = useRollingIndex(target);
+  const [selection, chooseSelection] = useState<Selection>();
   const planned = dailyModels(parent, nodes);
   const sources = JSON.stringify(
     planned.map((model) => ({
@@ -389,6 +394,8 @@ export function OnlineWorkbench({
           content: (
             <PredictionSources
               key={`${target}:${parent.task_id}:${parent.started_at}:${date}:${scope}:${modelName}`}
+              selection={selection}
+              onChange={chooseSelection}
               task={parent.task_id}
               started={parent.started_at}
               day={date}
@@ -442,6 +449,23 @@ export function OnlineWorkbench({
           ),
         },
       ];
+  if (rolling.data)
+    tabs.push({
+      id: "rolling",
+      label: t("rolling.tab"),
+      lazy: true,
+      content: (
+        <RollingBacktest
+          key={scope}
+          index={rolling.data}
+          target={target}
+          initialSlot={scope}
+          selection={selection}
+          onChange={chooseSelection}
+          refresh={() => void rolling.reload()}
+        />
+      ),
+    });
   const runError =
     live &&
     !(
