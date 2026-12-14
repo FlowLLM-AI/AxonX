@@ -1258,6 +1258,8 @@
     "optionalOutput": "可选"
   },
   "rolling": {
+    "results": "回测结果",
+    "search": "搜索时点或任务 ID",
     "tab": "滚动回测",
     "latest": "最新离线回测",
     "coverage": "{{slots}} 个时点 · {{count}} 个组合 · {{days}} 个交易日",

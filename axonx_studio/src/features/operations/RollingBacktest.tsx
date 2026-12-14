@@ -4,10 +4,10 @@ import { useAsyncResource } from "../../shared/hooks/useAsyncResource";
 import { useChart, type ChartRenderer } from "../../shared/hooks/useChart";
 import { dateInput, formatPercent, formatFixed } from "../../shared/lib/format";
 import { Picker } from "../../shared/ui/Select";
+import { useRollingTable } from "./useRollingIndex";
 import { RankingFields } from "./RankingFields";
 import { slotLabel } from "./daily";
 import {
-  bookSummaries,
   bookCurves,
   type BookIndex,
   type Summary,
@@ -131,37 +131,47 @@ function BookChart({
   return <div className="rolling-chart" ref={host} />;
 }
 
-export function RollingBacktest({
-  index,
-  target,
-  initialSlot,
-  selection,
-  onChange,
-  refresh,
-}: {
+interface RollingProps {
   index: BookIndex;
   target?: string;
-  initialSlot?: string;
   selection?: Selection;
   onChange: (s: Selection) => void;
   refresh: () => void;
-}) {
-  const { t } = useTranslation();
+}
+export function RollingBacktest({
+  initialSlot,
+  ...props
+}: RollingProps & { initialSlot?: string }) {
   const [choice, setChoice] = useState("");
+  const { index, selection, target } = props;
   const slot = index.slots.includes(choice)
     ? choice
     : initialSlot && index.slots.includes(initialSlot)
       ? initialSlot
       : index.slots[0];
+  const table = useRollingTable(index, selection, target);
+  return (
+    <RollingReport {...props} slot={slot} onSlot={setChoice} table={table} />
+  );
+}
+
+export function RollingReport({
+  index,
+  target,
+  slot,
+  onSlot,
+  selection,
+  onChange,
+  refresh,
+  table,
+}: RollingProps & {
+  slot: string;
+  onSlot: (slot: string) => void;
+  table: ReturnType<typeof useRollingTable>;
+}) {
+  const { t } = useTranslation();
   const filter = selection ?? index.default;
   const { pool, ema_percent: ema, top_n: top } = filter;
-  const table = useAsyncResource(
-    useCallback(
-      (signal: AbortSignal) =>
-        bookSummaries(index, pool, ema, { signal, target }),
-      [index, pool, ema, target],
-    ),
-  );
   const curves = useAsyncResource(
     useCallback(
       (signal: AbortSignal) =>
@@ -208,7 +218,7 @@ export function RollingBacktest({
             <Picker
               value={slot}
               label={t("portfolio.fields.trade_time")}
-              onChange={setChoice}
+              onChange={onSlot}
               options={index.slots.map((x) => ({
                 label: slotLabel(x),
                 value: x,
@@ -278,7 +288,7 @@ export function RollingBacktest({
                         <button
                           type="button"
                           className="compare-text-action"
-                          onClick={() => setChoice(row.slot)}
+                          onClick={() => onSlot(row.slot)}
                         >
                           {slotLabel(row.slot)}
                         </button>

@@ -162,3 +162,116 @@ it("selects same-named members from different training groups", async () => {
     await act(async () => root.unmount());
   }
 });
+
+vi.mock("../../shared/hooks/useChart", () => ({ useChart: () => null }));
+
+it.each(["zh", "en"])(
+  "shows the rolling grid even when there are no ordinary backtest tasks in %s",
+  async (language) => {
+    await i18n.changeLanguage(language);
+    const manifest = {
+      kind: "rolling_books_v1",
+      version: "a".repeat(32),
+      slots: ["0945", "1445"],
+      dates: ["20261210", "20261211"],
+      start: "20261210",
+      end: "20261211",
+      count: 2,
+      groups: [{ group: 2026, use_from: 20260101, use_to: null, seeds: 8 }],
+      pools: [{ id: "all", zh: "全市场", en: "All" }],
+      ema_percent: [40],
+      top_ns: [20],
+      default: { pool: "all", ema_percent: 40, top_n: 20 },
+    };
+    const key = { version: manifest.version, pool: "all", ema: 40 };
+    const rows = manifest.slots.map((slot, i) => ({
+      ...key,
+      slot,
+      net: i ? 0.25 : -0.1,
+      annual: 0,
+      drawdown: -0.1,
+      start: manifest.start,
+      end: manifest.end,
+      top: 20,
+      gross_add: 0.32,
+      turnover: 0,
+      top_rankic: null,
+      peak: null,
+      trough: null,
+      recovered: null,
+    }));
+    vi.mocked(axonx.invoke).mockResolvedValue([]);
+    const prefix = "operations/rolling-backtest/";
+    vi.mocked(previewWorkspaceFile).mockImplementation(
+      async ({ path }, opts) => {
+        expect(opts?.target).toBe("remote");
+        const slot = path.split("/").at(-2);
+        const data =
+          path === prefix + "latest.json"
+            ? manifest
+            : slot === "summary"
+              ? { ...key, rows }
+              : {
+                  ...key,
+                  slot,
+                  curves: {
+                    20: [
+                      [0, rows.find((r) => r.slot === slot)?.net],
+                      [0, 0.32],
+                    ],
+                  },
+                };
+        return { kind: "json", data } as Awaited<
+          ReturnType<typeof previewWorkspaceFile>
+        >;
+      },
+    );
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const go = vi.fn();
+    const onConnection = vi.fn();
+    const show = async (id?: string) =>
+      act(async () =>
+        root.render(
+          <ResearchPage
+            kind="backtest"
+            target="remote"
+            initialSelectedId={id}
+            onSelected={go}
+            onConnection={onConnection}
+            onNavigate={vi.fn()}
+          />,
+        ),
+      );
+    try {
+      await show();
+      expect(container.querySelectorAll(".rolling-slot")).toHaveLength(2);
+      expect(
+        container.querySelector(".rolling-slot[aria-pressed=true]")
+          ?.textContent,
+      ).toContain("14:45");
+      expect(
+        container.querySelector(".rolling-metrics")?.textContent,
+      ).toContain("25.00%");
+      expect(container.querySelector(".task-check")).toBeNull();
+      await act(async () =>
+        container.querySelector<HTMLButtonElement>(".rolling-slot")!.click(),
+      );
+      expect(go).toHaveBeenCalledWith("rolling-0945");
+      await show("rolling-0945");
+      expect(
+        container.querySelector(".rolling-metrics")?.textContent,
+      ).toContain("-10.00%");
+      expect(
+        container.querySelector("tbody tr[aria-selected=true]")?.textContent,
+      ).toContain("09:45");
+      await show();
+      expect(
+        container.querySelector(".rolling-slot[aria-pressed=true]")
+          ?.textContent,
+      ).toContain("14:45");
+    } finally {
+      await act(async () => root.unmount());
+    }
+  },
+);

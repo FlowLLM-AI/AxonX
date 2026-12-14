@@ -2335,3 +2335,43 @@
 .nightly-backtest-summary {
   margin: 0.75rem 0 1rem;
 }
+
+.rolling-rail-legend,
+.rail-scroll .rolling-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 12px;
+}
+.rolling-rail-legend {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rail-scroll .rolling-slot {
+  width: 100%;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+.rail-scroll .rolling-slot:hover {
+  background: var(--surface);
+}
+.rail-scroll .rolling-slot[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  font-weight: 700;
+}
+.research-canvas > .rolling-books {
+  padding-top: 0;
+}
+.rail-scroll .rolling-slot strong {
+  min-width: 6ch;
+  text-align: left;
+}

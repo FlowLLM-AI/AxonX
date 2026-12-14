@@ -1258,6 +1258,8 @@
     "optionalOutput": "Optional"
   },
   "rolling": {
+    "results": "Backtest results",
+    "search": "Search time or task ID",
     "tab": "Rolling backtest",
     "latest": "Latest offline backtest",
     "coverage": "{{slots}} times · {{count}} portfolios · {{days}} sessions",

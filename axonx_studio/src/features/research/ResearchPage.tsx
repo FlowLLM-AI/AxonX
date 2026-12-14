@@ -14,6 +14,14 @@ import { useTranslation } from "react-i18next";
 import type { ContextOption } from "../../app/types";
 import { deleteWorkspaceEntries } from "../../shared/api/workspace";
 import { useAsyncResource } from "../../shared/hooks/useAsyncResource";
+import { formatPercent } from "../../shared/lib/format";
+import { RollingReport } from "../operations/RollingBacktest";
+import {
+  useRollingIndex,
+  useRollingTable,
+} from "../operations/useRollingIndex";
+import type { Selection } from "../operations/rollingBooks";
+import { slotLabel } from "../operations/daily";
 import { taskDirectory } from "../../shared/lib/tasks";
 import { RailResizer } from "../../shared/ui/RailResizer";
 import { TaskIndexControls } from "../../shared/ui/TaskIndexControls";
@@ -21,6 +29,7 @@ import { listResearchTasks } from "./api";
 import { ResearchDetail } from "./ResearchDetail";
 import type { ResearchKind, ResearchPageId } from "./types";
 
+const rollingId = (slot: string) => `rolling-${slot}`;
 const EMPTY_TASKS: TaskSummary[] = [];
 
 type TaskSummary = import("../../shared/api/contracts").TaskSummary;
@@ -64,7 +73,29 @@ export default function ResearchPage({
   );
   const { data, loading, error, reload: load } = useAsyncResource(request);
   const tasks = data ?? EMPTY_TASKS;
-  const [selectedId, setSelectedId] = useState("");
+  const rolling = useRollingIndex(target, kind === "backtest");
+  const index = rolling.data;
+  const [filter, setFilter] = useState<Selection>();
+  const table = useRollingTable(index, filter, target);
+  const [localId, setLocalId] = useState(initialSelectedId);
+  const selectedId = onSelected ? initialSelectedId : localId;
+  const select = (id: string) => {
+    setLocalId(id);
+    onSelected?.(id);
+  };
+  const selected = tasks.find((task) => task.task_id === selectedId);
+  const slot =
+    index?.slots.find((s) => rollingId(s) === selectedId) ??
+    (!selectedId
+      ? index?.slots.includes("1445")
+        ? "1445"
+        : index?.slots[0]
+      : undefined);
+  const top = filter?.top_n ?? index?.default.top_n;
+  const refresh = () => {
+    void load();
+    if (kind === "backtest") void rolling.reload();
+  };
   const [query, setQuery] = useState("");
   const [selectionMode, setSelectionMode] = useState(false);
   const [checked, setChecked] = useState<Record<string, TaskSummary>>({});
@@ -77,24 +108,19 @@ export default function ResearchPage({
     y: number;
   } | null>(null);
   useEffect(() => {
-    if (!tasks.length) return;
-    if (
-      initialSelectedId &&
-      tasks.some((task) => task.task_id === initialSelectedId)
-    )
-      setSelectedId(initialSelectedId);
-    else if (!tasks.some((task) => task.task_id === selectedId))
-      setSelectedId("");
-  }, [tasks, selectedId, initialSelectedId]);
-  useEffect(() => {
-    onOptionsChange?.(
-      tasks.map((task) => ({
+    onOptionsChange?.([
+      ...(index?.slots.map((s) => ({
+        value: rollingId(s),
+        label: slotLabel(s),
+        detail: t("rolling.tab"),
+      })) ?? []),
+      ...tasks.map((task) => ({
         value: task.task_id,
         label: task.task_id,
         detail: task.reg_name || kind,
       })),
-    );
-  }, [tasks, kind, onOptionsChange]);
+    ]);
+  }, [tasks, index, kind, onOptionsChange, t]);
   useEffect(() => {
     setSelectionMode(false);
     setChecked({});
@@ -118,7 +144,13 @@ export default function ResearchPage({
       window.removeEventListener("scroll", close, true);
     };
   }, [contextMenu]);
-  const selected = tasks.find((task) => task.task_id === selectedId);
+  const slots =
+    index?.slots.filter((s) => {
+      const value = query.trim().toLowerCase();
+      return [s, slotLabel(s), rollingId(s), t("rolling.tab")].some((name) =>
+        name.toLowerCase().includes(value),
+      );
+    }) ?? [];
   const visible = tasks.filter((task) =>
     `${task.task_id} ${task.reg_name}`
       .toLowerCase()
@@ -175,7 +207,7 @@ export default function ResearchPage({
           <span>{labels[1]}</span>
         </div>
         {kind !== "etl" && (
-          <button className="secondary-button" onClick={() => void load()}>
+          <button className="secondary-button" onClick={refresh}>
             <RefreshCw className={loading ? "spin" : ""} />
             {t("research.refresh")}
           </button>
@@ -188,28 +220,71 @@ export default function ResearchPage({
             <strong>{t("research.unable_to_load_artifacts")}</strong>
             <span>{error}</span>
           </div>
-          <button type="button" onClick={() => void load()}>
+          <button type="button" onClick={refresh}>
             {t("research.retry")}
           </button>
         </div>
       )}
-      {!error && (
+      {(!error || index) && (
         <div className="research-layout">
           <aside
             className={`task-index rail-panel ${selectionMode ? "selecting" : ""}`}
           >
             <TaskIndexControls
-              title={t("research.task_list")}
-              count={tasks.length}
-              loading={loading}
+              title={
+                index && !selectionMode
+                  ? t("rolling.results")
+                  : t("research.task_list")
+              }
+              eyebrow={index && !selectionMode ? "BACKTESTS" : "TASKS"}
+              count={
+                tasks.length + (selectionMode ? 0 : (index?.slots.length ?? 0))
+              }
+              loading={loading || (kind === "backtest" && rolling.loading)}
               query={query}
               onQuery={setQuery}
-              searchLabel={t("research.search_task_id")}
+              searchLabel={
+                index && !selectionMode
+                  ? t("rolling.search")
+                  : t("research.search_task_id")
+              }
               refreshLabel={t("research.refresh")}
-              onRefresh={load}
+              onRefresh={refresh}
             />
             <div className="rail-scroll">
-              {loading && !tasks.length ? (
+              {!selectionMode && slots.length > 0 && (
+                <>
+                  <div className="rolling-rail-legend">
+                    <strong>{t("rolling.tab")}</strong>
+                    <span>{t("rolling.net")}</span>
+                  </div>
+                  {slots.map((s) => {
+                    const summary = table.data?.find(
+                      (r) => r.slot === s && r.top === top,
+                    );
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        className="rolling-slot"
+                        aria-pressed={slot === s}
+                        onClick={() => select(rollingId(s))}
+                      >
+                        <strong>{slotLabel(s)}</strong>
+                        <span>
+                          {summary ? formatPercent(summary.net) : "—"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {visible.length > 0 && (
+                    <div className="rolling-rail-legend">
+                      {t("research.task_list")}
+                    </div>
+                  )}
+                </>
+              )}
+              {loading && !tasks.length && !index ? (
                 <span className="task-loading">
                   <LoaderCircle className="spin" />
                 </span>
@@ -245,10 +320,7 @@ export default function ResearchPage({
                     <button
                       className="task-main rail-list-item"
                       onClick={() =>
-                        selectionMode
-                          ? toggleTask(task)
-                          : (setSelectedId(task.task_id),
-                            onSelected?.(task.task_id))
+                        selectionMode ? toggleTask(task) : select(task.task_id)
                       }
                     >
                       <span
@@ -309,7 +381,19 @@ export default function ResearchPage({
           </aside>
           <RailResizer min={180} max={460} className="context-resizer" />
           <main className="research-canvas">
-            {loading ? (
+            {index && slot ? (
+              <RollingReport
+                index={index}
+                target={target}
+                selection={filter}
+                onChange={setFilter}
+                slot={slot}
+                onSlot={(s) => select(rollingId(s))}
+                table={table}
+                refresh={() => void rolling.reload()}
+              />
+            ) : loading ||
+              (kind === "backtest" && !selected && rolling.loading) ? (
               <div className="research-loading">
                 <LoaderCircle className="spin" />
               </div>
@@ -321,17 +405,28 @@ export default function ResearchPage({
                 target={target}
                 onNavigate={onNavigate}
               />
+            ) : kind === "backtest" && rolling.error ? (
+              <div role="alert" className="empty-research">
+                {t("rolling.unavailable")}
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={refresh}
+                >
+                  {t("retry")}
+                </button>
+              </div>
             ) : (
               !loading && (
                 <div className="empty-research">
                   <Database />
                   <strong>
-                    {tasks.length
+                    {tasks.length || index
                       ? t("research.select_a_task")
                       : t("research.noKindTasks", { kind })}
                   </strong>
                   <span>
-                    {tasks.length
+                    {tasks.length || index
                       ? t("research.its_data_and_artifacts_will")
                       : t("research.task_artifacts_will_appear_here")}
                   </span>
