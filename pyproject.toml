@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "axonx"
+version = "1.0.0.dev1"
+requires-python = ">=3.12"
+dependencies = ["flowllm>=0.4.4.dev0,<0.5", "finance-mcp>=0.3.0.dev1", "polars>=1.40,<2", "numpy>=2", "lightgbm>=4.5"]
+
+[project.scripts]
+axonx = "axonx.app:main"
+
+[tool.setuptools.packages.find]
+include = ["axonx*"]
+
+[tool.setuptools.package-data]
+axonx = ["builtin/*.yaml", "**/*.json", "**/*.jsonl"]
+
+[tool.ruff]
+line-length = 110

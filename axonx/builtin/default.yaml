@@ -1,0 +1,27 @@
+timezone: Asia/Shanghai
+service: {port: 8081}
+jobs:
+  manage_task: {enable_serve: true, requires_auth: true}
+  research:
+    enable_serve: true
+    requires_auth: true
+    steps: [{backend: submit_research}]
+  result_catalog:
+    enable_serve: true
+    steps: [{backend: result_catalog}]
+  backtest_result:
+    enable_serve: true
+    steps: [{backend: research_result, view: backtest}]
+  online_result:
+    enable_serve: true
+    steps: [{backend: research_result, view: online}]
+  comparison_result:
+    enable_serve: true
+    steps: [{backend: research_result, view: comparison}]
+  a158_refresh:
+    backend: cron
+    enabled: false
+    cron: "30 22 * * 1-5"
+    cron_steps:
+      - backend: a158_refresh
+        plan: {batch: a158, cutoff: "20230101"}
