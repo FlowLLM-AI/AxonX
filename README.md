@@ -1,12 +1,14 @@
 # AxonX
 
-AxonX 基于 `reme-ai` 0.5 系列的 `reme.app.Application` 开发，提供计算任务协议、只读 Studio 和一个收盘后运行的 Alpha158 示例。行情由 finance-mcp 发布。AxonX 只读取已发布的分区。
+AxonX 基于 `reme.app.Application` 开发，提供计算任务协议、只读 Studio 和一个收盘后运行的 Alpha158 示例。行情由 finance-mcp 发布。AxonX 只读取已发布的分区。
 
 包版本与服务的 `version` 接口都读取 [axonx/_version.py](axonx/_version.py)。Studio 随 AxonX 一起打包。
 
 ## 单机启动
 
-从源码安装需要 Python 3.12 和 Node.js 22.13 或更高的兼容版本。在仓库根目录构建页面并安装项目。使用已包含 Studio 的 wheel 时可直接启动服务。先在环境变量或未纳入版本管理的 `.env` 中设置 `AXONX_TOKEN`。示例将任务、日志和进程状态保存在 Git 忽略的 `.axonx/` 下。`workspace.root` 相对于启动目录解析。
+从源码安装需要 Python 3.12 和 Node.js 22.13 或更高的兼容版本。在仓库根目录构建页面并安装项目。使用已包含 Studio 的 wheel 时可直接启动服务。两种安装方式都会按 [pyproject.toml](pyproject.toml) 引入 `reme-ai[core]>=0.5.0,<0.6`。
+
+先在环境变量或未纳入版本管理的 `.env` 中设置 `AXONX_TOKEN`。示例将任务、日志和进程状态保存在 Git 忽略的 `.axonx/` 下。`workspace.root` 相对于启动目录解析。
 
 ```sh
 (cd studio && npm ci && npm run build)
