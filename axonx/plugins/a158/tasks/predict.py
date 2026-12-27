@@ -5,7 +5,7 @@ from reme.app import register
 
 from axonx.core.tasks.offline import OfflineTask
 
-from ...schema.plan import Plan
+from ..schema.plan import Plan
 
 
 @register("a158_predict")
@@ -17,7 +17,7 @@ class Predict(OfflineTask):
     def execute_stage(self, ctx, args, run, info):
         from lightgbm import Booster
 
-        from ..train.model import predict
+        from .train.model import predict
 
         weights = (run.artifacts / "model.txt").read_bytes()
         if sha256(weights).hexdigest() != info["model_version"]:

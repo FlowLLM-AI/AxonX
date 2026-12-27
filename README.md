@@ -6,12 +6,12 @@ AxonX 基于 `reme-ai` 0.5 系列的 `reme.app.Application` 开发，提供计�
 
 ## 单机启动
 
-从源码安装需要 Python 3.12 和 Node.js 22.13 或更高的兼容版本。在仓库根目录构建页面并安装项目。使用已包含 Studio 的 wheel 时可直接启动服务。先在环境变量或未纳入版本管理的 `.env` 中设置 `AXONX_TOKEN`。下面的工作区可替换成自己的路径。
+从源码安装需要 Python 3.12 和 Node.js 22.13 或更高的兼容版本。在仓库根目录构建页面并安装项目。使用已包含 Studio 的 wheel 时可直接启动服务。先在环境变量或未纳入版本管理的 `.env` 中设置 `AXONX_TOKEN`。示例将任务、日志和进程状态保存在 Git 忽略的 `.axonx/` 下。`workspace.root` 相对于启动目录解析。
 
 ```sh
 (cd studio && npm ci && npm run build)
 python -m pip install -e .
-axonx start workspace.root=./research
+axonx start workspace.root=./.axonx/research
 ```
 
 打开 [Studio](http://127.0.0.1:8081/)，用户名为 `studio`，密码为 `AXONX_TOKEN` 的值。初次进入空工作区时没有结果。启动服务不会运行研究或训练。另开终端，使用相同的令牌查看执行记录。
@@ -25,24 +25,24 @@ axonx list_studio_options --url http://127.0.0.1:8081
 
 ## 选择策略与工作区
 
-[studio.yaml](axonx/builtin/studio.yaml) 声明页面、读取组件和四个查询。[default.yaml](axonx/builtin/default.yaml) 继承这份配置并启用随包提供的 [a158](axonx/plugins/a158/plugin.yaml)。可使用 `config=studio` 或 `plugins=[]` 仅查看已有结果，保留通用查询。安装其他策略包后，先用 `axonx plugin list` 查看可发现的入口，再按名称选择需要加载的插件。显式提供的插件列表会替换配置里的选择。
+[studio.yaml](axonx/builtin/config/studio.yaml) 声明页面、读取组件和四个查询。[default.yaml](axonx/builtin/config/default.yaml) 继承这份配置并启用随包提供的 [a158](axonx/plugins/a158/plugin.yaml)。可使用 `config=studio` 或 `'plugins=[]'` 仅查看已有结果，保留通用查询。安装其他策略包后，先用 `axonx plugin list` 查看可发现的入口，再按名称选择需要加载的插件。显式提供的插件列表会替换配置里的选择。
 
 ```sh
 axonx task help
 axonx task help name=a158_research
 axonx task 'plugins=["a158"]' help
-axonx start config=studio workspace.root=./archive service.port=8082
+axonx start config=studio workspace.root=./.axonx/archive service.port=8082
 ```
 
 两个实例默认各读自己的工作区。需要联查历史结果时，见[额外工作区和定时检查](docs/studio-components.md)。
 
 ## 运行一次研究
 
-手动计算无需启动服务或提供令牌。将 `FINANCE_WORKSPACE` 指向含 `resource/tushare` 的行情工作区，日期使用真实有效的八位年月日。记录和产物写入 `workspace.root` 下的 `tasks/<task_name>/<task_id>/`。
+手动计算无需启动服务或提供令牌。将 `FINANCE_WORKSPACE` 指向含 `resource/tushare` 的行情工作区。已设的 `AXON_MARKET_ROOT` 会优先指定行情目录，详见[路径选择](docs/studio-components.md#配置与工作区)。日期使用真实有效的八位年月日。记录和产物写入 `workspace.root` 下的 `tasks/<task_name>/<task_id>/`。
 
 ```sh
 export FINANCE_WORKSPACE=/path/to/finance-workspace
-axonx task workspace.root=./research a158_research \
+axonx task workspace.root=./.axonx/research a158_research \
   batch=example start=20190101 cutoff=20240101 end=20241231 \
   'tops=[5,10,20]' rounds=100
 ```
@@ -66,4 +66,4 @@ python -m pytest -q
 python -m pip wheel --no-deps --wheel-dir dist .
 ```
 
-[交互设计预览](量化研究重构方案.md)可直接查看模拟页面。
+[交互设计稿](docs/studio-design.md)和[离线原型](docs/studio-preview.html)只用于评审模拟页面。实际功能和链接格式见 [Studio 使用说明](studio/README.md#页面如何选择结果)。

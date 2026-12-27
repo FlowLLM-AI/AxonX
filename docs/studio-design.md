@@ -1,10 +1,10 @@
 # AxonX Studio 交互设计稿
 
-这份设计稿记录模拟场景、视觉规范和交互验收。运行真实服务见[单机启动](README.md#单机启动)，实际页面行为和开发命令见 [Studio 开发说明](studio/README.md)。
+这份设计稿记录模拟场景、视觉规范和交互验收。运行真实服务见[单机启动](../README.md#单机启动)，实际页面行为和开发命令见 [Studio 开发说明](../studio/README.md)。
 
 ## 视觉设计与交互
 
-[打开 Studio 交互设计稿](./studio-preview.html) · 本地模拟数据，仅用于评审视觉与交互。页面不连接研究服务。
+[打开 Studio 交互设计稿](./studio-preview.html) · 本地模拟数据，仅用于评审视觉与交互。下载 HTML 后可在浏览器中直接打开。页面不连接研究服务，模拟目录、筛选参数和日期只在这份原型中有效。
 
 沿用 AxonX 现有品牌。导航栏使用 `axonx-logo.svg` 字标，浏览器标签页使用 `axonx-icon.svg` 图标。独立预览稿内嵌这两份原始 SVG，正式前端直接引用品牌资源。
 
@@ -57,4 +57,4 @@
 
 交互稿中的 `model` 和 `view=research` 用于模拟目录。正式页面使用协议中的 `strategy` 和 `view=backtest` 等字段。请从已连接服务的 Studio 复制真实链接。
 
-核对[查询权限与工作区](docs/studio-components.md)及[发布协议](docs/task-protocol.md)。任务运行中或失败时仍应看到进度。回测和榜单只展示已发布的结果，前端无需获取权重、工作区路径或任务管理权限。
+核对[查询权限与工作区](studio-components.md)及[发布协议](task-protocol.md)。任务运行中或失败时仍应看到进度。回测和榜单只展示已发布的结果，前端无需获取权重、工作区路径或任务管理权限。

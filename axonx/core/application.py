@@ -7,7 +7,7 @@ from .._version import __version__
 from .components.schedule import local as planners
 from .components.studio import local as readers
 from .result.storage import validate_task_name
-from .steps.schedule import clock
+from .steps import clock
 from .steps.studio import data, options, runs
 from .tasks import OFFLINE, BaseTask, OfflineTask
 
@@ -20,7 +20,7 @@ class Application(BaseApplication):
     app_name = "axonx"
     logo = "AxonX"
     version = __version__
-    defaults = "axonx:builtin/default.yaml"
+    defaults = "axonx:builtin/config/default.yaml"
     web_assets = "axonx:static"
     settings_model = ResearchSettings
     backends = (readers, planners, data, options, runs, clock)

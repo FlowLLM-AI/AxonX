@@ -5,13 +5,18 @@ __pycache__/
 *.egg-info/
 .venv/
 .pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
 .ruff_cache/
 build/
 dist/
 .env
 .env.*
+private.env
 !.env.example
 logs/
 .axonx/
 
 /axonx/static/
+/docs/reme-flowllm-framework.md

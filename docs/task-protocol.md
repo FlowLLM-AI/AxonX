@@ -8,7 +8,7 @@
 
 | 层次 | 谁负责 | 最少提供什么 | Studio 能展示什么 |
 | --- | --- | --- | --- |
-| 执行记录 | `axonx.plugins.a158.BaseTask` 自动生成 | 协议版本、任务名、执行 ID、状态、更新时间 | 哪个任务在运行、是否成功 |
+| 执行记录 | `axonx.BaseTask` 自动生成 | 任务名、执行 ID、状态、更新时间 | 哪个任务在运行、是否成功 |
 | 阶段报告 | 具体 Task 按需上报 | 阶段名，另可附摘要和展示内容 | ETL 行数、训练进度、损失曲线等 |
 | 正式结果 | 需要发布的 Task | 视图类型、结果版本、有效组合和通过校验的明细 | 离线回测、盘中排名、晚间差异 |
 
@@ -18,21 +18,21 @@
 
 ```text
 reme.app.BaseTask
-└── axonx.plugins.a158.BaseTask        执行记录、报告、发布
-    ├── OfflineTask            批次锁、阶段先后、上游产物
-    │   └── A158               五个独立离线任务
-    └── Demo                   可按需提供榜单或对比
+└── axonx.BaseTask                    执行记录、报告、发布
+    ├── axonx.core.tasks.OfflineTask   批次锁、阶段先后、上游产物
+    │   └── A158 的五个离线任务
+    └── Example                        下文的进度报告示例
 ```
 
 框架用 `input_model` 校验输入并同步调用 `execute(ctx)`。AxonX 管理记录与发布，具体任务继承 [BaseTask](../axonx/core/tasks/base.py) 实现 `compute(self, ctx, args, run)`。参与[五步离线研究](axon-refactor.md)的任务继承 [OfflineTask](../axonx/core/tasks/offline.py) 实现 `execute_stage(self, ctx, args, run, info)`。长计算定期调用 `ctx.check_cancelled()`。
 
 执行记录中的 `trigger` 为 `manual` 或 `scheduled`，后者同时记录 `schedule_name`。`list_task_runs` 可按这两个字段筛选。多个插件声明同名任务或时间表时，记录和查询都保留来源，例如 `demo.forecast` 与 `demo.daily`。
 
-下面是一个只需要展示进度和曲线的任务。完整示例见 [A158](../axonx/plugins/a158/plugin.yaml)。
+下面的任务只报告进度和曲线。把它保存为插件包中的 `tasks/example.py`，在 `plugin.yaml` 的 `backends` 中列出 `tasks.example`。任务基类从宿主导入。完整的离线策略示例见 [A158](../axonx/plugins/a158/plugin.yaml)。
 
 ```python
 from reme.app import register
-from axonx.plugins.a158 import BaseTask
+from axonx import BaseTask
 
 
 @register("example")
@@ -59,7 +59,7 @@ class Example(BaseTask):
 
 ## 3. 同一协议下的两种任务
 
-以下是只读接口返回的示例，数值仅用于说明。为便于阅读，省略了框架的响应外层。执行记录的五个必填字段由基类提供。
+以下是只读接口返回的示例，数值仅用于说明。为便于阅读，省略了框架的响应外层。执行记录的必填字段为 `task_name`、`task_id`、`status` 和 `updated`。基类还会写入协议版本和触发方式，模型默认值分别是 `1` 和 `manual`。
 
 ```json
 {
@@ -68,7 +68,7 @@ class Example(BaseTask):
   "task_id": "run-a158-01",
   "trigger": "manual",
   "status": "running",
-  "updated": "2026-12-21T15:10:00+08:00"
+  "updated": "2026-12-18T15:10:00+08:00"
 }
 ```
 
@@ -81,7 +81,7 @@ class Example(BaseTask):
   "task_id": "run-ridge-01",
   "trigger": "manual",
   "status": "running",
-  "updated": "2026-12-21T16:00:00+08:00",
+  "updated": "2026-12-18T16:00:00+08:00",
   "strategy": "ridge", "batch": "spring", "slot": "1435",
   "reports": [
     {
@@ -111,10 +111,10 @@ class Example(BaseTask):
 | 类型 | 校验规则 | 缺失或不支持时 |
 | --- | --- | --- |
 | `metric` 指标 | 数值必须有限，文本按纯文本显示，可声明单位 | 空值显示 “—”，零值正常显示 |
-| `line` 折线 | 横纵轴等长，横轴有序，纵轴为有限数值或空值 | 空值断线，不补零 |
+| `line` 折线 | 横纵轴等长，含 1 至 2,000 个点，横轴严格递增，纵轴为有限数值或空值 | 空值断线，不补零 |
 | `table` 表格 | 列键唯一，行只含声明过的列，单元格为标量或空值 | 缺值显示 “—”，单表最多 100 行、24 列 |
 
-展示块位于任务详情内。每个阶段最多 16 块，单块最多 64 KiB。后端限制条数和大小，单块校验失败可省略并记录提示。未知块类型跳过，仍能查看任务状态、其余图表和合法的正式结果。完全没有展示块时只展示执行信息。
+展示块位于任务详情内。每次报告的 `summary` 最多 32 个字段。后端检查前 16 个展示块，每块序列化后最多 64 KiB。相同 `key` 只留下首个有效块。超限、类型未知或校验失败的块计入 `omitted`，其余图表和已发布的结果仍可查看。完全没有展示块时只展示执行信息。
 
 ## 4. 三个页面怎样共用
 

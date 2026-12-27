@@ -3,7 +3,7 @@ from reme.app import register
 
 from axonx.core.tasks.offline import OfflineTask
 
-from ...schema.plan import Plan
+from ..schema.plan import Plan
 
 
 @register("a158_portfolio")

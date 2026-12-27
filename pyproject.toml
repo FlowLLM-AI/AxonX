@@ -39,7 +39,7 @@ include = ["axonx", "axonx.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-axonx = ["plugins/a158/plugin.yaml", "builtin/*.yaml", "static/*", "static/assets/*"]
+axonx = ["plugins/a158/plugin.yaml", "builtin/config/*.yaml", "static/*", "static/assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

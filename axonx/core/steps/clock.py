@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from reme.app import BaseStep, Ref, Settings, register
 
-from ...components.schedule.base import BaseDailyPlanner
+from ..components.schedule.base import BaseDailyPlanner
 
 
 class ClockSettings(Settings):

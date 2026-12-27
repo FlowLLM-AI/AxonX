@@ -1,6 +1,6 @@
 backends:
-  - tasks.etl.a158
-  - tasks.train.a158
-  - tasks.predict.a158
-  - tasks.portfolio.a158
-  - tasks.backtest.a158
+  - tasks.etl.task
+  - tasks.train.task
+  - tasks.predict
+  - tasks.portfolio
+  - tasks.backtest.task
