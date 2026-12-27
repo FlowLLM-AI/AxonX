@@ -5,12 +5,12 @@ from abc import ABC, abstractmethod
 from contextlib import nullcontext
 from datetime import UTC, datetime
 
-from finance_mcp.utils.files import atomic
+from finance_mcp.core.files import atomic
 from reme.app import BaseTask as FrameworkTask
 from reme.app import Request
 
-from ..components.result import LocalResults, Publication
-from ..components.result.storage import reference, task_dir
+from ..result import LocalResults, Publication
+from ..result.storage import reference, task_dir
 from ..schema.report import Progress, TaskRecord
 
 OFFLINE = ("etl", "train", "predict", "portfolio", "backtest")

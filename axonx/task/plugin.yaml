@@ -1,6 +1,0 @@
-backends:
-  - etl.a158
-  - train.a158
-  - predict.a158
-  - portfolio.a158
-  - backtest.a158

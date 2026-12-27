@@ -40,12 +40,12 @@ AxonX    a158_etl  → a158_train  → a158_predict  → a158_portfolio  → a15
 
 前三步和选股只写任务产物与进度。回测校验通过才发布 `backtest` 视图。A158 保持 15:00 日线示例。
 
-[研究命令](../README.md#运行一次研究)根据每个插件自己提供的阶段，按 [OFFLINE](../axonx/task/base.py) 生成 `<插件名>_research`。五个阶段必须齐全且各有一个直接执行的实现。插件顺序或其他插件的加入不会改变命令指向。每步接收相同计划，拥有独立进程和 ID。任一步失败即停止，修复问题后可单独运行对应 Task。
+[研究命令](../README.md#运行一次研究)根据每个插件自己提供的阶段，按 [OFFLINE](../axonx/core/tasks/base.py) 生成 `<插件名>_research`。五个阶段必须齐全且各有一个直接执行的实现。插件顺序或其他插件的加入不会改变命令指向。每步接收相同计划，拥有独立进程和 ID。任一步失败即停止，修复问题后可单独运行对应 Task。
 
-[OfflineTask](../axonx/task/offline.py) 锁定方案、批次和时点，从成功任务的 `source.json` 还原上游关系。新阶段通过硬链接复用文件，原子写入自己的 `dataset.json`。重复执行同一阶段时，`reused_from` 记录真正的生产者。缺少前一步、上游冲突或文件缺失时停止。改变模型、股池或 EMA 需换批次。只调整 Top N 时，可复用完整排名，直接重跑回测。
+[OfflineTask](../axonx/core/tasks/offline.py) 锁定方案、批次和时点，从成功任务的 `source.json` 还原上游关系。新阶段通过硬链接复用文件，原子写入自己的 `dataset.json`。重复执行同一阶段时，`reused_from` 记录真正的生产者。缺少前一步、上游冲突或文件缺失时停止。改变模型、股池或 EMA 需换批次。只调整 Top N 时，可复用完整排名，直接重跑回测。
 
 ## 3. 执行与发布
 
-[BaseTask](../axonx/task/base.py) 在 `execute(ctx)` 读取 `ctx.request`，创建执行目录和状态记录，再调用具体的计算函数。失败保留错误类型，进度报告按需展开。研究只复用已成功且产物完整的上游，执行摘要不是发布凭据。
+[BaseTask](../axonx/core/tasks/base.py) 在 `execute(ctx)` 读取 `ctx.request`，创建执行目录和状态记录，再调用具体的计算函数。失败保留错误类型，进度报告按需展开。研究只复用已成功且产物完整的上游，执行摘要不是发布凭据。
 
-[Publication](../axonx/components/result/writer.py) 负责写入并校验账户或榜单，[LocalResults](../axonx/components/result/local.py) 负责提交版本与恢复中断的发布。文件格式和整组提交条件见[保存、发布与恢复](task-protocol.md#5-保存发布与恢复)。
+[Publication](../axonx/core/result/writer.py) 负责写入并校验账户或榜单，[LocalResults](../axonx/core/result/local.py) 负责提交版本与恢复中断的发布。文件格式和整组提交条件见[保存、发布与恢复](task-protocol.md#5-保存发布与恢复)。

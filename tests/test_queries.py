@@ -10,19 +10,19 @@ from unittest.mock import Mock
 import polars as pl
 import pytest
 from fastapi.testclient import TestClient
-from finance_mcp.utils.files import atomic
+from finance_mcp.core.files import atomic
 from reme.app import FlowError, register
 from reme.app.components.daemon_client import LocalDaemonClient
 from reme.app.services import HttpService
 
 from axonx import Application, Publication, __version__
-from axonx.components.result import LocalResults, storage
-from axonx.components.result.storage import task_dir
-from axonx.components.studio.local import LocalStudioReader
-from axonx.schema.report import TaskRecord
-from axonx.schema.result import Manifest, Selection
-from axonx.steps.studio.runs import TaskRunQuery
-from axonx.task import BaseTask
+from axonx.core.components.studio.local import LocalStudioReader
+from axonx.core.result import LocalResults, storage
+from axonx.core.result.storage import task_dir
+from axonx.core.schema.report import TaskRecord
+from axonx.core.schema.result import Manifest, Selection
+from axonx.core.steps.studio.runs import TaskRunQuery
+from axonx.core.tasks import BaseTask
 
 
 def test_compare_union(tmp_path):
@@ -105,7 +105,7 @@ def test_group(tmp_path, monkeypatch):
         atomic(path, value)
 
     with monkeypatch.context() as patch:
-        patch.setattr("axonx.components.result.local.atomic", interrupt)
+        patch.setattr("axonx.core.result.local.atomic", interrupt)
         with pytest.raises(OSError, match="interrupted"):
             store.commit(last)
     assert not store.catalog()

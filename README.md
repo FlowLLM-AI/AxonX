@@ -25,7 +25,7 @@ axonx list_studio_options --url http://127.0.0.1:8081
 
 ## 选择策略与工作区
 
-[studio.yaml](axonx/builtin/studio.yaml) 声明页面、读取组件和四个查询。[default.yaml](axonx/builtin/default.yaml) 继承这份配置并启用随包提供的 [a158](axonx/task/plugin.yaml)。可使用 `config=studio` 或 `plugins=[]` 仅查看已有结果，保留通用查询。安装其他策略包后，先用 `axonx plugin list` 查看可发现的入口，再按名称选择需要加载的插件。显式提供的插件列表会替换配置里的选择。
+[studio.yaml](axonx/builtin/studio.yaml) 声明页面、读取组件和四个查询。[default.yaml](axonx/builtin/default.yaml) 继承这份配置并启用随包提供的 [a158](axonx/plugins/a158/plugin.yaml)。可使用 `config=studio` 或 `plugins=[]` 仅查看已有结果，保留通用查询。安装其他策略包后，先用 `axonx plugin list` 查看可发现的入口，再按名称选择需要加载的插件。显式提供的插件列表会替换配置里的选择。
 
 ```sh
 axonx task help
@@ -53,7 +53,7 @@ A158 用截至当天收盘的行情计算 158 列特征，对训练截止日前�
 
 ## 开发插件
 
-在 Python 包的 `pyproject.toml` 中声明 `axonx.plugins` 入口，在入口指向的目录里放一份 [plugin.yaml](axonx/task/plugin.yaml)。`backends` 列出直接声明任务的模块。任务实现、`run.report` 示例与结果格式见[展示协议](docs/task-protocol.md)，查找具体实现见[代码导航](docs/code-layout.md)。
+在 Python 包的 `pyproject.toml` 中声明 `axonx.plugins` 入口，在入口指向的目录里放一份 [plugin.yaml](axonx/plugins/a158/plugin.yaml)。`backends` 列出直接声明任务的模块。任务实现、`run.report` 示例与结果格式见[展示协议](docs/task-protocol.md)，查找具体实现见[代码导航](docs/code-layout.md)。
 
 ## 开发与验证
 

@@ -1,7 +1,7 @@
 """Small close-price example. Keep the full trading engine in the downstream application."""
 
 import polars as pl
-from finance_mcp.utils.files import atomic
+from finance_mcp.core.files import atomic
 
 
 def simulate(path, prices, rankings, n):

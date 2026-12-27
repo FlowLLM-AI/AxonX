@@ -11,15 +11,15 @@ from types import SimpleNamespace
 import polars as pl
 import pytest
 from finance_mcp import Market
-from finance_mcp.utils.files import atomic
+from finance_mcp.core.files import atomic
 from reme.app import register
 
 from axonx import Application
-from axonx.components.result.storage import reference, task_dir
-from axonx.schema.a158 import Plan
-from axonx.task import OFFLINE, OfflineTask
-from axonx.task.etl.dataset import TABLES, build
-from axonx.task.offline import research_chain
+from axonx.core.result.storage import reference, task_dir
+from axonx.core.tasks import OFFLINE, OfflineTask
+from axonx.core.tasks.offline import research_chain
+from axonx.plugins.a158.schema.plan import Plan
+from axonx.plugins.a158.tasks.etl.dataset import TABLES, build
 
 
 def market(tmp_path):

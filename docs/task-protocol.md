@@ -2,13 +2,13 @@
 
 **当前协议版本 1。** AxonX 定义协议，以 A158 和虚构的 Ridge 策略举例。在已有图表和筛选能力内，新增特征、模型或指标无需修改 Studio。
 
-从[执行记录](../axonx/schema/report.py)到[发布清单](../axonx/schema/result.py)，下面给出可校验的字段和示例。服务权限及工作区范围见[四个查询](studio-components.md#四个查询)。
+从[执行记录](../axonx/core/schema/report.py)到[发布清单](../axonx/core/schema/result.py)，下面给出可校验的字段和示例。服务权限及工作区范围见[四个查询](studio-components.md#四个查询)。
 
 ## 1. 一个任务要提供什么
 
 | 层次 | 谁负责 | 最少提供什么 | Studio 能展示什么 |
 | --- | --- | --- | --- |
-| 执行记录 | `axonx.task.BaseTask` 自动生成 | 协议版本、任务名、执行 ID、状态、更新时间 | 哪个任务在运行、是否成功 |
+| 执行记录 | `axonx.plugins.a158.BaseTask` 自动生成 | 协议版本、任务名、执行 ID、状态、更新时间 | 哪个任务在运行、是否成功 |
 | 阶段报告 | 具体 Task 按需上报 | 阶段名，另可附摘要和展示内容 | ETL 行数、训练进度、损失曲线等 |
 | 正式结果 | 需要发布的 Task | 视图类型、结果版本、有效组合和通过校验的明细 | 离线回测、盘中排名、晚间差异 |
 
@@ -18,21 +18,21 @@
 
 ```text
 reme.app.BaseTask
-└── axonx.task.BaseTask        执行记录、报告、发布
+└── axonx.plugins.a158.BaseTask        执行记录、报告、发布
     ├── OfflineTask            批次锁、阶段先后、上游产物
     │   └── A158               五个独立离线任务
     └── Demo                   可按需提供榜单或对比
 ```
 
-框架用 `input_model` 校验输入并同步调用 `execute(ctx)`。AxonX 管理记录与发布，具体任务继承 [BaseTask](../axonx/task/base.py) 实现 `compute(self, ctx, args, run)`。参与[五步离线研究](axon-refactor.md)的任务继承 [OfflineTask](../axonx/task/offline.py) 实现 `execute_stage(self, ctx, args, run, info)`。长计算定期调用 `ctx.check_cancelled()`。
+框架用 `input_model` 校验输入并同步调用 `execute(ctx)`。AxonX 管理记录与发布，具体任务继承 [BaseTask](../axonx/core/tasks/base.py) 实现 `compute(self, ctx, args, run)`。参与[五步离线研究](axon-refactor.md)的任务继承 [OfflineTask](../axonx/core/tasks/offline.py) 实现 `execute_stage(self, ctx, args, run, info)`。长计算定期调用 `ctx.check_cancelled()`。
 
 执行记录中的 `trigger` 为 `manual` 或 `scheduled`，后者同时记录 `schedule_name`。`list_task_runs` 可按这两个字段筛选。多个插件声明同名任务或时间表时，记录和查询都保留来源，例如 `demo.forecast` 与 `demo.daily`。
 
-下面是一个只需要展示进度和曲线的任务。完整示例见 [A158](../axonx/task/plugin.yaml)。
+下面是一个只需要展示进度和曲线的任务。完整示例见 [A158](../axonx/plugins/a158/plugin.yaml)。
 
 ```python
 from reme.app import register
-from axonx.task import BaseTask
+from axonx.plugins.a158 import BaseTask
 
 
 @register("example")

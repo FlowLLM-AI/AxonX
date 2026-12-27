@@ -75,7 +75,7 @@ schedules:
     timezone: Asia/Shanghai
 ```
 
-- [Clock](../axonx/steps/schedule/clock.py) 根据阶段匹配实际已启用的 Task。`live` 需要一个 `online` 实现，`close` 需要各一个 `compare`、`nightly` 实现。缺失或冲突会在服务启动前报告。两个检查可使用同一 `lock_group` 串行运行。
-- [计划器](../axonx/components/schedule/local.py) 检查交易日、行情分区和时点窗口。盘中只考虑启用的批次。晚间从已发布的盘中结果出发，对比完成后才能继续。部署用 `close_start`、`close_end` 和 `nightly_after` 声明检查时间。
+- [Clock](../axonx/core/steps/schedule/clock.py) 根据阶段匹配实际已启用的 Task。`live` 需要一个 `online` 实现，`close` 需要各一个 `compare`、`nightly` 实现。缺失或冲突会在服务启动前报告。两个检查可使用同一 `lock_group` 串行运行。
+- [计划器](../axonx/core/components/schedule/local.py) 检查交易日、行情分区和时点窗口。盘中只考虑启用的批次。晚间从已发布的盘中结果出发，对比完成后才能继续。部署用 `close_start`、`close_end` 和 `nightly_after` 声明检查时间。
 - 每轮从 `capacity` 扣除守护进程管理的未结束任务和本轮选中的任务。同一时间表中已经受理且参数一致的任务只扣一次，包括 Worker 重启后的首次检查。未单独配置的任务按一个 CPU、零个 GPU 计。资源不足时本轮跳过，无队列和任务 ID。下次重新检查。容量是部署预算，未跟踪的进程和手动任务需预留资源。
 - 只有选中的任务才提交到守护进程，框架把返回的 ID 记入 `last_run.task_ids`。内部 Job 不向外暴露，页面查询不会触发训练或调度。

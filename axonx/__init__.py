@@ -1,10 +1,10 @@
 """Public contracts for research plugins."""
 
 from ._version import __version__
-from .components.result import Publication
 from .core.application import Application
-from .schema.report import Execution, Progress, TaskRecord
-from .task import BaseTask, Run
+from .core.result import Publication
+from .core.schema.report import Execution, Progress, TaskRecord
+from .core.tasks import BaseTask, Run
 
 __all__ = [
     "Application",

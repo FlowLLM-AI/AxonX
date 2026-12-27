@@ -1,9 +1,10 @@
 import polars as pl
 from reme.app import register
 
-from ...components.result import Publication
-from ...schema.a158 import Plan
-from ..offline import OfflineTask
+from axonx.core.result import Publication
+from axonx.core.tasks.offline import OfflineTask
+
+from ...schema.plan import Plan
 from .simulation import simulate
 
 

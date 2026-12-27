@@ -3,8 +3,9 @@ from hashlib import sha256
 import polars as pl
 from reme.app import register
 
-from ...schema.a158 import Plan
-from ..offline import OfflineTask
+from axonx.core.tasks.offline import OfflineTask
+
+from ...schema.plan import Plan
 
 
 @register("a158_predict")

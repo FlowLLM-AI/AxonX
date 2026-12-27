@@ -23,7 +23,7 @@ dependencies = [
 dev = ["pytest>=9,<10", "ruff>=0.16,<1"]
 
 [project.entry-points."axonx.plugins"]
-a158 = "axonx.task"
+a158 = "axonx.plugins.a158"
 
 [project.scripts]
 axonx = "axonx:Application.cli"
@@ -39,7 +39,7 @@ include = ["axonx", "axonx.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-axonx = ["task/plugin.yaml", "builtin/*.yaml", "static/*", "static/assets/*"]
+axonx = ["plugins/a158/plugin.yaml", "builtin/*.yaml", "static/*", "static/assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

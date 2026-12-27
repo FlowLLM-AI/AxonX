@@ -7,8 +7,8 @@ from reme.app import register
 from reme.app.components.daemon_client import BaseDaemonClient
 
 from axonx import Application
-from axonx.components.schedule import LocalDailyPlanner
-from axonx.task import BaseTask
+from axonx.core.components.schedule import LocalDailyPlanner
+from axonx.core.tasks import BaseTask
 
 __all__ = ["Forecast"]
 
@@ -42,7 +42,7 @@ def test_import_leaves_market_data_and_compute_engine_unloaded():
 import sys
 from axonx import Application
 
-assert not {"polars", "finance_mcp.components.tushare.store"} & sys.modules.keys()
+assert not {"polars", "finance_mcp.plugins.tushare.data.store"} & sys.modules.keys()
 """
     subprocess.run([sys.executable, "-I", "-c", probe], check=True)
 
