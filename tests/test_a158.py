@@ -97,6 +97,7 @@ def test_research(tmp_path, monkeypatch):
     def execute(name="a158_research", root=workspace, cutoff=days[85], *, expect_failure=False):
         command = [
             sys.executable,
+            "-I",
             "-m",
             "axonx",
             "task",
@@ -107,7 +108,9 @@ def test_research(tmp_path, monkeypatch):
             "rounds=4",
             "tops=[5]",
         ]
-        completed = subprocess.run(command, check=False, text=True, capture_output=True, timeout=120)
+        completed = subprocess.run(
+            command, check=False, cwd=tmp_path, text=True, capture_output=True, timeout=120
+        )
         if expect_failure:
             assert completed.returncode != 0, completed.stdout
             return None

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from flowllm import BaseComponent
+from reme.app import BaseComponent
 
 
 class BaseDailyPlanner(BaseComponent, ABC):

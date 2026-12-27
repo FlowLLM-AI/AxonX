@@ -1,7 +1,6 @@
 # A read-only Studio can run without any strategy.
 service:
   port: 8081
-  token_env: AXONX_TOKEN
   web:
     enabled: true
 

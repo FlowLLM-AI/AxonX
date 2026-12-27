@@ -2,8 +2,8 @@
 
 from typing import Annotated, Literal
 
-from flowllm import Request
 from pydantic import Field, model_validator
+from reme.app import Request
 
 from .report import Display, Key, Label, RunName, Scalar, Slot
 

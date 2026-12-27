@@ -1,7 +1,7 @@
 """AxonX assembles Studio, scheduling and the selected strategy plugins."""
 
-from flowllm import Application as FlowApplication
-from flowllm import Settings
+from reme.app import Application as BaseApplication
+from reme.app import Settings
 
 from ._version import __version__
 from .components.schedule import local as planners
@@ -15,9 +15,9 @@ class ResearchSettings(Settings):
     market_root: str | None = None
 
 
-class Application(FlowApplication):
+class Application(BaseApplication):
     app_name = "axonx"
-    env_prefix = "AXONX"
+    logo = "AxonX"
     version = __version__
     defaults = "axonx:builtin/default.yaml"
     web_assets = "axonx:static"
@@ -56,7 +56,3 @@ class Application(FlowApplication):
             for source, stages in groups.items()
             if all(stage in stages for stage in OFFLINE)
         }
-
-
-def main():
-    Application.cli()

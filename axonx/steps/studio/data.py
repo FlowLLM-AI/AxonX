@@ -1,4 +1,4 @@
-from flowllm import register
+from reme.app import register
 
 from ...schema.result import Selection
 from .base import StudioStep

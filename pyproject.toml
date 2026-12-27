@@ -11,8 +11,8 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
-    "flowllm>=0.4.7,<0.5",
-    "finance-mcp>=0.2.6,<0.3",
+    "reme-ai>=0.5.0,<0.6",
+    "finance-mcp>=0.3.0,<0.4",
     "polars>=1.40,<2",
     "numpy>=2",
     "lightgbm>=4.5",
@@ -22,11 +22,11 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=9,<10", "ruff>=0.16,<1"]
 
-[project.entry-points."flowllm.plugins"]
+[project.entry-points."axonx.plugins"]
 a158 = "axonx.task"
 
 [project.scripts]
-axonx = "axonx.app:main"
+axonx = "axonx:Application.cli"
 
 [tool.setuptools.dynamic]
 version = {attr = "axonx._version.__version__"}

@@ -2,7 +2,7 @@
 
 from heapq import nlargest
 
-from flowllm import FlowError, Settings, register
+from reme.app import FlowError, Settings, register
 
 from ...schema.report import Execution, TaskRecord
 from ..result import LocalResults

@@ -1,11 +1,10 @@
 import os
 from pathlib import Path
 
-import polars as pl
-from finance_mcp import Market
-
 
 def market(paths, market_root=None):
+    from finance_mcp import Market
+
     if "AXON_MARKET_ROOT" in os.environ:
         return Market(Path(os.environ["AXON_MARKET_ROOT"]))
     if market_root and not os.environ.get("FINANCE_WORKSPACE"):
@@ -21,6 +20,8 @@ def minute_slots(slot):
 
 
 def sessions(snap):
+    import polars as pl
+
     calendar = snap.table("trade_cal")
     if "exchange" in calendar:
         calendar = calendar.filter(pl.col("exchange") == "SSE")

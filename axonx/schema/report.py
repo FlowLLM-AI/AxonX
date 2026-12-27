@@ -2,8 +2,8 @@
 
 from typing import Annotated, Literal
 
-from flowllm import Request
 from pydantic import AwareDatetime, Field, TypeAdapter, ValidationError, model_validator
+from reme.app import Request
 
 Key = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,96}$")]
 RunName = Annotated[str, Field(max_length=192, pattern=r"^[a-zA-Z0-9_-]{1,96}(\.[a-zA-Z0-9_-]{1,96})*$")]

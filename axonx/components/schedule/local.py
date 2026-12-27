@@ -2,8 +2,8 @@
 
 import os
 
-from flowllm import Settings, register
 from pydantic import Field
+from reme.app import Settings, register
 
 from ...schema.report import Slot
 from ..result.local import catalog, identity, prepared

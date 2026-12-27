@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from flowllm import BaseStep, Ref, Settings, register
+from reme.app import BaseStep, Ref, Settings, register
 
 from ...components.schedule.base import BaseDailyPlanner
 

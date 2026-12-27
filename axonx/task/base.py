@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from finance_mcp.utils.files import atomic
-from flowllm import BaseTask as FlowTask
-from flowllm import Request, register
+from reme.app import BaseTask as FrameworkTask
+from reme.app import Request, register
 
 from ..components.result import LocalResults, Publication
 from ..components.result.storage import reference, segment, task_dir
@@ -84,7 +84,7 @@ class Run:
         self.record.status = "succeeded"
 
 
-class BaseTask(FlowTask, ABC):
+class BaseTask(FrameworkTask, ABC):
     input_model = Request
     env = ("FINANCE_WORKSPACE", "AXON_MARKET_ROOT")
     direct = True

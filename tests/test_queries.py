@@ -11,8 +11,9 @@ import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 from finance_mcp.utils.files import atomic
-from flowllm import FlowError, HttpService
-from flowllm.app.components.daemon_client import DaemonClient
+from reme.app import FlowError
+from reme.app.components.daemon_client import DaemonClient
+from reme.app.services import HttpService
 
 from axonx import Application, Publication, __version__
 from axonx.components.result import LocalResults, storage
@@ -172,6 +173,9 @@ def test_studio_uses_service_token(tmp_path, monkeypatch, managed):
         asyncio.run(daemon.start())
     jobs = {"builtin.manage_task": {"expose": True}} if managed else {}
     app = Application(workspace={"root": str(tmp_path)}, daemon_client=daemon, jobs=jobs)
+    assert app.plugin_group() == "axonx.plugins"
+    assert app.config.plugins == ["a158"]
+    assert "machine_status" not in app.config.jobs
     assert app.config.service.port == 8081
     assert app.config.service.token_env == "AXONX_TOKEN"
     routes = app.runtime_plan.explain()

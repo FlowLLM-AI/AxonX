@@ -1,5 +1,5 @@
-from flowllm import Request, register
 from pydantic import Field
+from reme.app import Request, register
 
 from ...schema.report import Key, RunName, Slot, Trigger
 from .base import StudioStep

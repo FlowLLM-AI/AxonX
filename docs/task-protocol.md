@@ -17,14 +17,14 @@
 ## 2. 当前的任务继承关系
 
 ```text
-flowllm.BaseTask
+reme.app.BaseTask
 └── axonx.task.BaseTask        执行记录、报告、发布
     ├── OfflineTask            批次锁、阶段先后、上游产物
     │   └── A158               五个独立离线任务
     └── Demo                   可按需提供榜单或对比
 ```
 
-FlowLLM 用 `input_model` 校验输入并同步调用 `execute(ctx)`。AxonX 管理记录与发布，具体任务继承 [BaseTask](../axonx/task/base.py) 实现 `compute(self, ctx, args, run)`。参与[五步离线研究](axon-refactor.md)的任务继承 [OfflineTask](../axonx/task/offline.py) 实现 `execute_stage(self, ctx, args, run, info)`。长计算定期调用 `ctx.check_cancelled()`。
+框架用 `input_model` 校验输入并同步调用 `execute(ctx)`。AxonX 管理记录与发布，具体任务继承 [BaseTask](../axonx/task/base.py) 实现 `compute(self, ctx, args, run)`。参与[五步离线研究](axon-refactor.md)的任务继承 [OfflineTask](../axonx/task/offline.py) 实现 `execute_stage(self, ctx, args, run, info)`。长计算定期调用 `ctx.check_cancelled()`。
 
 执行记录中的 `trigger` 为 `manual` 或 `scheduled`，后者同时记录 `schedule_name`。`list_task_runs` 可按这两个字段筛选。多个插件声明同名任务或时间表时，记录和查询都保留来源，例如 `demo.forecast` 与 `demo.daily`。
 
@@ -54,11 +54,11 @@ class Example(BaseTask):
 
 `run.report` 可以只传阶段名。关键字参数放进 `summary`，额外展示内容通过 `blocks` 描述。特征、权重等私有文件写到 `run.artifacts`。发布任务在 `run.directory` 构造 `Publication`，调用 `portfolio` 写账户后返回 `prepare()`，或直接返回 `rankings(...)`。后者的 `dimensions` 参数指定榜单分组列，例如 `("pool", "ema")`。基类负责校验和发布。没有正式结果时可返回空值。
 
-`@task` 统一任务名和存储目录。装饰器内部调用 FlowLLM 的 `@register`。清单只列出直接声明实现的模块。只注册具体实现，公共基类不进入可执行任务列表。目录名取自已注册的任务名和执行 ID，不能由请求指定路径。
+`@task` 统一任务名和存储目录。装饰器内部调用 `reme.app.register`。清单只列出直接声明实现的模块。只注册具体实现，公共基类不进入可执行任务列表。目录名取自已注册的任务名和执行 ID，不能由请求指定路径。
 
 ## 3. 同一协议下的两种任务
 
-以下是只读接口返回的示例，数值仅用于说明。为便于阅读，省略了 FlowLLM 响应外层。执行记录的五个必填字段由基类提供。
+以下是只读接口返回的示例，数值仅用于说明。为便于阅读，省略了框架的响应外层。执行记录的五个必填字段由基类提供。
 
 ```json
 {
@@ -98,7 +98,8 @@ class Example(BaseTask):
 }
 ```
 
-- `task_name` 是注册名，`task_id` 只代表一次执行。`updated` 使用带时区的时间，`day` 用 `YYYYMMDD`，`slot` 用交易所当地时间 `HHMM`。手动任务由 CLI 启动，定时提交的任务由守护进程管理。任务开始执行后，AxonX 写入 `running`，正常结束写入 `succeeded`。失败和取消分别记为 `failed` 和 `cancelled`。强制终止导致来不及更新记录时，以对应机器的 FlowLLM 任务状态为准。
+- `task_name` 是注册名，`task_id` 只代表一次执行。`updated` 使用带时区的时间，`day` 用 `YYYYMMDD`，`slot` 用交易所当地时间 `HHMM`。
+- AxonX 在任务开始时写入 `running`，结束时按结果写入 `succeeded`、`failed` 或 `cancelled`。强制终止后，记录可能停在 `running`。手动任务由 CLI 直接启动，需核对启动终端和本机进程。定时任务则在提交任务的机器上核对守护进程记录。
 - `stage` 是执行中的步骤，如 `train`。`view` 是发布后的页面类型，如 `backtest`。研究任务可以有多个阶段，只发布一份回测。夜间任务也可以发布新的回测版本。
 - `strategy` 是展示协议里的方案标识。A158 使用 `a158`。发布结果可另附 `strategy_label`，缺省时展示标识。同名标签通过标识区分。`batch`、`slot`、`day` 按业务需要提供。通用任务不用填股票池、EMA、模型、批次或交易时点。
 - 每条阶段报告只有 `stage` 必填。`summary` 提供已知字段供通用页面汇总，`blocks` 描述额外展示内容。新增指标由任务给出稳定的键、名称、数值和可选单位。前端只按纯文本展示。不要在摘要或图表里放私有路径、原始异常或凭据。

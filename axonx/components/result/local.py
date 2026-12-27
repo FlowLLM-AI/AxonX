@@ -3,7 +3,7 @@
 import json
 
 from finance_mcp.utils.files import atomic, checked, read
-from flowllm import FlowError
+from reme.app import FlowError
 
 from ...schema.result import Manifest
 from .storage import directories, locate, lock, record, reference, task_dirs

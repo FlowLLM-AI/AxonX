@@ -1,6 +1,6 @@
 # AxonX
 
-AxonX 继承 FlowLLM，提供计算任务协议、只读 Studio 和一个收盘后运行的 Alpha158 示例。行情由 finance-mcp 发布。AxonX 只读取已发布的分区。
+AxonX 基于 `reme-ai` 0.5 系列的 `reme.app.Application` 开发，提供计算任务协议、只读 Studio 和一个收盘后运行的 Alpha158 示例。行情由 finance-mcp 发布。AxonX 只读取已发布的分区。
 
 包版本与服务的 `version` 接口都读取 [axonx/_version.py](axonx/_version.py)。Studio 随 AxonX 一起打包。
 
@@ -21,7 +21,7 @@ axonx list_task_runs --url http://127.0.0.1:8081
 axonx list_studio_options --url http://127.0.0.1:8081
 ```
 
-网页和远程 CLI 使用同一套 [HTTP 查询](docs/studio-components.md#四个查询)。默认只开放这四个查询和 `version`、`help`、`health_check`。持有令牌的人可以调用当前服务开放的全部 Job。
+远程 CLI 可通过 `AXONX_URL` 指定服务根地址，显式传入的 `--url` 优先。网页和远程 CLI 使用同一套 [HTTP 查询](docs/studio-components.md#四个查询)。默认只开放这四个查询和 `version`、`help`、`health_check`。持有令牌的人可以调用当前服务开放的全部 Job。
 
 ## 选择策略与工作区
 
@@ -53,7 +53,7 @@ A158 用截至当天收盘的行情计算 158 列特征，对训练截止日前�
 
 ## 开发插件
 
-在 Python 包的 `pyproject.toml` 中声明 `flowllm.plugins` 入口，在入口指向的目录里放一份 [plugin.yaml](axonx/task/plugin.yaml)。`backends` 列出直接声明任务的模块。任务实现、`run.report` 示例与结果格式见[展示协议](docs/task-protocol.md)，查找具体实现见[代码导航](docs/code-layout.md)。
+在 Python 包的 `pyproject.toml` 中声明 `axonx.plugins` 入口，在入口指向的目录里放一份 [plugin.yaml](axonx/task/plugin.yaml)。`backends` 列出直接声明任务的模块。任务实现、`run.report` 示例与结果格式见[展示协议](docs/task-protocol.md)，查找具体实现见[代码导航](docs/code-layout.md)。
 
 ## 开发与验证
 

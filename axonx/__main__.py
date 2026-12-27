@@ -1,3 +1,4 @@
-from .app import main
+from .app import Application
 
-main()
+if __name__ == "__main__":
+    Application.cli()

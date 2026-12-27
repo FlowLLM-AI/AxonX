@@ -1,9 +1,10 @@
 import asyncio
+import subprocess
 import sys
 from unittest.mock import AsyncMock
 
 import pytest
-from flowllm.app.components.daemon_client import DaemonClient
+from reme.app.components.daemon_client import DaemonClient
 
 from axonx import Application
 from axonx.components.schedule import LocalDailyPlanner
@@ -34,6 +35,16 @@ def clock_config(mode):
             }
         },
     }
+
+
+def test_import_leaves_market_data_and_compute_engine_unloaded():
+    probe = """
+import sys
+from axonx import Application
+
+assert not {"polars", "finance_mcp.components.tushare.store"} & sys.modules.keys()
+"""
+    subprocess.run([sys.executable, "-I", "-c", probe], check=True)
 
 
 def test_clock_validates_only_the_stages_it_uses():
@@ -93,7 +104,7 @@ def test_resumed_schedule_charges_an_unfinished_task_once(monkeypatch, status):
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from flowllm import Request
+    from reme.app import Request
 
     class Signal(Request):
         batch: str
