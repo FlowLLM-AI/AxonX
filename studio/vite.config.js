@@ -1,11 +1,22 @@
 import { defineConfig } from "vite";
 
-const token = process.env.AXON_READ_TOKEN;
+// Vite serves the HTML locally. The first API request can prompt for browser login.
 const proxy = {
-  "^/api/(result_catalog|online_result|comparison_result|backtest_result)$": {
-    target: process.env.AXON_URL || "http://127.0.0.1:8081",
-    headers: token ? { Authorization: "Bearer " + token } : {},
-    rewrite: (path) => path.slice(4),
+  "^/jobs/": {
+    target: process.env.AXONX_URL || "http://127.0.0.1:8081",
+    configure(server) {
+      server.on("proxyRes", (response) => {
+        if (response.statusCode === 401) {
+          response.headers["www-authenticate"] ??=
+            'Basic realm="Studio", charset="UTF-8"';
+        }
+      });
+    },
   },
 };
-export default defineConfig({ server: { proxy }, preview: { proxy } });
+
+export default defineConfig({
+  build: { outDir: "../axonx/static", emptyOutDir: true },
+  server: { proxy },
+  preview: { proxy },
+});

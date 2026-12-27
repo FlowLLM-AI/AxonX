@@ -1,285 +1,342 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
-  ChartNoAxesCombined,
-  Columns2,
-  RefreshCw,
-  ArrowUpRight,
-  Layers3,
+  ArrowRightLeft,
+  Calendar,
+  ChartLine,
+  ChevronDown,
+  LockKeyhole,
+  Moon,
+  Sun,
+  Clock3,
 } from "lucide-react";
-import { resolve, type Entry, type Filters, type View } from "./selection";
-import { Select, Results, type Row, date } from "./results";
+import {
+  parseHash,
+  selectionHash,
+  strategyLabels,
+  resolve,
+  shared,
+  type Query,
+  type Entry,
+  type View,
+} from "./selection";
+import { read, type Report } from "./api";
+import { ReportBlocks } from "./reports";
+import { Schedules } from "./schedules";
+import { Results } from "./results";
+import { clock, dayText, type Translate } from "./format";
 import "./style.css";
 
-const pages = {
-  online: ["在线预测", Activity],
-  comparison: ["晚间预测对比", Columns2],
-  backtest: ["离线回测", ChartNoAxesCombined],
-} as const;
-const time = (s: string) => s.slice(0, 2) + ":" + s.slice(2);
-async function request(job: string, body: Row, signal: AbortSignal) {
-  const response = await fetch("/api/" + job, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
-  if (!response.ok) throw Error(job);
-  const data = await response.json();
-  if (!data.success) throw Error(job);
-  return data.answer;
-}
+const icons = {
+  backtest: ChartLine,
+  online: Activity,
+  comparison: ArrowRightLeft,
+};
+const labels: Record<string, string[]> = {
+  strategy: ["模型方案", "Model"],
+  batch: ["批次", "Batch"],
+  slot: ["信号时点", "Signal"],
+  pool: ["股票池", "Universe"],
+  ema: ["排序策略", "Ranking"],
+  top: ["Top N", "Top N"],
+  day: ["交易日", "Trading day"],
+  view: ["页面", "View"],
+};
+const titles: Record<View, string[]> = {
+  backtest: ["离线研究", "Research"],
+  online: ["在线预测", "Predictions"],
+  comparison: ["晚间对比", "Evening review"],
+};
 function App() {
-  const [filters, set] = useState<Filters>(() =>
-    Object.fromEntries(new URLSearchParams(location.search)),
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [en, language] = useState(localStorage.lang === "en");
+  const [dark, theme] = useState(localStorage.theme === "dark");
+  const [revision, refresh] = useState(0);
+  const [reports, setReports] = useState<Report[]>([]);
+  const [selection, setSelection] = useState(() =>
+    parseHash(location.hash),
   );
-  const [entries, update] = useState<Entry[]>([]);
-  const [failed, warn] = useState(false);
-  const [response, show] = useState<Row>();
-  const [refresh, reload] = useState(0);
-  const [loaded, done] = useState(false);
-  const view = (
-    Object.keys(pages).includes(filters.view)
-      ? filters.view
-      : entries.some((e) => e.view === "online")
-        ? "online"
-        : "backtest"
-  ) as View;
-  const available = entries.filter((e) =>
-    view === "backtest" ? e.view === view : e.view !== "backtest",
+  const [allTasks, showAllTasks] = useState(false);
+  useEffect(() => {
+    const restore = () => setSelection(parseHash(location.hash));
+    window.addEventListener("hashchange", restore);
+    return () => window.removeEventListener("hashchange", restore);
+  }, []);
+  const t: Translate = (cn, eng) => (en ? eng : cn);
+  const lang = Number(en);
+  const { q, fields, tabs, valid, entry, latest, portfolio } = resolve(
+    entries,
+    selection.wanted,
+    selection.keep,
   );
-  const selected = resolve(available, { ...filters, view });
-  const item = selected?.item;
-  function change(patch: Filters, clear: string[] = []) {
-    const args: Filters = { ...filters, view, ...patch };
-    clear.forEach((k) => delete args[k]);
-    history.replaceState(null, "", "?" + new URLSearchParams(args));
-    set(args);
-  }
-  function go(next: View) {
-    if (
-      selected &&
-      entries.some(
-        (e) =>
-          e.strategy === selected.options.strategy &&
-          e.batch === selected.options.batch &&
-          (next === "backtest" ? e.view === next : e.view !== "backtest"),
-      )
-    ) {
-      const s = selected;
-      change({
-        view: next,
-        model: s.model,
-        slot: s.slot,
-        day: s.day || s.options.day,
-        pool: s.pool,
-        top: String(s.top),
-        ...(s.ema === null ? {} : { ema: String(s.ema) }),
-      });
-    } else
-      change({ view: next }, ["model", "slot", "pool", "ema", "top", "day"]);
-  }
+  useEffect(() => {
+    if (entry && valid) history.replaceState(null, "", selectionHash(q));
+  }, [entry, valid, selection]);
+  const title = titles[q.view]?.[lang] || "Studio";
+  useEffect(() => {
+    document.documentElement.lang = en ? "en" : "zh-CN";
+    document.documentElement.classList.toggle("dark", dark);
+    document.title = title + " · AxonX Studio";
+    localStorage.lang = en ? "en" : "zh";
+    localStorage.theme = dark ? "dark" : "light";
+  }, [dark, en, title]);
   useEffect(() => {
     const ctrl = new AbortController();
-    request("result_catalog", {}, ctrl.signal)
+    setBusy(true);
+    read<Entry[]>("list_studio_options", {}, ctrl.signal)
       .then((rows) => {
         if (ctrl.signal.aborted) return;
-        warn(false);
-        update(rows);
+        setEntries(rows);
+        setError(false);
       })
       .catch(() => {
-        if (!ctrl.signal.aborted) {
-          warn(true);
-          update([]);
-        }
+        if (!ctrl.signal.aborted) setError(true);
       })
       .finally(() => {
-        if (!ctrl.signal.aborted) done(true);
+        if (!ctrl.signal.aborted) setBusy(false);
       });
     return () => ctrl.abort();
-  }, [refresh]);
-  const key = JSON.stringify([item?.version, filters, view, refresh]);
+  }, [revision]);
   useEffect(() => {
     const ctrl = new AbortController();
-    show(undefined);
-    if (item && selected)
-      request(
-        view + "_result",
-        {
-          version: item.version,
-          pool: selected.pool,
-          top: selected.top,
-          ema: selected.ema,
-          day: selected.day || null,
-        },
-        ctrl.signal,
-      )
-        .then((r) => {
-          if (!ctrl.signal.aborted) show({ key, data: r });
-        })
-        .catch(() => {
-          if (!ctrl.signal.aborted) show({ key, data: { error: true } });
-        });
+    setReports([]);
+    read<Report[]>(
+      "list_task_runs",
+      {
+        include_reports: true,
+        ...(allTasks
+          ? { limit: 30 }
+          : { strategy: q.strategy, batch: q.batch, slot: q.slot, limit: 10 }),
+      },
+      ctrl.signal,
+    )
+      .then((rows) => {
+        if (!ctrl.signal.aborted) setReports(rows);
+      })
+      .catch(() => {});
     return () => ctrl.abort();
-  }, [key]);
-  const data = response?.key === key ? response?.data : undefined;
-  const s = selected;
+  }, [revision, q.strategy, q.batch, q.slot, allTasks]);
+  const change = (patch: Partial<Query>, keep = false) => {
+    const next = resolve(entries, { ...q, ...patch }, keep);
+    history.pushState(null, "", selectionHash(next.q));
+    setSelection({ wanted: next.q, keep: true });
+  };
+  const names = strategyLabels(entries);
+  const formatted = (k: string, value: unknown) => {
+    const s = String(value);
+    const spec = entry?.filters.find((f) => f.key === k);
+    if (spec?.labels && Object.hasOwn(spec.labels, s)) return spec.labels[s];
+    if (k === "strategy") return names.get(s) ?? s;
+    if (k === "day") return dayText(s);
+    if (k === "slot") return clock(s);
+    if (k === "ema")
+      return value ? "EMA " + s + "%" : t("原始分数", "Raw score");
+    if (k === "top") return "Top " + s;
+    if (k === "pool" && s === "all") return t("全市场", "All stocks");
+    if (k === "pool" && s === "hs300") return t("沪深 300", "CSI 300");
+    return s + (spec?.unit ?? "");
+  };
+  function picker(k: string) {
+    const values = fields[k],
+      label =
+        labels[k]?.[lang] ??
+        entry?.filters.find((f) => f.key === k)?.label ??
+        k,
+      current = values.indexOf(q[k]);
+    return (
+      <label key={k} className="selector">
+        <span>{k === "day" ? <Calendar className="ico" /> : label}</span>
+        <select
+          id={k}
+          className="pick"
+          aria-label={label}
+          value={current}
+          onChange={(e) =>
+            change({ [k]: values[Number(e.target.value)] }, k === "day")
+          }
+        >
+          {current < 0 && (
+            <option value={-1} disabled>
+              {formatted(k, q[k])} · {t("暂无", "Unavailable")}
+            </option>
+          )}
+          {values.map((v, i) => (
+            <option value={i} key={i}>
+              {formatted(k, v)}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="ico" />
+      </label>
+    );
+  }
+  function bar(keys: readonly string[], kind: string) {
+    const shown = keys.filter(
+      (k) =>
+        fields[k].length > 1 || (fields[k].length && !fields[k].includes(q[k])),
+    );
+    return shown.length > 0 ? (
+      <div
+        className={"filters " + kind}
+        style={{ "--fields": shown.length } as CSSProperties}
+      >
+        {shown.map(picker)}
+      </div>
+    ) : null;
+  }
+  const fixed = [...shared, ...portfolio]
+    .filter(
+      (k) => fields[k].length === 1 && fields[k][0] === q[k] && q[k] !== null,
+    )
+    .map((k) => formatted(k, q[k]))
+    .join(" · ");
+  const waiting = !!entries.length && !entry && q.view === "comparison";
+  const supported = entries.some((row) => row.protocol_version === 1);
+  const missing = error || !entries.length || !valid;
   return (
     <>
       <header>
-        <section>
-          <Layers3 size={25} />
-          AxonX Studio
-        </section>
-        <nav>
-          {(Object.keys(pages) as View[]).map((k) => {
-            const [label, Icon] = pages[k];
-            return (
-              <button
-                key={k}
-                className={k === view ? "active" : ""}
-                onClick={() => go(k)}
-              >
-                <Icon size={16} />
-                {label}
-              </button>
-            );
-          })}
-        </nav>
-      </header>
-      <main>
-        <div className="title">
-          <div>
-            <small>
-              研究工作区　/　{view === "backtest" ? "组合表现" : "信号跟踪"}
-            </small>
-            <h1>{pages[view][0]}</h1>
+        <div className="frame head">
+          <div className="brand">
+            <img src="/axonx-logo.svg" alt="AxonX" />
+            <span>Studio</span>
           </div>
-          <button onClick={() => reload(refresh + 1)}>
-            <RefreshCw size={15} />
-            刷新
-          </button>
-        </div>
-        {failed && (
-          <p role="status">无法读取目录，请检查研究服务和访问令牌。</p>
-        )}
-        {s && (
-          <article className="filters">
-            <Select
-              label="模型批次"
-              value={s.model}
-              format={(name) => {
-                const [strategy, batch] = name.split("/");
-                return strategy === batch ? batch : strategy + " · " + batch;
-              }}
-              choices={[
-                ...new Set(available.map((e) => e.strategy + "/" + e.batch)),
-              ]}
-              change={(model) =>
-                change({ model }, ["slot", "top", "pool", "ema", "day"])
-              }
-            />
-            {view !== "backtest" && (
-              <Select
-                label="交易日"
-                value={s.day || s.options.day}
-                choices={[...new Set([s.day || s.options.day, ...s.days])]}
-                format={date}
-                change={(day) => change({ day })}
-              />
-            )}
-            <Select
-              label="信号时点"
-              value={s.slot}
-              choices={s.slots}
-              format={time}
-              change={(slot) => change({ slot })}
-            />
-            <Select
-              label="股票池"
-              value={s.pool}
-              choices={s.options.pools}
-              change={(pool) => change({ pool })}
-            />
-            {s.ema !== null && (
-              <Select
-                label="EMA"
-                value={s.ema}
-                choices={s.options.emas as number[]}
-                format={(n) => n + "%"}
-                change={(ema) => change({ ema })}
-              />
-            )}
-            <Select
-              label="Top N"
-              value={s.top}
-              choices={s.options.tops}
-              change={(top) => change({ top })}
-            />
-          </article>
-        )}
-        {!loaded ? (
-          <article>正在读取研究目录…</article>
-        ) : !item ? (
-          <article>
-            <h2>{s ? "所选时点尚未发布" : "暂无已发布结果"}</h2>
-            <p>发布完成后，点击刷新查看。</p>
-            {filters.model && (
-              <button
-                onClick={() =>
-                  change(
-                    {},
-                    Object.keys(filters).filter((k) => k !== "view"),
-                  )
-                }
-              >
-                清除筛选
-              </button>
-            )}
-          </article>
-        ) : !data ? (
-          <article>正在读取结果…</article>
-        ) : data.error ? (
-          <article>无法读取此版本，请刷新目录。</article>
-        ) : (
-          <>
-            <Results
-              view={view}
-              data={data}
-              change={(day) => change({ day })}
-            />
-            <footer>
-              批次 {item.batch}　·　版本 {item.version.slice(0, 10)}{" "}
-              {entries.some(
-                (e) =>
-                  e.strategy === item.strategy &&
-                  e.batch === item.batch &&
-                  e.view !== "backtest",
-              ) && (
+          <nav>
+            {tabs.map((v) => {
+              const I = icons[v];
+              return (
                 <button
-                  onClick={() =>
-                    go(
-                      view === "online"
-                        ? "comparison"
-                        : view === "comparison"
-                          ? "backtest"
-                          : "online",
-                    )
-                  }
+                  key={v}
+                  className="flex"
+                  aria-current={v === q.view}
+                  onClick={() => change({ view: v }, true)}
                 >
-                  {view === "online"
-                    ? "查看晚间对比"
-                    : view === "comparison"
-                      ? "查看离线回测"
-                      : "查看在线预测"}
-                  <ArrowUpRight size={14} />
+                  <I className="ico" />
+                  {titles[v][lang]}
                 </button>
+              );
+            })}
+          </nav>
+          <span className="pill lock">
+            <LockKeyhole className="ico" />
+            {t("只读", "Read only")}
+          </span>
+          <div className="tools">
+            <button onClick={() => language(!en)}>{t("EN", "中文")}</button>
+            <button
+              aria-label={t("切换明暗主题", "Toggle theme")}
+              onClick={() => theme(!dark)}
+            >
+              {dark ? <Sun className="ico" /> : <Moon className="ico" />}
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="frame">
+        {supported && (
+          <div className="page">
+            <div className="lead">
+              <h1>
+                {title} {fixed && <span className="fixed">{fixed}</span>}
+              </h1>
+              {q.view && q.view !== "backtest" && (
+                <div className="date">{picker("day")}</div>
               )}
-            </footer>
-          </>
+            </div>
+            {bar(shared, "global")}
+            {bar(portfolio, "local")}
+          </div>
+        )}
+        {busy || missing ? (
+          <section className="panel waiting" role="status">
+            <Clock3 className="ico" />
+            <h2>
+              {busy
+                ? t("正在读取结果", "Loading results")
+                : error
+                  ? t("无法连接查询服务", "Cannot reach the query service")
+                  : entries.length && !supported
+                    ? t("暂不支持该结果版本", "Unsupported result version")
+                    : waiting
+                      ? t("等待晚间确认", "Awaiting confirmation")
+                      : !entries.length
+                        ? t("还没有已发布的结果", "No published results")
+                        : t(
+                            "当前组合暂无结果",
+                            "No results for this selection",
+                          )}
+            </h2>
+            {!busy && (
+              <>
+                <p>
+                  {latest
+                    ? t("最近发布于 ", "Last published ") + dayText(latest)
+                    : t(
+                        "此页面只展示后端已发布的数据。",
+                        "Only published results are shown here.",
+                      )}
+                </p>
+                {entry && !valid && !error ? (
+                  <button onClick={() => change(entry.choices[0])}>
+                    {t("查看可用组合", "Show available settings")}
+                  </button>
+                ) : (
+                  <button onClick={() => refresh(revision + 1)}>
+                    {t("刷新", "Refresh")}
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+        ) : (
+          entry && (
+            <Results
+              {...{ entry, q, entries, t }}
+              select={(strategy) => change({ strategy }, true)}
+            />
+          )
+        )}
+        <Schedules revision={revision} t={t} />
+        {(!!reports.length || !!entries.length) && (
+          <details className="panel details">
+            <summary>
+              {t("任务记录", "Task history")} · {reports.length}
+            </summary>
+            <button className="link" onClick={() => showAllTasks(!allTasks)}>
+              {allTasks
+                ? t("仅看本方案", "Current selection")
+                : t("查看所有任务", "All tasks")}
+            </button>
+            {reports.map((r) => (
+              <div className="meta" key={r.task_id}>
+                <b>
+                  {[r.task_name, r.strategy, r.batch, r.slot && clock(r.slot)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </b>{" "}
+                {r.trigger === "scheduled"
+                  ? r.schedule_name
+                  : t("手动", "Manual")}{" "}
+                · {r.stage} · {r.status} {r.error}
+                <code>{r.task_id}</code>
+                <time>
+                  {new Date(r.updated).toLocaleString(en ? "en-GB" : "zh-CN")}
+                </time>
+                <ReportBlocks report={r} t={t} />
+              </div>
+            ))}
+          </details>
         )}
       </main>
+      <footer className="frame spread">
+        <span className="pill">AxonX Studio</span>
+        <button className="link" onClick={() => refresh(revision + 1)}>
+          {t("刷新结果", "Refresh results")}
+        </button>
+      </footer>
     </>
   );
 }

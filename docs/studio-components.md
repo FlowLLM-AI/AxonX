@@ -1,0 +1,81 @@
+# Studio 查询与定时调度
+
+## 配置与工作区
+
+默认使用 [default.yaml](../axonx/builtin/default.yaml)。这份配置继承 [studio.yaml](../axonx/builtin/studio.yaml) 并选择 A158。运行 `axonx start config=studio` 可单独提供查询。要叠加部署设置，使用 `axonx start config=studio,./site.yaml`。下例把 `site.yaml` 放在启动目录。
+
+```yaml
+workspace:
+  root: ./current
+
+app:
+  market_root: ../market/tushare
+
+components:
+  studio_reader:
+    default:
+      settings:
+        additional_workspaces:
+          - ../archive
+```
+
+读取器默认只查看当前工作区。上例还明确允许读取同一父目录下的 `archive`。相对路径以工作区为基准，绝对路径直接使用。额外授权只影响查询，任务继续写入当前工作区。查询请求无法指定文件系统路径。行情依次采用 `AXON_MARKET_ROOT`、`FINANCE_WORKSPACE` 的资源目录、`app.market_root` 或同级的 `finance/resource/tushare`。
+
+## 四个查询
+
+[Studio](../studio/README.md) 与 HTTP 客户端调用 `POST /jobs/{name}`。浏览器使用 Basic 登录。HTTP 客户端用 `Authorization: Bearer <token>` 发送同一个 `AXONX_TOKEN`。查询返回的筛选项与组合示例见[展示协议](task-protocol.md#4-三个页面怎样共用)。
+
+| Job | 数据来源 |
+| --- | --- |
+| `list_task_runs` | 授权工作区的执行记录。按更新时间分页。可按任务、策略、触发方式筛选，传 `include_reports: true` 展开阶段报告 |
+| `list_schedules` | 当前服务的时间表、最近检查和已提交的任务 ID |
+| `list_studio_options` | 已正式发布的视图、版本、筛选维度与有效组合 |
+| `get_studio_data` | 用列表中的 `view`、`version` 和 `choice_id` 查明细。可指定 `day` |
+
+## 内部定时检查
+
+A158 只提供离线任务。以下片段展示一个提供 `online` 阶段任务和计划器的示例插件如何配置检查。使用前要安装对应插件并按其模型填写参数。
+
+```yaml
+plugins:
+  - demo
+
+components:
+  daily_planner:
+    default:
+      backend: demo
+      settings:
+        capacity:
+          cpu: 4
+          gpu: 1
+        resources:
+          demo_forecast:
+            cpu: 2
+            gpu: 1
+        models:
+          - family: ridge
+            batch: spring
+            slots:
+              - "1030"
+        signal_minutes: 5
+
+jobs:
+  forecast:
+    expose: false
+    lock_group: daily
+    steps:
+      - backend: daily_clock
+        settings:
+          mode: live
+
+schedules:
+  market:
+    job: forecast
+    cron: "* 10 * * 1-5"
+    timezone: Asia/Shanghai
+```
+
+- [Clock](../axonx/steps/schedule/clock.py) 根据阶段匹配实际已启用的 Task。`live` 需要一个 `online` 实现，`close` 需要各一个 `compare`、`nightly` 实现。缺失或冲突会在服务启动前报告。两个检查可使用同一 `lock_group` 串行运行。
+- [计划器](../axonx/components/schedule/local.py) 检查交易日、行情分区和时点窗口。盘中只考虑启用的批次。晚间从已发布的盘中结果出发，对比完成后才能继续。部署用 `close_start`、`close_end` 和 `nightly_after` 声明检查时间。
+- 每轮从 `capacity` 扣除守护进程管理的未结束任务和本轮选中的任务。同一时间表中已经受理且参数一致的任务只扣一次，包括 Worker 重启后的首次检查。未单独配置的任务按一个 CPU、零个 GPU 计。资源不足时本轮跳过，无队列和任务 ID。下次重新检查。容量是部署预算，未跟踪的进程和手动任务需预留资源。
+- 只有选中的任务才提交到守护进程，框架把返回的 ID 记入 `last_run.task_ids`。内部 Job 不向外暴露，页面查询不会触发训练或调度。

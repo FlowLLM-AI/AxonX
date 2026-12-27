@@ -1,33 +1,27 @@
 # AxonX Studio
 
-页面只有在线预测、晚间预测对比和离线回测。Studio 连接一个研究服务，按 `result_catalog` 中的策略和批次展示结果。只有离线结果的策略只出现在回测筛选中。
+AxonX 在同一端口提供页面和[四个查询 Job](../docs/studio-components.md#四个查询)。页面能查看执行进度与已经发布的结果。查询权限和额外工作区由服务控制。服务启动与浏览器登录见[单机启动](../README.md#单机启动)。
 
-切换页面会保留同一模型的时点、股票池、EMA、Top N 和交易日。在线名单显示信号价、得分、上期名次和同点收益。晚间对比区分同输入重放与盘后数据差异。回测可查看净值、回撤、持仓和订单。没有当日对照时会明确提示。
+## 构建与开发
 
-## 本地运行
-
-先启动研究服务。使用 Node.js 22.13+，在本目录运行以下命令。默认目标为 `http://127.0.0.1:8081`。连接自定义应用时设置 `AXON_URL`。
+使用 Node.js 22.13 或更新的兼容版本。在本目录执行以下命令。
 
 ```sh
 npm ci
 npm test
 npm run build
-npm run dev -- --host 127.0.0.1
 ```
 
-在研究服务中配置只读角色。
+`npm test` 验证筛选、深链接和展示名。`npm run build` 对源文件和测试一起做类型检查，再生成 `../axonx/static/`。生成完成后再打包 Python wheel。图标、字标的源文件在 [public](public/)，按需用 `npm run format` 格式化前端源码。
 
-```yaml
-access:
-  tokens:
-    STUDIO_READER: reader
-  roles:
-    reader:
-      jobs:
-        result_catalog: {}
-        online_result: {}
-        comparison_result: {}
-        backtest_result: {}
-```
+启动 AxonX 后，用 `npm run dev` 热更新或 `npm run preview` 预览上次构建。[开发代理](vite.config.js)只转发 `/jobs/`。默认后端是 `http://127.0.0.1:8081`。如需切换后端，在终端设置 `AXONX_URL` 再运行对应命令。首次查询需要先登录，使用与服务相同的浏览器凭据。
 
-在研究服务的环境中设置 `STUDIO_READER`，在 Vite 进程中将同一值传给 `AXON_READ_TOKEN`。令牌只在服务端使用，不要写入 `VITE_*` 或前端源码。生产环境将 `dist/` 放在受访问控制的站点。按 `vite.config.js` 的白名单代理四个读取接口，转发时去掉 `/api` 并加上只读凭据。提交与管理任务的接口应保持私有。
+## 页面如何选择结果
+
+[筛选逻辑](src/selection.ts)优先恢复链接中的视图，如 `#view=online`，再根据 [API](src/api.ts) 返回的可用结果选择页面。策略、批次和时点跨页共享。链接使用稳定的 `strategy`，页面优先显示 `strategy_label`，同名策略会附带标识。股票池、排序和 Top N 只展示当前版本提供的组合。`ema=0` 表示原始分数，缺少 `ema` 时隐藏该项。
+
+- 离线研究展示账户收益、回撤和每日订单。可以比较相同批次、时点、组合和日期区间的其他方案。
+- 在线预测与晚间对比共用交易日。晚间核对尚未发布时显示等待，缺少组合时保留原选择并提示用户。
+- 即使尚无正式结果，也能查看[阶段报告](src/reports.tsx)。新增指标可以复用[展示协议](../docs/task-protocol.md)中的指标、折线和表格。
+
+[设计预览](../studio-preview.html)采用模拟数据，可离线评审。正式 Studio 只使用后端返回的查询结果。

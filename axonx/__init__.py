@@ -1,30 +1,18 @@
-"""Public API for quantitative applications built on FlowLLM."""
+"""Public contracts for research plugins."""
 
-from finance_mcp.utils import files
-from flowllm import AppSpec, BaseStep, register, run_cli
-
-from .app import DEFAULTS, Application
-from .research import market, submit
-from .results import Publication
-from .task import Task, TaskInput
-from .trading import BacktestConfig, PortfolioLedger, RankRetentionPolicy
-from .trading.simulation import simulate
+from ._version import __version__
+from .app import Application
+from .components.result import Publication
+from .schema.report import Execution, Progress, TaskRecord
+from .task import BaseTask, Run
 
 __all__ = [
-    "DEFAULTS",
-    "AppSpec",
     "Application",
-    "BaseStep",
-    "Task",
-    "TaskInput",
+    "BaseTask",
+    "Execution",
+    "Progress",
     "Publication",
-    "register",
-    "run_cli",
-    "market",
-    "submit",
-    "files",
-    "BacktestConfig",
-    "PortfolioLedger",
-    "RankRetentionPolicy",
-    "simulate",
+    "Run",
+    "TaskRecord",
+    "__version__",
 ]

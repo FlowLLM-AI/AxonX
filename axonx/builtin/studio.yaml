@@ -1,0 +1,36 @@
+# A read-only Studio can run without any strategy.
+service:
+  port: 8081
+  token_env: AXONX_TOKEN
+  web:
+    enabled: true
+
+components:
+  studio_reader:
+    default:
+      backend: local
+
+jobs:
+  list_task_runs:
+    description: List manual and scheduled task runs in the workspace, optionally including progress reports.
+    description_zh: 查询工作区内手动和定时执行的任务记录，可附带阶段报告。
+    steps:
+      - backend: list_task_runs_step
+
+  list_schedules:
+    description: List schedules on this service, their last and next checks, and submitted task IDs.
+    description_zh: 查看当前服务的定时任务、最近和下次检查时间及已提交的任务 ID。
+    steps:
+      - backend: schedule_status_step
+
+  list_studio_options:
+    description: List published Studio views, versions, dates and valid filter combinations.
+    description_zh: 列出 Studio 可查看的页面、版本、交易日和有效筛选组合。
+    steps:
+      - backend: list_studio_options_step
+
+  get_studio_data:
+    description: Read backtest, online prediction or evening comparison data for a published version and filter combination.
+    description_zh: 按页面、版本和筛选组合读取回测、盘中预测或晚间对比数据。
+    steps:
+      - backend: get_studio_data_step
