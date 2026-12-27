@@ -1,10 +1,9 @@
 import asyncio
 import subprocess
 import sys
-from unittest.mock import AsyncMock
 
 import pytest
-from reme.app.components.daemon_client import DaemonClient
+from reme.app.components.daemon_client import BaseDaemonClient
 
 from axonx import Application
 from axonx.components.schedule import LocalDailyPlanner
@@ -59,27 +58,27 @@ def test_clock_validates_only_the_stages_it_uses():
 def test_clock_submits_registered_name_from_stage(tmp_path, monkeypatch):
     args = {"family": "sample", "batch": "one", "slot": "1400", "day": 20261218}
     monkeypatch.setattr(LocalDailyPlanner, "pending", lambda *_: [("online", args)])
-    submit = AsyncMock(side_effect=[[], "test"])
+    requests = []
+
+    class TestDaemon(BaseDaemonClient):
+        async def _send(self, op, **data):
+            requests.append((op, data))
+            return {"active": [], "submit": "test"}[op]
 
     async def run():
-        daemon = DaemonClient({"port": 1})
-        monkeypatch.setattr(daemon, "internal", submit)
-        await daemon.start()
-        try:
-            async with ScheduledApp(
+        async with (
+            TestDaemon() as daemon,
+            ScheduledApp(
                 daemon_client=daemon, workspace={"root": str(tmp_path)}, **clock_config("live")
-            ) as app:
-                result = await app.call("tick")
-                assert result.success
-                assert result.answer is None
-        finally:
-            await daemon.close()
+            ) as app,
+        ):
+            result = await app.call("tick")
+            assert result.success
+            assert result.answer is None
 
     asyncio.run(run())
-    assert submit.await_count == 2
-    assert submit.await_args_list[0].args == ("active",)
-    assert submit.await_args.args == ("submit",)
-    data = submit.await_args.kwargs
+    assert [op for op, _ in requests] == ["active", "submit"]
+    data = requests[1][1]
     assert data["name"] == "custom_forecast"
     assert data["args"] == args
     assert set(data) == {"name", "args", "caller", "origin"}

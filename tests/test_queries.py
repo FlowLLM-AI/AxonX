@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 from finance_mcp.utils.files import atomic
 from reme.app import FlowError
-from reme.app.components.daemon_client import DaemonClient
+from reme.app.components.daemon_client import LocalDaemonClient
 from reme.app.services import HttpService
 
 from axonx import Application, Publication, __version__
@@ -168,7 +168,7 @@ def test_studio_uses_service_token(tmp_path, monkeypatch, managed):
 
     monkeypatch.setenv("FLOWLLM_TOKEN", "wrong-token")
     monkeypatch.setenv("AXONX_TOKEN", "shared-token")
-    daemon = DaemonClient({"port": 1}) if managed else None
+    daemon = LocalDaemonClient({"port": 1}) if managed else None
     if daemon:
         asyncio.run(daemon.start())
     jobs = {"builtin.manage_task": {"expose": True}} if managed else {}
