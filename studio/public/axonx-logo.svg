@@ -1,46 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 970 280" role="img" aria-labelledby="axonx-title axonx-desc">
-  <title id="axonx-title">AxonX</title>
-  <desc id="axonx-desc">AxonX rounded wordmark with signal junctions in the A and final X.</desc>
-
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 572 128" role="img" aria-labelledby="title desc">
+  <title id="title">AxonX</title>
+  <desc id="desc">A rising signal crosses a folded A beside the AxonX wordmark.</desc>
   <defs>
-    <!-- Mirrors AxonX Studio's teal-to-cobalt interface palette. -->
-    <linearGradient id="axonx-brand" x1="34" y1="36" x2="948" y2="242" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#20D2B5"/>
-      <stop offset="0.38" stop-color="#0C8B72"/>
-      <stop offset="0.72" stop-color="#315BD6"/>
-      <stop offset="1" stop-color="#675BE7"/>
+    <linearGradient id="rise" x1="15" y1="109" x2="67" y2="8" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1665ec"/>
+      <stop offset=".5" stop-color="#00b6cf"/>
+      <stop offset="1" stop-color="#13dbc0"/>
     </linearGradient>
-    <mask id="axonx-a-junction" maskUnits="userSpaceOnUse" x="65" y="128" width="132" height="60">
-      <rect x="65" y="128" width="132" height="60" fill="#fff"/>
-      <circle cx="121" cy="158" r="10" fill="#000"/>
-    </mask>
-
-    <!-- The clear center turns the terminal X into an axon/signal junction. -->
-    <mask id="axonx-junction" maskUnits="userSpaceOnUse" x="714" y="18" width="236" height="244">
-      <rect x="714" y="18" width="236" height="244" fill="#fff"/>
-      <circle cx="836" cy="140" r="13" fill="#000"/>
-    </mask>
+    <linearGradient id="fold" x1="63" y1="12" x2="101" y2="112" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0877b8"/>
+      <stop offset=".45" stop-color="#176aeb"/>
+      <stop offset="1" stop-color="#6735ef"/>
+    </linearGradient>
+    <linearGradient id="signal" x1="22" y1="108" x2="123" y2="32" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3436e8"/>
+      <stop offset=".43" stop-color="#178af5"/>
+      <stop offset=".88" stop-color="#0ae2c7"/>
+    </linearGradient>
+    <linearGradient id="x" x1="476" y1="19" x2="565" y2="106" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00b7c7"/>
+      <stop offset=".5" stop-color="#1577ec"/>
+      <stop offset="1" stop-color="#6c39ef"/>
+    </linearGradient>
+    <style>
+      .name { fill: #122947 }
+      @media (prefers-color-scheme: dark) { .name { fill: #edf5ff } }
+    </style>
   </defs>
-
-  <g fill="none" stroke="url(#axonx-brand)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
-    <!-- A: the original wordmark proportions, with the icon's signal-wave crossbar. -->
-    <path d="M42 232 103 61c5-15 14-23 27-23s22 8 27 23l61 171"/>
-    <path d="M76 158c26-21 55 21 108 0" stroke-width="24" mask="url(#axonx-a-junction)"/>
-
-    <!-- x: kept at x-height so the terminal X remains the signature. -->
-    <path d="M270 111c24 29 50 68 90 121"/>
-    <path d="M360 111c-24 29-50 68-90 121"/>
-
-    <!-- o -->
-    <circle cx="464" cy="171" r="61"/>
-
-    <!-- n: a single flowing route rather than a mechanical arch. -->
-    <path d="M568 232V111v56c0-35 24-57 58-57 35 0 59 24 59 59v63"/>
-
-    <!-- X: four signal paths converge at one transparent neural junction. -->
-    <g mask="url(#axonx-junction)">
-      <path d="M744 42c29 39 57 76 92 98 35 23 64 61 93 100"/>
-      <path d="M928 42c-29 39-57 76-92 98-35 23-64 61-93 100"/>
-    </g>
+  <g id="axonx-mark">
+    <path fill="url(#fold)" d="M49 21Q55 9 65 9q10 0 16 12l43 94h-17q-15 0-21-14L53 29Z"/>
+    <path fill="url(#rise)" d="M3 115 46 23Q52 9 65 9q9 0 15 10-8-2-13 11l-32 70q-7 15-22 15Z"/>
+    <path fill="url(#signal)" d="M3 115 44 73q9-9 20-5l9 3 34-32q8-8 19-5l-35 49q-8 11-20 8l-13-4-24 21q-8 7-20 7Z"/>
   </g>
+  <g class="name" fill-rule="evenodd">
+    <path transform="translate(-6)" d="M146 107 181 21h25l35 86h-24l-6-16h-36l-6 16Zm36-34h22l-11-30Z"/>
+    <path d="M241 42h24l13 19 13-19h23l-24 32 25 33h-24l-14-20-13 20h-23l24-33Z"/>
+    <path d="M319 75c0-20 15-34 36-34s36 14 36 34-15 34-36 34-36-14-36-34Zm21 0c0 10 6 16 15 16s15-6 15-16-6-16-15-16-15 6-15 16Z"/>
+    <path d="M400 107V42h20v8q8-9 22-9c16 0 26 10 26 28v38h-21V73q0-14-12-14-14 0-14 16v32Z"/>
+  </g>
+  <path fill="url(#x)" d="M476 21h26l18 27 16-24q2-3 7-3h22l-32 42 33 44h-24q-4 0-6-3l-17-25-18 28h-26l32-44Z"/>
 </svg>

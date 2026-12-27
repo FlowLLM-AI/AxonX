@@ -12,17 +12,18 @@ python -m pytest tests/test_a158.py::test_research -q
 
 ## 使用行情快照
 
-核对[七张输入表](tushare.md)，包括特征预热使用的历史区间。在启动 Studio 的目录下运行命令。手动任务也可以独立运行。
+核对[七张输入表](tushare.md)，包括特征预热使用的历史区间。在启动 Studio 的目录下运行命令。手动任务也可以独立运行。请将示例路径替换为存放这七张表的行情目录。
 
 ```sh
-unset AXON_MARKET_ROOT
-export FINANCE_WORKSPACE=/path/to/finance-workspace
+export AXON_MARKET_ROOT=/path/to/finance-workspace/resource/tushare
 axonx task workspace.root=./.axonx/research a158_research \
   batch=example start=20190101 cutoff=20240101 end=20241231 \
   'tops=[5,10,20]' rounds=100
 ```
 
 [请求模型](../../axonx/plugins/a158/schema/plan.py)要求八位有效日期且 `start < cutoff <= end`，Top N 在 1 到 100 之间，不能重复。信号时点固定为 `1500`。
+
+成功后会返回五条记录，各有一个独立的 `task_id`。检查末条记录的 `result.status` 是否为 `succeeded`，再用 `result.version` 与 [list_studio_options](queries.md) 返回的版本核对。
 
 | 阶段 | 核对产物 |
 | --- | --- |

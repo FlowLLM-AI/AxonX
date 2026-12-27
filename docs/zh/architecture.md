@@ -42,7 +42,7 @@ AxonX    a158_etl  → a158_train  → a158_predict  → a158_portfolio  → a15
 
 前三步和选股只写任务产物与进度。回测校验通过才发布 `backtest` 视图。A158 保持 15:00 日线示例。
 
-[研究命令](workflow.md)根据每个插件自己提供的阶段，按 [OFFLINE](../../axonx/core/tasks/base.py) 生成 `<插件名>_research`。五个阶段必须齐全且各有一个直接执行的实现。插件顺序或其他插件的加入不会改变命令指向。每步接收相同计划，拥有独立进程和 ID。任一步失败即停止，修复问题后可单独运行对应 Task。
+[研究命令](workflow.md)根据每个插件自己提供的阶段，按 [OFFLINE](../../axonx/core/tasks/base.py) 生成 `<插件名>_research`。五个阶段必须齐全，各有一个可直接执行的实现，并共用相同的输入结构。插件顺序或其他插件的加入不会改变命令指向。每步接收相同计划，拥有独立进程和 ID。任一步失败即停止，修复问题后可单独运行对应 Task。
 
 [OfflineTask](../../axonx/core/tasks/offline.py) 锁定方案、批次和时点，从成功任务的 `source.json` 还原上游关系。新阶段通过硬链接复用文件，原子写入自己的 `dataset.json`。重复执行同一阶段时，`reused_from` 记录真正的生产者。缺少前一步、上游冲突或文件缺失时停止。改变模型、股池或 EMA 需换批次。只调整 Top N 时，可复用完整排名，直接重跑回测。
 

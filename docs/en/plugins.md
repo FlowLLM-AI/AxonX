@@ -45,4 +45,4 @@ axonx task 'plugins=["desk"]' help name=example
 axonx task 'plugins=["desk"]' workspace.root=./.axonx/demo example
 ```
 
-Look for `succeeded` in the result. Start Studio against the same workspace to inspect reports. No account is published. A combined command such as `desk_research` requires all five [offline stages](architecture.md). See the [A158 manifest](../../axonx/plugins/a158/plugin.yaml) and [task discovery](../../axonx/core/application.py).
+Look for `succeeded` in the result. Start Studio against the same workspace to inspect reports. No account is published. A combined command such as `desk_research` requires all five [offline stages](architecture.md). Each stage must expose one direct task. All five tasks must share the same input schema. Only the top-level schema title may differ. See the [A158 manifest](../../axonx/plugins/a158/plugin.yaml) and [task discovery](../../axonx/core/application.py).

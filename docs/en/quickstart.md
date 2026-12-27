@@ -1,6 +1,6 @@
 # Install and start Studio
 
-Start with a blank workspace. This checks the service, authentication and queries without any market data. Use Python 3.12+ in a fresh virtual environment. Choose one installation route.
+Use Python 3.12+ on Linux or macOS. On Windows, run the commands in WSL. Pick one installation method in a fresh virtual environment. Start with an empty workspace to check Studio without any market data.
 
 ## Install with pip
 
@@ -24,14 +24,15 @@ python -m pip install -e ".[dev]"
 
 Both routes install `reme-ai[core]` and `finance-mcp`. Their exact constraints live in [pyproject.toml](../../pyproject.toml).
 
-## Terminal 1 · Start the service
+## Set up both terminals
 
-Set the same private `AXONX_TOKEN` in both terminals. In Bash you can enter it without adding the value to your command history.
+Open two terminals in the same directory and activate the same Python environment. Run this line once in **each terminal** and enter the same private token at both prompts.
 
-```bash
-read -rsp "AXONX_TOKEN " AXONX_TOKEN
-export AXONX_TOKEN
+```sh
+export AXONX_TOKEN="$(python -c 'import getpass; print(getpass.getpass("AXONX_TOKEN "))')"
 ```
+
+## Terminal 1 · Start Studio
 
 ```sh
 axonx start workspace.root=./.axonx/research

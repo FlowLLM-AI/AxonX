@@ -2,7 +2,7 @@
 
 ## Connect
 
-The browser uses HTTP Basic with user `studio`. CLI and HTTP clients use the same service token. Anyone with this token can invoke all exposed Jobs. Keep the token out of URLs, scripts and screenshots. An explicit `--url` takes precedence over `AXONX_URL`.
+In your client terminal, export the same `AXONX_TOKEN` you used to [start Studio](quickstart.md). The browser uses HTTP Basic with user `studio`. CLI and HTTP clients use the same service token. Anyone with this token can invoke all exposed Jobs. Keep the token out of URLs, scripts and screenshots. An explicit `--url` takes precedence over `AXONX_URL`.
 
 ```sh
 export AXONX_URL=http://127.0.0.1:8081

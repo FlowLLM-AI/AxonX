@@ -3,7 +3,8 @@ import { base, repository, sections } from '../navigation.mjs'
 
 function locale(lang: 'en' | 'zh') {
   const zh = lang === 'zh'
-  const sidebar = sections.map(section => ({
+  const groups = sections.map(section => ({
+    collapsed: false,
     text: section[lang],
     items: section.pages.map(([, route, enTitle, zhTitle]) => ({
       text: zh ? zhTitle : enTitle,
@@ -16,9 +17,11 @@ function locale(lang: 'en' | 'zh') {
     description: zh ? '从行情快照到可复查的回测账户。' : 'Trace an A158 backtest from market inputs to a published account.',
     themeConfig: {
       logoLink: base + lang + '/',
-      nav: sidebar.map(group => ({ text: group.text, link: group.items[0].link,
+      nav: groups.map(group => ({ text: group.text, link: group.items[0].link,
         activeMatch: '^(' + group.items.map(item => item.link).join('|') + ')$' })),
-      sidebar: { ['/' + lang + '/']: sidebar },
+      sidebar: Object.fromEntries(groups.flatMap(group =>
+        group.items.map(item => [item.link, [group]])
+      )),
       outline: { label: zh ? '本页内容' : 'On this page' },
       sidebarMenuLabel: zh ? '目录' : 'Menu',
       returnToTopLabel: zh ? '回到顶部' : 'Return to top',
@@ -32,12 +35,12 @@ export default defineConfig({
   outDir: 'dist',
   title: 'AxonX',
   cleanUrls: true,
-  appearance: false,
   head: [['link', { rel: 'icon', href: base + 'axonx-icon.svg' }]],
   locales: { en: locale('en'), zh: locale('zh') },
   themeConfig: {
     ...locale('en').themeConfig,
-    logo: { src: '/axonx-icon.svg', alt: '' },
+    siteTitle: false,
+    logo: { src: '/axonx-logo.svg', alt: 'AxonX' },
     socialLinks: [{ icon: 'github', link: repository }],
     search: { provider: 'local', options: { locales: { zh: { translations: {
       button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },

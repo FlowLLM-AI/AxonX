@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
-import { base, languages, pages, repository } from './navigation.mjs'
+import { base, languages, pages, repository, sections } from './navigation.mjs'
 
 const read = file => readFileSync(file, 'utf8')
 const guides = languages.flatMap(lang => pages.map(([, route]) => lang + '/' + route + '.html'))
@@ -60,6 +60,10 @@ test('the guide, source link and language switch refer to the same page', () => 
 test('both READMEs show the self-contained English diagram and independent installs', () => {
   for (const name of ['README.md', 'README_ZH.md']) {
     const md = read('../' + name)
+    const lang = name === 'README.md' ? 'en' : 'zh'
+    for (const [, route] of pages) {
+      assert.ok(md.includes('](' + url(lang + '/' + route + '.html') + ')'), name + ' → ' + route)
+    }
     assert.match(md, /docs\/figure\/axonx-research\.svg/)
     assert.match(md, /pip install "axonx[^"]+"[\s\S]*git clone[\s\S]*npm run build[\s\S]*pip install -e/)
     for (const [, target] of md.matchAll(/(?:href="|src="|\]\()([^" )#]+)/g)) {
@@ -79,5 +83,35 @@ test('both READMEs show the self-contained English diagram and independent insta
         (rect.includes('width="100%"') && rect.includes('height="100%"'))), file + ' has an opaque canvas')
     }
     assert.doesNotMatch(svg, /[\p{Script=Han}]|<script|href="https?:/u)
+  }
+})
+
+test('each sidebar follows the current tab, including sections spanning multiple paths', () => {
+  for (const lang of languages) {
+    for (const section of sections) {
+      const expected = section.pages.map(([, route]) => base + lang + '/' + route)
+      for (const [, route] of section.pages) {
+        const body = read('dist/' + lang + '/' + route + '.html')
+        const sidebar = body.match(/<nav [^>]*id="VPSidebarNav"[^>]*>([\s\S]*?)<\/nav>/)?.[1]
+        assert.ok(sidebar, route)
+        const links = [...sidebar.matchAll(/href="([^"]+)"/g)].map(match => match[1])
+        assert.deepEqual(links, expected, route)
+      }
+    }
+  }
+})
+
+test('Studio, site and README ship the same AxonX mark', () => {
+  const mark = svg => svg.match(/<g id="axonx-mark">[\s\S]*?<\/g>/)?.[0].replace(/\s+/g, ' ')
+  const icon = mark(read('../studio/public/axonx-icon.svg'))
+  assert.ok(icon)
+  for (const file of ['axonx-icon.svg', 'axonx-logo.svg', 'figure/axonx-research.svg']) {
+    assert.equal(mark(read('dist/' + file)), icon, file)
+  }
+  for (const lang of languages) {
+    for (const page of ['index', 'concepts/architecture']) {
+      const body = read('dist/' + lang + '/' + page + '.html')
+      assert.ok(body.includes('aria-haspopup="dialog"') && body.includes('<dialog'), page)
+    }
   }
 })

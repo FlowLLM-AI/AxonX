@@ -12,17 +12,18 @@ Look for `1 passed`. [The assertions](../../tests/test_a158.py) check five disti
 
 ## Use a market snapshot
 
-Verify [all seven inputs](tushare.md), including earlier sessions used for feature history. Run this command from the same directory used to start Studio. Manual tasks also work without a running service.
+Verify [all seven inputs](tushare.md), including earlier sessions used for feature history. Run this command from the same directory used to start Studio. Manual tasks also work without a running service. Replace the example path with the directory containing the seven tables.
 
 ```sh
-unset AXON_MARKET_ROOT
-export FINANCE_WORKSPACE=/path/to/finance-workspace
+export AXON_MARKET_ROOT=/path/to/finance-workspace/resource/tushare
 axonx task workspace.root=./.axonx/research a158_research \
   batch=example start=20190101 cutoff=20240101 end=20241231 \
   'tops=[5,10,20]' rounds=100
 ```
 
 [Plan](../../axonx/plugins/a158/schema/plan.py) requires `start < cutoff <= end` and distinct Top N values from 1 to 100. Use eight-digit dates. The slot is `1500`.
+
+A successful run returns five records with distinct `task_id` values. The last record contains `result.status` equal to `succeeded`. Match its `result.version` to the entry returned by [list_studio_options](queries.md).
 
 | Stage | Artifact to inspect |
 | --- | --- |

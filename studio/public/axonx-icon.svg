@@ -1,21 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AxonX">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">AxonX</title>
+  <desc id="desc">A rising signal crosses a folded A.</desc>
   <defs>
-    <linearGradient id="axonx-field" x1="8" y1="7" x2="57" y2="58" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#20D2B5"/>
-      <stop offset="0.48" stop-color="#0C8B72"/>
-      <stop offset="1" stop-color="#315BD6"/>
+    <linearGradient id="rise" x1="15" y1="109" x2="67" y2="8" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1665ec"/>
+      <stop offset=".5" stop-color="#00b6cf"/>
+      <stop offset="1" stop-color="#13dbc0"/>
     </linearGradient>
-    <filter id="axonx-shadow" x="-25%" y="-25%" width="150%" height="165%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#174F87" flood-opacity="0.22"/>
-    </filter>
+    <linearGradient id="fold" x1="63" y1="12" x2="101" y2="112" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0877b8"/>
+      <stop offset=".45" stop-color="#176aeb"/>
+      <stop offset="1" stop-color="#6735ef"/>
+    </linearGradient>
+    <linearGradient id="signal" x1="22" y1="108" x2="123" y2="32" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3436e8"/>
+      <stop offset=".43" stop-color="#178af5"/>
+      <stop offset=".88" stop-color="#0ae2c7"/>
+    </linearGradient>
   </defs>
-
-  <g filter="url(#axonx-shadow)">
-    <rect x="3" y="3" width="58" height="58" rx="17" fill="url(#axonx-field)"/>
-    <rect x="5" y="5" width="54" height="54" rx="15" fill="none" stroke="#fff" stroke-opacity="0.18"/>
+  <g id="axonx-mark">
+    <path fill="url(#fold)" d="M49 21Q55 9 65 9q10 0 16 12l43 94h-17q-15 0-21-14L53 29Z"/>
+    <path fill="url(#rise)" d="M3 115 46 23Q52 9 65 9q9 0 15 10-8-2-13 11l-32 70q-7 15-22 15Z"/>
+    <path fill="url(#signal)" d="M3 115 44 73q9-9 20-5l9 3 34-32q8-8 19-5l-35 49q-8 11-20 8l-13-4-24 21q-8 7-20 7Z"/>
   </g>
-
-  <path d="M16.5 48 28.8 18.5c1.2-3 5.2-3 6.4 0L47.5 48" fill="none" stroke="#fff" stroke-width="5.1" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M23 37c5-4.2 10.8 4.2 18 0" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/>
-  <circle cx="32" cy="36.7" r="2.15" fill="#20D2B5" stroke="#fff" stroke-width="0.9"/>
 </svg>

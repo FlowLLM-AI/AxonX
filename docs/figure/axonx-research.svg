@@ -2,6 +2,21 @@
   <title id="title">AxonX · One A158 research run</title>
   <desc id="desc">Five tasks turn a snapshot of published market data into a backtest. Each task keeps its own record. Studio can read the account after publication.</desc>
   <defs>
+    <linearGradient id="rise" x1="15" y1="109" x2="67" y2="8" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1665ec"/>
+      <stop offset=".5" stop-color="#00b6cf"/>
+      <stop offset="1" stop-color="#13dbc0"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="63" y1="12" x2="101" y2="112" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0877b8"/>
+      <stop offset=".45" stop-color="#176aeb"/>
+      <stop offset="1" stop-color="#6735ef"/>
+    </linearGradient>
+    <linearGradient id="signal" x1="22" y1="108" x2="123" y2="32" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3436e8"/>
+      <stop offset=".43" stop-color="#178af5"/>
+      <stop offset=".88" stop-color="#0ae2c7"/>
+    </linearGradient>
     <linearGradient id="line" x2="1" y2=".15"><stop stop-color="#00ac92"/><stop offset="1" stop-color="#315bd6"/></linearGradient>
     <linearGradient id="area" x2="0" y2="1"><stop stop-color="#4974ea" stop-opacity=".23"/><stop offset="1" stop-color="#4974ea" stop-opacity=".01"/></linearGradient>
     <marker id="tip" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto" viewBox="0 0 10 10">
@@ -37,10 +52,15 @@
     </style>
   </defs>
   <g class="header" transform="translate(32 26)">
-    <rect width="34" height="34" rx="10" fill="url(#line)"/>
-    <path d="M8 25 15.5 9Q17 6 18.5 9L26 25M12 19q3-2 5 0t5 0" stroke="white" fill="none" stroke-width="3" stroke-linecap="round"/>
+    <g transform="scale(.265625)">
+      <g id="axonx-mark">
+        <path fill="url(#fold)" d="M49 21Q55 9 65 9q10 0 16 12l43 94h-17q-15 0-21-14L53 29Z"/>
+        <path fill="url(#rise)" d="M3 115 46 23Q52 9 65 9q9 0 15 10-8-2-13 11l-32 70q-7 15-22 15Z"/>
+        <path fill="url(#signal)" d="M3 115 44 73q9-9 20-5l9 3 34-32q8-8 19-5l-35 49q-8 11-20 8l-13-4-24 21q-8 7-20 7Z"/>
+      </g>
+    </g>
     <text x="48" y="25" style="font-size:24px">A158 research</text>
-    <text x="250" y="24" class="mono">❯ axonx task a158_research</text>
+    <text x="250" y="24" class="mono">❯ axonx task a158_research cutoff=20240101 end=20241231</text>
     <circle cx="876" cy="17" r="5" fill="#0ba78b"/>
     <text x="893" y="22" class="small">OFFLINE · 15:00</text>
   </g>
@@ -90,7 +110,7 @@
   <path class="ink trace" style="stroke:url(#line)" pathLength="100" d="M54 378l28-23 20 10 27-23 22 21 26-11 27 19 37-32 20 9 30-25 20 10 26-17"/>
   <path class="scan" opacity="0" d="M69 312v82" stroke="#315bd6" stroke-width="1.6" stroke-dasharray="3 3"/>
   <text x="363" y="333" class="note">Net value</text>
-  <text x="363" y="360" class="note">Holdings</text>
+  <text x="363" y="360" class="note">Positions</text>
   <text x="363" y="387" class="note">Orders</text>
   <path class="wire" d="M574 345h-61"/><path class="progress" style="--delay:6.8s" pathLength="100" d="M574 345h-60"/>
   <rect x="585" y="263" width="503" height="165" rx="15" fill="#fcfdff" stroke="#c3d5ef"/>

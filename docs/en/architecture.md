@@ -17,7 +17,7 @@ A manual task belongs to the CLI that launched it. An internal scheduled Job can
 
 ## Follow one batch
 
-[Application.task_sequences](../../axonx/core/application.py) looks for one direct implementation of each [offline stage](../../axonx/core/tasks/base.py) from the same plugin. The resulting `a158_research` command passes one plan to five separate processes. Each gets a new ID. The first failure stops the sequence.
+[Application.task_sequences](../../axonx/core/application.py) looks for one direct implementation of each [offline stage](../../axonx/core/tasks/base.py) from the same plugin. All five tasks must share an input schema. The resulting `a158_research` command passes one plan to five separate processes. Each gets a new ID. The first failure stops the sequence.
 
 [OfflineTask](../../axonx/core/tasks/offline.py) locks the strategy, batch and slot. It follows `source.json` references to successful producers, checks the required files, hard-links prior artifacts and atomically replaces the stage checkpoint in `dataset.json`. A reused stage records the original ID in `reused_from`. Ambiguous producers and incomplete chains stop execution. A new model needs a fresh batch. A different Top N can use the existing ranking.
 

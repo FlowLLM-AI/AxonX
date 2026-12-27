@@ -2,7 +2,7 @@
 
 ## 连接服务
 
-浏览器用 `studio` 用户通过 HTTP Basic 登录。CLI 和 HTTP 客户端使用同一服务令牌。持有者可调用全部开放的 Job。令牌不要写入网址、脚本或截图。显式传入的 `--url` 优先于 `AXONX_URL`。
+先在客户端终端导出与[启动 Studio](quickstart.md) 时相同的 `AXONX_TOKEN`。浏览器用 `studio` 用户通过 HTTP Basic 登录。CLI 和 HTTP 客户端使用同一服务令牌。持有者可调用全部开放的 Job。令牌不要写入网址、脚本或截图。显式传入的 `--url` 优先于 `AXONX_URL`。
 
 ```sh
 export AXONX_URL=http://127.0.0.1:8081

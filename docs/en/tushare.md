@@ -4,7 +4,7 @@
 
 A158 reads published finance-mcp partitions. It never fetches market data. [The path resolver](../../axonx/core/schedule/calendar.py) uses the first applicable source.
 
-1. `AXON_MARKET_ROOT` points directly to the market directory. Unset it to test the other routes.
+1. `AXON_MARKET_ROOT` points directly to the market directory. To test a lower-priority source, remove this key from both your shell environment and the launch directory’s `.env`. An empty value still selects this branch.
 2. A nonempty `FINANCE_WORKSPACE` points to a workspace containing `resource/tushare` by default.
 3. `app.market_root` can be relative to the AxonX workspace.
 4. The fallback is a sibling `finance` directory with the same resource layout.

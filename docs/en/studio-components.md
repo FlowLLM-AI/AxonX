@@ -2,11 +2,13 @@
 
 ## Pick a preset
 
-[default.yaml](../../axonx/builtin/config/default.yaml) extends [studio.yaml](../../axonx/builtin/config/studio.yaml) and selects A158. Use `axonx start config=studio` to read existing results without selecting a strategy. To layer a local site config, save the following as `site.yaml` and run `axonx start config=studio,./site.yaml`.
+Set `AXONX_TOKEN` as in the [installation guide](quickstart.md). Stop any service already using port 8081 before restarting.
+
+[default.yaml](../../axonx/builtin/config/default.yaml) extends [studio.yaml](../../axonx/builtin/config/studio.yaml) and selects A158. Use `axonx start config=studio workspace.root=./.axonx/research` to read existing results without selecting a strategy. To layer a local site config, save the following as `site.yaml` and run `axonx start config=studio,./site.yaml`.
 
 ```yaml
 workspace:
-  root: ./.axonx/current
+  root: ./.axonx/research
 
 app:
   market_root: ../market/tushare
@@ -20,6 +22,8 @@ components:
 ```
 
 The primary workspace path is relative to the launch directory. Relative market and extra workspace paths resolve from the primary workspace. This example grants read access to a sibling archive. Tasks still write to the primary workspace. A query cannot supply a filesystem path. See [market path precedence](tushare.md).
+
+A manual task runs in a separate process. Give it the same workspace and site settings explicitly. To inspect the A158 command, run `axonx task config=default,./site.yaml help name=a158_research`.
 
 ## Read the four Jobs
 

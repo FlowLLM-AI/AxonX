@@ -37,6 +37,8 @@ function rewrite(file, target) {
 for (const [file, route] of docs) {
   const md = await readFile(join(root, file), 'utf8')
   const rendered = md.replace(/\]\(([^)\s]+)\)/g, (_, target) => '](' + rewrite(file, target) + ')')
+    .replace(/^!\[([^\]]+)\]\((\/figure\/[\w-]+\.svg)\)$/gm,
+      (_, alt, src) => '<Diagram src="' + src + '" alt="' + alt.replaceAll('"', '&quot;') + '" />')
   const dest = join(output, route + '.md')
   const label = route.startsWith('/zh/') ? '查看文档源码' : 'View page source'
   await mkdir(dirname(dest), { recursive: true })

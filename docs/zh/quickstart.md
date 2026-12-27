@@ -1,6 +1,6 @@
 # 安装与启动
 
-先用空工作区验证服务、登录和查询。此步骤无需行情。在独立环境中使用 Python 3.12 或更高版本，选择下面一种安装方式。
+请在 Linux 或 macOS 上使用 Python 3.12+。Windows 用户可在 WSL 中运行以下命令。在新建的虚拟环境中选择一种安装方式。使用空工作区即可验证 Studio，无需准备行情。
 
 ## 用 pip 安装
 
@@ -24,14 +24,15 @@ python -m pip install -e ".[dev]"
 
 两种方式都会安装 `reme-ai[core]` 和 `finance-mcp`。版本范围见 [pyproject.toml](../../pyproject.toml)。
 
-## 终端一 · 启动服务
+## 准备两个终端
 
-两个终端使用相同的私密令牌 `AXONX_TOKEN`。在 Bash 中可以这样输入，令牌值不会进入命令历史。
+在同一目录打开两个终端，激活同一个 Python 环境。**两个终端各执行一次**以下命令，按提示输入相同的私密令牌。
 
-```bash
-read -rsp "AXONX_TOKEN " AXONX_TOKEN
-export AXONX_TOKEN
+```sh
+export AXONX_TOKEN="$(python -c 'import getpass; print(getpass.getpass("AXONX_TOKEN "))')"
 ```
+
+## 终端一 · 启动 Studio
 
 ```sh
 axonx start workspace.root=./.axonx/research

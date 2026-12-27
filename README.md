@@ -21,15 +21,19 @@ AxonX runs quantitative research as a series of local tasks. Each execution keep
 
 ## Start Studio
 
-Use Python 3.12 or later. Pick **one** installation path.
+Use Python 3.12+ on Linux or macOS. On Windows, run the commands in WSL. Choose one installation path.
 
-**Install with pip.** The wheel includes Studio.
+**Install with pip**
+
+The wheel includes Studio.
 
 ```sh
 python -m pip install "axonx>=0.4,<0.5"
 ```
 
-**Install from source.** This path also needs Node.js 22.13+ and npm. Run the remaining commands from the repository root.
+**Install from source**
+
+This path also needs Node.js 22.13+ and npm. Run the remaining commands from the repository root.
 
 ```sh
 git clone https://github.com/FlowLLM-AI/AxonX.git
@@ -38,7 +42,13 @@ cd AxonX
 python -m pip install -e ".[dev]"
 ```
 
-**Terminal 1.** Set a private `AXONX_TOKEN` in both terminals, then start the service.
+Open two terminals in the same directory and activate the same Python environment. Run this line once in **each terminal** and enter the same private token at both prompts.
+
+```sh
+export AXONX_TOKEN="$(python -c 'import getpass; print(getpass.getpass("AXONX_TOKEN "))')"
+```
+
+**Terminal 1 · Start Studio**
 
 ```sh
 axonx start workspace.root=./.axonx/research
@@ -46,7 +56,9 @@ axonx start workspace.root=./.axonx/research
 
 Open [Studio](http://127.0.0.1:8081/). Sign in as `studio` with your token as the password. Starting the service does not run training.
 
-**Terminal 2.** Look for `"ready": true` and, in a new workspace, two empty lists.
+**Terminal 2 · Check the connection**
+
+Look for `"ready": true` and, in a new workspace, two empty lists.
 
 ```sh
 axonx health_check --url http://127.0.0.1:8081
@@ -58,34 +70,34 @@ axonx list_studio_options --url http://127.0.0.1:8081
 
 **No market data?** With a source install, run `python -m pytest tests/test_a158.py::test_research -q`. The test builds a temporary market, executes all five stages and verifies 25 daily observations. It leaves your Studio workspace unchanged.
 
-**With published partitions**, point `FINANCE_WORKSPACE` to the parent of `resource/tushare`. Check [the seven input tables](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/tushare.md) first. Use the same working directory as terminal 1.
+**With published partitions**, point `AXON_MARKET_ROOT` directly to the market directory. Check [the seven input tables](https://flowllm-ai.github.io/AxonX/en/research/tushare) first. Use the same working directory as terminal 1.
 
 ```sh
-unset AXON_MARKET_ROOT
-export FINANCE_WORKSPACE=/path/to/finance-workspace
+export AXON_MARKET_ROOT=/path/to/finance-workspace/resource/tushare
 axonx task workspace.root=./.axonx/research a158_research \
   batch=example start=20190101 cutoff=20240101 end=20241231 \
   'tops=[5,10,20]' rounds=100
 ```
 
-Each stage gets a separate ID. The last stage publishes the backtest. Open [Studio](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/studio.md) and choose the `example` batch. A158 illustrates a simplified close-price simulation with fees and trading constraints.
+Each stage gets a separate ID. The last stage publishes the backtest. Open [Studio](https://flowllm-ai.github.io/AxonX/en/getting-started/studio) and choose the `example` batch. A158 illustrates a simplified close-price simulation with fees and trading constraints.
 
 ## Develop a plugin
 
-Start with [one task](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/plugins.md). Follow the [task protocol](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/task-protocol.md) to publish reports or results. A plugin with all five offline stages gets a combined research command.
+Start with [one task](https://flowllm-ai.github.io/AxonX/en/plugins/management). Follow the [task protocol](https://flowllm-ai.github.io/AxonX/en/reference/task-contracts) to publish reports or results. To get a combined research command, provide one direct task per offline stage and use the same input schema for all five.
 
 ## Documentation
 
 | Goal | Read |
 | --- | --- |
-| Get started | [Install](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/quickstart.md) · [Studio](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/studio.md) |
-| Research | [Inputs](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/tushare.md) · [Run A158](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/workflow.md) · [Check the account](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/backtest.md) |
-| Operate | [Queries](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/queries.md) · [Configuration](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/studio-components.md) · [Troubleshooting](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/troubleshooting.md) |
-| Understand | [Architecture](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/architecture.md) · [Protocol](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/task-protocol.md) |
+| Get started | [Install](https://flowllm-ai.github.io/AxonX/en/getting-started/quickstart) · [Studio](https://flowllm-ai.github.io/AxonX/en/getting-started/studio) |
+| Research | [Inputs](https://flowllm-ai.github.io/AxonX/en/research/tushare) · [Run A158](https://flowllm-ai.github.io/AxonX/en/research/workflow) · [Check the account](https://flowllm-ai.github.io/AxonX/en/research/backtest) |
+| Operate | [Queries](https://flowllm-ai.github.io/AxonX/en/guides/overview) · [Configuration](https://flowllm-ai.github.io/AxonX/en/guides/deployment) · [Troubleshooting](https://flowllm-ai.github.io/AxonX/en/guides/operations) |
+| Understand | [Architecture](https://flowllm-ai.github.io/AxonX/en/concepts/architecture) · [Protocol](https://flowllm-ai.github.io/AxonX/en/reference/task-contracts) |
+| Developers | [Write a plugin](https://flowllm-ai.github.io/AxonX/en/plugins/management) · [Code map](https://flowllm-ai.github.io/AxonX/en/dev_guide)
 
 ## Development checks
 
-After the source install, use the [code map](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/code-layout.md) to find the owner of each behavior. Build the [documentation site](https://github.com/FlowLLM-AI/AxonX/blob/main/website/README.md) separately from [Studio](https://github.com/FlowLLM-AI/AxonX/blob/main/studio/README.md).
+After the source install, use the [code map](https://flowllm-ai.github.io/AxonX/en/dev_guide) to find the owner of each behavior. Build the [documentation site](https://github.com/FlowLLM-AI/AxonX/blob/main/website/README.md) separately from [Studio](https://github.com/FlowLLM-AI/AxonX/blob/main/studio/README.md).
 
 ```sh
 ruff check axonx tests

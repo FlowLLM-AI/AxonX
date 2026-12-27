@@ -2,11 +2,13 @@
 
 ## 配置与工作区
 
-默认使用 [default.yaml](../../axonx/builtin/config/default.yaml)。这份配置继承 [studio.yaml](../../axonx/builtin/config/studio.yaml) 并选择 A158。运行 `axonx start config=studio` 可单独提供查询。要叠加部署设置，使用 `axonx start config=studio,./site.yaml`。下例把 `site.yaml` 放在启动目录。
+按[安装指南](quickstart.md)设置 `AXONX_TOKEN`。重启前先停止占用 8081 端口的服务。
+
+默认使用 [default.yaml](../../axonx/builtin/config/default.yaml)。这份配置继承 [studio.yaml](../../axonx/builtin/config/studio.yaml) 并选择 A158。运行 `axonx start config=studio workspace.root=./.axonx/research` 可单独提供查询。要叠加部署设置，使用 `axonx start config=studio,./site.yaml`。下例把 `site.yaml` 放在启动目录。
 
 ```yaml
 workspace:
-  root: ./.axonx/current
+  root: ./.axonx/research
 
 app:
   market_root: ../market/tushare
@@ -28,6 +30,8 @@ components:
 3. `app.market_root` 指定的目录。
 4. 工作区同级的 `finance/<workspace.resource_dir>/tushare`。
 
+手动任务单独运行，需明确传入相同的工作区和站点配置。可先执行 `axonx task config=default,./site.yaml help name=a158_research` 检查 A158 命令。
+
 ## 四个查询
 
 [从终端到明细](queries.md)给出了 CLI、HTTP 和嵌入式应用的可运行示例。
@@ -39,7 +43,7 @@ components:
 | `list_task_runs` | 授权工作区的执行记录。按更新时间分页。可按任务、策略、触发方式筛选，传 `include_reports: true` 展开阶段报告 |
 | `list_schedules` | 当前服务的时间表、最近检查和已提交的任务 ID |
 | `list_studio_options` | 已正式发布的视图、版本、筛选维度与有效组合 |
-| `get_studio_data` | 用列表中的 `view`、`version` 和 `choice_id` 查明细。可指定 `day` |
+| `get_studio_data` | 取同一条目的 `view`、`version`，将 `choices[i].id` 作为 `choice_id` 查明细。可指定 `day` |
 
 ## 内部定时检查
 
