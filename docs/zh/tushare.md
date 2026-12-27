@@ -1,0 +1,27 @@
+# 找到行情快照
+
+## 确定目录
+
+A158 读取 finance-mcp 已经发布的分区，不负责下载行情。[路径解析器](../../axonx/core/schedule/calendar.py)按以下优先级选择目录。
+
+1. `AXON_MARKET_ROOT` 直接指向行情目录。测试其他来源时先取消该变量。
+2. 非空的 `FINANCE_WORKSPACE` 指向工作区，默认向下查找 `resource/tushare`。
+3. `app.market_root` 可使用相对于 AxonX 工作区的路径。
+4. 最后查找工作区同级的 `finance` 目录，使用相同的资源布局。
+
+## 核对七张表
+
+[数据集构建器](../../axonx/plugins/a158/tasks/etl/dataset.py)从同一份快照读取下列输入。
+
+| 表 | 用途 |
+| --- | --- |
+| `trade_cal` · `daily` | 把每个开市日对应到当天报价。 |
+| `adj_factor` · `stk_limit` | 处理复权与涨跌停限制。 |
+| `stock_basic` · `namechange` | 还原上市区间和历史证券名称。 |
+| `index_weight` | 判断沪深 300 成分股归属。 |
+
+`trade_cal`、`stock_basic`、`namechange` 是静态表，其余四张按分区读取。ETL 从最早的日线报价对齐到 `end`。调晚 `start` 只会改变训练范围，不能跳过前面的缺口。最长的[特征窗口](../../axonx/plugins/a158/tasks/etl/features.py)需要 60 个交易日，历史覆盖率至少为 80%。
+
+## 缺少交易日时
+
+比较交易日历与 `daily` 的完整日期范围。缺失整个开市日的报价会触发 `Missing open session in daily quotes`。在 finance-mcp 侧补齐并发布分区，再运行 ETL。注意区分个股停牌与全市场缺一天。详见[行情对齐](../../axonx/plugins/a158/tasks/etl/market.py)。

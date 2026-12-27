@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { test } from 'node:test'
+import { base, languages, pages, repository } from './navigation.mjs'
+
+const read = file => readFileSync(file, 'utf8')
+const guides = languages.flatMap(lang => pages.map(([, route]) => lang + '/' + route + '.html'))
+const html = ['index.html', ...languages.map(lang => lang + '/index.html'), ...guides]
+const url = file => 'https://flowllm-ai.github.io' + base + file.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '')
+
+test('every guide belongs to one section and has an English and Chinese source', () => {
+  for (const lang of languages) {
+    assert.deepEqual(readdirSync('../docs/' + lang).sort(), pages.map(([file]) => file + '.md').sort())
+  }
+  assert.deepEqual(readdirSync('dist', { recursive: true })
+    .filter(file => file.endsWith('.html') && file !== '404.html')
+    .map(file => file.replaceAll('\\', '/')).sort(), html.toSorted())
+  for (const [name] of pages) {
+    const examples = languages.map(lang => [...read('../docs/' + lang + '/' + name + '.md')
+      .matchAll(/```(?:sh|bash|python|toml|yaml)\n([\s\S]+?)```/g)].map(match => match[1]))
+    assert.deepEqual(...examples, name)
+  }
+})
+
+test('built links stay on the project base and point to real fragments or repository files', () => {
+  const documents = new Map(html.map(file => [url(file), read('dist/' + file)]))
+  for (const [from, body] of documents) {
+    for (const [, target] of body.matchAll(/<(?:a|img|script|link)\b[^>]*?\b(?:href|src)="([^"]+)"/g)) {
+      const link = new URL(target, from)
+      const message = from + ' → ' + target
+      if (link.href.startsWith(repository + '/')) {
+        const path = link.pathname.replace(/^\/FlowLLM-AI\/AxonX\/(tree|blob)\/main\//, '')
+        if (!path.startsWith('/')) assert.ok(existsSync(resolve('..', decodeURIComponent(path))), message)
+        continue
+      }
+      if (link.origin !== new URL(from).origin) continue
+      assert.ok(link.pathname.startsWith(base), message)
+      const page = documents.get(link.origin + link.pathname)
+      if (!page) {
+        assert.ok(existsSync('dist/' + link.pathname.slice(base.length)), message)
+        continue
+      }
+      if (link.hash) assert.ok(page.includes('id="' + decodeURIComponent(link.hash.slice(1)) + '"'), message)
+    }
+  }
+})
+
+test('the guide, source link and language switch refer to the same page', () => {
+  for (const lang of languages) {
+    for (const [file, route] of pages) {
+      const body = read('dist/' + lang + '/' + route + '.html')
+      assert.ok(body.includes(repository + '/blob/main/docs/' + lang + '/' + file + '.md'), file)
+      const other = languages.find(key => key !== lang)
+      assert.ok(body.includes('href="' + base + other + '/' + route + '"'), file)
+    }
+  }
+})
+
+test('both READMEs show the self-contained English diagram and independent installs', () => {
+  for (const name of ['README.md', 'README_ZH.md']) {
+    const md = read('../' + name)
+    assert.match(md, /docs\/figure\/axonx-research\.svg/)
+    assert.match(md, /pip install "axonx[^"]+"[\s\S]*git clone[\s\S]*npm run build[\s\S]*pip install -e/)
+    for (const [, target] of md.matchAll(/(?:href="|src="|\]\()([^" )#]+)/g)) {
+      if (!target.startsWith('http')) assert.ok(existsSync('../' + target), target)
+    }
+  }
+  const diagram = read('dist/figure/axonx-research.svg')
+  assert.match(diagram, /prefers-reduced-motion:\s*no-preference/)
+  assert.match(diagram, /@keyframes/)
+  for (const file of ['axonx-icon.svg', 'axonx-logo.svg', 'figure/axonx-research.svg', 'figure/publication.svg']) {
+    const svg = read('dist/' + file)
+    const [, w, h] = svg.match(/viewBox="0 0 (\d+) (\d+)"/)
+    for (const [rect] of svg.matchAll(/<rect [^>]*>/g)) {
+      if (/fill="(none|transparent)"/.test(rect)) continue
+      const size = name => Number(rect.match(new RegExp(name + '="([0-9.]+)"'))?.[1])
+      assert.ok(!((size('width') >= w * 0.98 && size('height') >= h * 0.98) ||
+        (rect.includes('width="100%"') && rect.includes('height="100%"'))), file + ' has an opaque canvas')
+    }
+    assert.doesNotMatch(svg, /[\p{Script=Han}]|<script|href="https?:/u)
+  }
+})

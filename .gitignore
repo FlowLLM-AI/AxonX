@@ -20,3 +20,7 @@ logs/
 
 /axonx/static/
 /docs/reme-flowllm-framework.md
+
+/website/node_modules/
+/website/.generated/
+/website/.vitepress/cache/

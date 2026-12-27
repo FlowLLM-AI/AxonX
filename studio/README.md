@@ -1,6 +1,6 @@
 # AxonX Studio
 
-AxonX 在同一端口提供页面和[四个查询 Job](../docs/studio-components.md#四个查询)。页面能查看执行进度与已经发布的结果。查询权限和额外工作区由服务控制。服务启动与浏览器登录见[单机启动](../README.md#单机启动)。
+AxonX 在同一端口提供页面和[四个查询 Job](../docs/zh/studio-components.md#四个查询)。页面能查看执行进度与已经发布的结果。查询权限和额外工作区由服务控制。服务启动与浏览器登录见[单机启动](../README_ZH.md#单机启动)。
 
 ## 构建与开发
 
@@ -22,6 +22,6 @@ npm run build
 
 - 离线研究展示账户收益、回撤和每日订单。可以比较相同批次、时点、组合和日期区间的其他方案。
 - 在线预测与晚间对比共用交易日。晚间核对尚未发布时显示等待，缺少组合时保留原选择并提示用户。
-- 即使尚无正式结果，也能查看[阶段报告](src/reports.tsx)。新增指标可以复用[展示协议](../docs/task-protocol.md)中的指标、折线和表格。
+- 即使尚无正式结果，也能查看[阶段报告](src/reports.tsx)。新增指标可以复用[展示协议](../docs/zh/task-protocol.md)中的指标、折线和表格。
 
 [设计稿](../docs/studio-design.md)附带[离线原型](../docs/studio-preview.html)，使用模拟数据。它的 `model` 和 `view=research` 只用于原型。请从实际 Studio 复制带有 `strategy` 和 `view=backtest` 等参数的链接。

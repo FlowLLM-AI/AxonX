@@ -359,9 +359,9 @@ def test_rank_without_pool_or_ema(tmp_path, studio):
         assert not (tmp_path / "offline" / "tasks").exists()
 
 
-def test_documented_protocol_examples():
-
-    docs = (Path(__file__).parents[1] / "docs/task-protocol.md").read_text()
+@pytest.mark.parametrize("language", ["en", "zh"])
+def test_documented_protocol_examples(language):
+    docs = (Path(__file__).parents[1] / "docs" / language / "task-protocol.md").read_text(encoding="utf-8")
     examples = re.findall(r"```json\n(.*?)\n```", docs, re.DOTALL)
     assert examples
     for raw in examples:

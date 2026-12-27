@@ -2,9 +2,9 @@
 
 **当前协议版本 1。** AxonX 定义协议，以 A158 和虚构的 Ridge 策略举例。在已有图表和筛选能力内，新增特征、模型或指标无需修改 Studio。
 
-从[执行记录](../axonx/core/schema/report.py)到[发布清单](../axonx/core/schema/result.py)，下面给出可校验的字段和示例。服务权限及工作区范围见[四个查询](studio-components.md#四个查询)。
+从[执行记录](../../axonx/core/schema/report.py)到[发布清单](../../axonx/core/schema/result.py)，下面给出可校验的字段和示例。服务权限及工作区范围见[四个查询](studio-components.md#四个查询)。
 
-## 1. 一个任务要提供什么
+## 一个任务要提供什么
 
 | 层次 | 谁负责 | 最少提供什么 | Studio 能展示什么 |
 | --- | --- | --- | --- |
@@ -14,7 +14,7 @@
 
 只做 ETL 的任务可以没有页面和模型。只做训练的任务可以有损失曲线而没有回测。每个任务都有执行记录，只有发布了相应结果才出现榜单或账户。UI 不根据类名、任务名或特征列数猜页面。
 
-## 2. 当前的任务继承关系
+## 当前的任务继承关系
 
 ```text
 reme.app.BaseTask
@@ -24,11 +24,11 @@ reme.app.BaseTask
     └── Example                        下文的进度报告示例
 ```
 
-框架用 `input_model` 校验输入并同步调用 `execute(ctx)`。AxonX 管理记录与发布，具体任务继承 [BaseTask](../axonx/core/tasks/base.py) 实现 `compute(self, ctx, args, run)`。参与[五步离线研究](axon-refactor.md)的任务继承 [OfflineTask](../axonx/core/tasks/offline.py) 实现 `execute_stage(self, ctx, args, run, info)`。长计算定期调用 `ctx.check_cancelled()`。
+框架用 `input_model` 校验输入并同步调用 `execute(ctx)`。AxonX 管理记录与发布，具体任务继承 [BaseTask](../../axonx/core/tasks/base.py) 实现 `compute(self, ctx, args, run)`。参与[五步离线研究](architecture.md)的任务继承 [OfflineTask](../../axonx/core/tasks/offline.py) 实现 `execute_stage(self, ctx, args, run, info)`。长计算定期调用 `ctx.check_cancelled()`。
 
 执行记录中的 `trigger` 为 `manual` 或 `scheduled`，后者同时记录 `schedule_name`。`list_task_runs` 可按这两个字段筛选。多个插件声明同名任务或时间表时，记录和查询都保留来源，例如 `demo.forecast` 与 `demo.daily`。
 
-下面的任务只报告进度和曲线。把它保存为插件包中的 `tasks/example.py`，在 `plugin.yaml` 的 `backends` 中列出 `tasks.example`。任务基类从宿主导入。完整的离线策略示例见 [A158](../axonx/plugins/a158/plugin.yaml)。
+下面的任务只报告进度和曲线。把它保存为插件包中的 `tasks/example.py`，在 `plugin.yaml` 的 `backends` 中列出 `tasks.example`。任务基类从宿主导入。完整的离线策略示例见 [A158](../../axonx/plugins/a158/plugin.yaml)。
 
 ```python
 from reme.app import register
@@ -57,7 +57,7 @@ class Example(BaseTask):
 
 `@register` 声明任务名。框架从 `TaskContext` 提供 `task_name`、`task_id`、`task_dir` 和 `schedule_name`。清单只列出直接声明实现的模块。只注册具体实现，公共基类不进入可执行任务列表。目录名取自已注册的任务名和执行 ID，不能由请求指定路径。
 
-## 3. 同一协议下的两种任务
+## 同一协议下的两种任务
 
 以下是只读接口返回的示例，数值仅用于说明。为便于阅读，省略了框架的响应外层。执行记录的必填字段为 `task_name`、`task_id`、`status` 和 `updated`。基类还会写入协议版本和触发方式，模型默认值分别是 `1` 和 `manual`。
 
@@ -116,7 +116,7 @@ class Example(BaseTask):
 
 展示块位于任务详情内。每次报告的 `summary` 最多 32 个字段。后端检查前 16 个展示块，每块序列化后最多 64 KiB。相同 `key` 只留下首个有效块。超限、类型未知或校验失败的块计入 `omitted`，其余图表和已发布的结果仍可查看。完全没有展示块时只展示执行信息。
 
-## 4. 三个页面怎样共用
+## 三个页面怎样共用
 
 标准页面依赖少量固定语义。自定义图表不能代替这些数据。
 
@@ -160,7 +160,7 @@ class Example(BaseTask):
 4. **三个页面统一取数**时调用 `get_studio_data`，传入选中条目的 `view`、`version` 和组合的 `choice_id`。可选的 `day` 格式为 `YYYYMMDD`，回测默认查看最后一天的持仓和订单，在线与晚间的日期须与发布记录一致。无筛选项的账户可用 `choice({})` 生成仅带 ID 的组合。榜单至少提供一个合法的 Top N。浏览器不能传入任意 Job、磁盘路径或计算参数。
 5. **能否对比**取决于同一信号时点、模型版本、上一交易日状态及规则。晚间结果必须引用盘中那次发布。两侧先分别取 Top N，再按证券代码取并集。每只证券至少有一侧排名，缺席一侧留空，不能显示为第零名。
 
-## 5. 保存、发布与恢复
+## 发布与恢复
 
 - 统一写入 `<workspace>/tasks/<task_name>/<task_id>/`。`input.json` 保存私有参数，`metadata.json` 保存执行记录，`artifacts/` 保存私有产物，`results/<version>/manifest.json` 声明可发布的视图和组合。查询端直接从各 Task 的 `commit.json` 读取已发布列表。复用已有产物时，`reused_from` 是实际生产任务的 ID，`source.json` 同时记录其名称和 ID。
 - 展示 Step 只返回经过校验的公开字段。模型权重、原始异常、完整任务参数和磁盘路径不进入浏览器。前端读取任务详情时使用任务标识，读取正式结果时使用视图、发布版本和组合 ID。
@@ -169,7 +169,7 @@ class Example(BaseTask):
 - 例如，读取上面 A158 的全市场 Top 5，调用 `get_studio_data` 并传入 `{"view":"backtest","version":"00000000000000000000000000000001","choice_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`。
 - `view` 必须为 `backtest`、`online` 或 `comparison`。缺少必填参数、视图名未知或格式错误时返回 422。版本不存在、视图和版本不匹配、组合不属于该版本或找不到指定日期时返回 404。
 
-## 6. 验收用例
+## 验收用例
 
 | 场景 | 应看到的结果 |
 | --- | --- |

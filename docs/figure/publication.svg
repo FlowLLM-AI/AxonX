@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 904 296" role="img" aria-labelledby="title description">
+  <title id="title">What Studio can read</title>
+  <desc id="description">Execution reports can appear during computation. A prepared result needs a commit before the account is visible. Private weights remain on disk.</desc>
+  <defs>
+    <marker id="end" refX="8" refY="5" viewBox="0 0 10 10" markerWidth="6" markerHeight="6" orient="auto"><path d="m1 1 7 4-7 4" fill="none" stroke="#67839d" stroke-width="2"/></marker>
+    <style>
+      text{font:600 18px -apple-system,Arial,sans-serif;fill:#133457;text-anchor:middle}
+      .label{font:15px ui-monospace,monospace;fill:#486683}
+      .branch{fill:none;stroke:#7897b4;stroke-width:2;marker-end:url(#end)}
+      @media (prefers-color-scheme:dark){.caption text{fill:#d9e9fe}}
+    </style>
+  </defs>
+  <g fill="#eff6ff" stroke="#c6d7f8">
+    <rect x="22" y="26" width="166" height="244" rx="13"/>
+    <rect x="704" y="26" width="178" height="154" rx="13"/>
+  </g>
+  <path d="M70 110h70m-70 12h55m-55 12h62" stroke="#345bd1" stroke-width="5" stroke-linecap="round"/>
+  <text x="105" y="175">Task</text>
+  <text x="105" y="202" class="label">compute()</text>
+  <g fill="#effbf8" stroke="#b4e3d7">
+    <rect x="239" y="26" width="412" height="64" rx="10"/>
+    <rect x="239" y="116" width="184" height="64" rx="10"/>
+    <rect x="467" y="116" width="184" height="64" rx="10"/>
+  </g>
+  <text x="445" y="51">Progress report</text><text x="445" y="74" class="label">metadata.json</text>
+  <text x="331" y="141">Prepare</text><text x="331" y="165" class="label">manifest.json</text>
+  <text x="559" y="141">Publish</text><text x="559" y="165" class="label">commit.json</text>
+  <rect x="239" y="206" width="412" height="64" rx="10" fill="#f4f6f8" stroke="#d4dfe8"/>
+  <text x="445" y="231">Private artifacts</text><text x="445" y="255" class="label">model.txt · features.parquet</text>
+  <path class="branch" d="M188 58h44"/><path class="branch" d="M188 148h44"/><path class="branch" d="M188 238h44"/>
+  <path class="branch" d="M423 148h37"/><path class="branch" d="M651 58h46"/><path class="branch" d="M651 148h46"/>
+  <text x="793" y="65">Run history</text><path stroke="#bdcfe6" d="M723 103h140"/><text x="793" y="154">Accounts</text>
+  <g class="caption"><text x="793" y="235">Studio</text><text x="793" y="257" class="label">Read-only</text></g>
+</svg>

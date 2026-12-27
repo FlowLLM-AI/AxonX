@@ -1,71 +1,94 @@
-# AxonX
+<h1 align="center"><img src="https://raw.githubusercontent.com/FlowLLM-AI/AxonX/main/studio/public/axonx-logo.svg" alt="AxonX" width="280"></h1>
 
-AxonX 基于 `reme.app.Application` 开发，提供计算任务协议、只读 Studio 和一个收盘后运行的 Alpha158 示例。行情由 finance-mcp 发布。AxonX 只读取已发布的分区。
+<p align="center">
+  <strong>From a market snapshot to a reproducible backtest</strong>
+</p>
 
-包版本与服务的 `version` 接口都读取 [axonx/_version.py](axonx/_version.py)。Studio 随 AxonX 一起打包。
+<p align="center">
+  <a href="https://github.com/FlowLLM-AI/AxonX/blob/main/README.md">English</a> · <a href="https://github.com/FlowLLM-AI/AxonX/blob/main/README_ZH.md">简体中文</a> ·
+  <a href="https://flowllm-ai.github.io/AxonX/en/">Documentation</a> · <a href="https://github.com/FlowLLM-AI/AxonX/blob/main/LICENSE">Apache 2.0</a>
+</p>
 
-## 单机启动
+AxonX runs quantitative research as a series of local tasks. Each execution keeps its inputs, reports and artifacts in a workspace. Open the **read-only Studio** to inspect progress, compare published accounts or trace a result back to the run that produced it.
 
-从源码安装需要 Python 3.12 和 Node.js 22.13 或更高的兼容版本。在仓库根目录构建页面并安装项目。使用已包含 Studio 的 wheel 时可直接启动服务。两种安装方式都会按 [pyproject.toml](pyproject.toml) 引入 `reme-ai[core]>=0.5.0,<0.6`。
+![The five A158 tasks write separate records. Studio reads the published backtest.](https://raw.githubusercontent.com/FlowLLM-AI/AxonX/main/docs/figure/axonx-research.svg)
 
-先在环境变量或未纳入版本管理的 `.env` 中设置 `AXONX_TOKEN`。示例将任务、日志和进程状态保存在 Git 忽略的 `.axonx/` 下。`workspace.root` 相对于启动目录解析。
+## What can I try?
+
+- **Inspect a run.** Start Studio without a data feed. A fresh workspace has an empty catalog. Run reports can appear before a result is ready.
+- **Repeat a backtest.** The included A158 strategy reads a published market snapshot, computes 158 features and trains LightGBM. Change Top N to reuse the saved ranking.
+- **Bring a strategy.** Register a task and report a curve or table. Studio renders the same report format across plugins.
+
+## Start Studio
+
+Use Python 3.12 or later. Pick **one** installation path.
+
+**Install with pip.** The wheel includes Studio.
 
 ```sh
+python -m pip install "axonx>=0.4,<0.5"
+```
+
+**Install from source.** This path also needs Node.js 22.13+ and npm. Run the remaining commands from the repository root.
+
+```sh
+git clone https://github.com/FlowLLM-AI/AxonX.git
+cd AxonX
 (cd studio && npm ci && npm run build)
-python -m pip install -e .
+python -m pip install -e ".[dev]"
+```
+
+**Terminal 1.** Set a private `AXONX_TOKEN` in both terminals, then start the service.
+
+```sh
 axonx start workspace.root=./.axonx/research
 ```
 
-打开 [Studio](http://127.0.0.1:8081/)，用户名为 `studio`，密码为 `AXONX_TOKEN` 的值。初次进入空工作区时没有结果。启动服务不会运行研究或训练。另开终端，使用相同的令牌查看执行记录。
+Open [Studio](http://127.0.0.1:8081/). Sign in as `studio` with your token as the password. Starting the service does not run training.
+
+**Terminal 2.** Look for `"ready": true` and, in a new workspace, two empty lists.
 
 ```sh
+axonx health_check --url http://127.0.0.1:8081
 axonx list_task_runs --url http://127.0.0.1:8081
 axonx list_studio_options --url http://127.0.0.1:8081
 ```
 
-远程 CLI 可通过 `AXONX_URL` 指定服务根地址，显式传入的 `--url` 优先。网页和远程 CLI 使用同一套 [HTTP 查询](docs/studio-components.md#四个查询)。默认只开放这四个查询和 `version`、`help`、`health_check`。持有令牌的人可以调用当前服务开放的全部 Job。
+## Run an experiment
 
-## 选择策略与工作区
+**No market data?** With a source install, run `python -m pytest tests/test_a158.py::test_research -q`. The test builds a temporary market, executes all five stages and verifies 25 daily observations. It leaves your Studio workspace unchanged.
 
-[studio.yaml](axonx/builtin/config/studio.yaml) 声明页面、读取组件和四个查询。[default.yaml](axonx/builtin/config/default.yaml) 继承这份配置并启用随包提供的 [a158](axonx/plugins/a158/plugin.yaml)。可使用 `config=studio` 或 `'plugins=[]'` 仅查看已有结果，保留通用查询。安装其他策略包后，先用 `axonx plugin list` 查看可发现的入口，再按名称选择需要加载的插件。显式提供的插件列表会替换配置里的选择。
-
-```sh
-axonx task help
-axonx task help name=a158_research
-axonx task 'plugins=["a158"]' help
-axonx start config=studio workspace.root=./.axonx/archive service.port=8082
-```
-
-两个实例默认各读自己的工作区。需要联查历史结果时，见[额外工作区和定时检查](docs/studio-components.md)。
-
-## 运行一次研究
-
-手动计算无需启动服务或提供令牌。将 `FINANCE_WORKSPACE` 指向含 `resource/tushare` 的行情工作区。已设的 `AXON_MARKET_ROOT` 会优先指定行情目录，详见[路径选择](docs/studio-components.md#配置与工作区)。日期使用真实有效的八位年月日。记录和产物写入 `workspace.root` 下的 `tasks/<task_name>/<task_id>/`。
+**With published partitions**, point `FINANCE_WORKSPACE` to the parent of `resource/tushare`. Check [the seven input tables](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/tushare.md) first. Use the same working directory as terminal 1.
 
 ```sh
+unset AXON_MARKET_ROOT
 export FINANCE_WORKSPACE=/path/to/finance-workspace
 axonx task workspace.root=./.axonx/research a158_research \
   batch=example start=20190101 cutoff=20240101 end=20241231 \
   'tops=[5,10,20]' rounds=100
 ```
 
-[五步研究](docs/axon-refactor.md)依次执行数据准备、训练、预测、选股和回测。任一步失败即停止，换成具体任务名即可单步重跑。只调整 `tops` 时，直接运行 `a158_backtest` 可复用已有排名。
+Each stage gets a separate ID. The last stage publishes the backtest. Open [Studio](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/studio.md) and choose the `example` batch. A158 illustrates a simplified close-price simulation with fees and trading constraints.
 
-A158 用截至当天收盘的行情计算 158 列特征，对训练截止日前已知的标签拟合 LightGBM。示例按收盘价模拟交易，处理停牌、复权、涨跌停和简化费用，提供全市场和沪深 300 的离线回测。
+## Develop a plugin
 
-## 开发插件
+Start with [one task](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/plugins.md). Follow the [task protocol](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/task-protocol.md) to publish reports or results. A plugin with all five offline stages gets a combined research command.
 
-在 Python 包的 `pyproject.toml` 中声明 `axonx.plugins` 入口，在入口指向的目录里放一份 [plugin.yaml](axonx/plugins/a158/plugin.yaml)。`backends` 列出直接声明任务的模块。任务实现、`run.report` 示例与结果格式见[展示协议](docs/task-protocol.md)，查找具体实现见[代码导航](docs/code-layout.md)。
+## Documentation
 
-## 开发与验证
+| Goal | Read |
+| --- | --- |
+| Get started | [Install](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/quickstart.md) · [Studio](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/studio.md) |
+| Research | [Inputs](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/tushare.md) · [Run A158](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/workflow.md) · [Check the account](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/backtest.md) |
+| Operate | [Queries](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/queries.md) · [Configuration](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/studio-components.md) · [Troubleshooting](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/troubleshooting.md) |
+| Understand | [Architecture](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/architecture.md) · [Protocol](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/task-protocol.md) |
 
-按[Studio 开发说明](studio/README.md)构建前端后，在项目根目录执行以下命令。测试使用合成行情。构建 wheel 时使用刚生成的 `axonx/static/`。
+## Development checks
+
+After the source install, use the [code map](https://github.com/FlowLLM-AI/AxonX/blob/main/docs/en/code-layout.md) to find the owner of each behavior. Build the [documentation site](https://github.com/FlowLLM-AI/AxonX/blob/main/website/README.md) separately from [Studio](https://github.com/FlowLLM-AI/AxonX/blob/main/studio/README.md).
 
 ```sh
-python -m pip install -e ".[dev]"
 ruff check axonx tests
 python -m pytest -q
 python -m pip wheel --no-deps --wheel-dir dist .
 ```
-
-[交互设计稿](docs/studio-design.md)和[离线原型](docs/studio-preview.html)只用于评审模拟页面。实际功能和链接格式见 [Studio 使用说明](studio/README.md#页面如何选择结果)。

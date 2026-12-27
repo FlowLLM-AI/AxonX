@@ -1,0 +1,17 @@
+{
+  "name": "axonx-docs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "node prepare.mjs && vitepress dev",
+    "build": "node prepare.mjs && vitepress build && node --test verify.test.mjs",
+    "preview": "vitepress preview",
+    "test": "node --test verify.test.mjs"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}
