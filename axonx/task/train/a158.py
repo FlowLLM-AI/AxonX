@@ -2,13 +2,13 @@ from hashlib import sha256
 
 import polars as pl
 from finance_mcp.utils.files import atomic
+from reme.app import register
 
 from ...schema.a158 import Plan
-from ..base import task
 from ..offline import OfflineTask
 
 
-@task("a158_train")
+@register("a158_train")
 class Train(OfflineTask):
     input_model = Plan
     stage = "train"

@@ -3,16 +3,17 @@ import subprocess
 import sys
 
 import pytest
+from reme.app import register
 from reme.app.components.daemon_client import BaseDaemonClient
 
 from axonx import Application
 from axonx.components.schedule import LocalDailyPlanner
-from axonx.task import BaseTask, task
+from axonx.task import BaseTask
 
 __all__ = ["Forecast"]
 
 
-@task("custom_forecast")
+@register("custom_forecast")
 class Forecast(BaseTask):
     stage = "online"
 

@@ -31,10 +31,11 @@ reme.app.BaseTask
 下面是一个只需要展示进度和曲线的任务。完整示例见 [A158](../axonx/task/plugin.yaml)。
 
 ```python
-from axonx.task import BaseTask, task
+from reme.app import register
+from axonx.task import BaseTask
 
 
-@task("example")
+@register("example")
 class Example(BaseTask):
     def compute(self, ctx, args, run):
         run.report("etl", rows=1200)
@@ -54,7 +55,7 @@ class Example(BaseTask):
 
 `run.report` 可以只传阶段名。关键字参数放进 `summary`，额外展示内容通过 `blocks` 描述。特征、权重等私有文件写到 `run.artifacts`。发布任务在 `run.directory` 构造 `Publication`，调用 `portfolio` 写账户后返回 `prepare()`，或直接返回 `rankings(...)`。后者的 `dimensions` 参数指定榜单分组列，例如 `("pool", "ema")`。基类负责校验和发布。没有正式结果时可返回空值。
 
-`@task` 统一任务名和存储目录。装饰器内部调用 `reme.app.register`。清单只列出直接声明实现的模块。只注册具体实现，公共基类不进入可执行任务列表。目录名取自已注册的任务名和执行 ID，不能由请求指定路径。
+`@register` 声明任务名。框架从 `TaskContext` 提供 `task_name`、`task_id`、`task_dir` 和 `schedule_name`。清单只列出直接声明实现的模块。只注册具体实现，公共基类不进入可执行任务列表。目录名取自已注册的任务名和执行 ID，不能由请求指定路径。
 
 ## 3. 同一协议下的两种任务
 

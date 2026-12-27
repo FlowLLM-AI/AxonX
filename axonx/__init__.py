@@ -1,8 +1,8 @@
 """Public contracts for research plugins."""
 
 from ._version import __version__
-from .app import Application
 from .components.result import Publication
+from .core.application import Application
 from .schema.report import Execution, Progress, TaskRecord
 from .task import BaseTask, Run
 

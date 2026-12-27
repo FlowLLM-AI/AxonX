@@ -1,12 +1,12 @@
 from finance_mcp.utils.files import atomic
+from reme.app import register
 
 from ...components.schedule.calendar import market
 from ...schema.a158 import Plan
-from ..base import task
 from ..offline import OfflineTask
 
 
-@task("a158_etl")
+@register("a158_etl")
 class ETL(OfflineTask):
     input_model = Plan
     stage = "etl"

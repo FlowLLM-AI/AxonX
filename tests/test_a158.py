@@ -12,11 +12,12 @@ import polars as pl
 import pytest
 from finance_mcp import Market
 from finance_mcp.utils.files import atomic
+from reme.app import register
 
 from axonx import Application
 from axonx.components.result.storage import reference, task_dir
 from axonx.schema.a158 import Plan
-from axonx.task import OFFLINE, OfflineTask, task
+from axonx.task import OFFLINE, OfflineTask
 from axonx.task.etl.dataset import TABLES, build
 from axonx.task.offline import research_chain
 
@@ -204,7 +205,7 @@ def test_numeric_dates_and_invalid_days():
 
 def test_manual_and_scheduled_runs_share_one_producer(tmp_path):
 
-    @task("sample_etl")
+    @register("sample_etl")
     class Sample(OfflineTask):
         stage = "etl"
         input_model = Plan
@@ -217,7 +218,9 @@ def test_manual_and_scheduled_runs_share_one_producer(tmp_path):
     def execute(schedule):
         ctx = SimpleNamespace(
             paths=SimpleNamespace(workspace=tmp_path),
+            task_name="sample_etl",
             task_id="timed" if schedule else "direct",
+            task_dir=tmp_path / "tasks" / "sample_etl" / ("timed" if schedule else "direct"),
             schedule_name=schedule,
             request=Plan(cutoff=20230101, end=20241231),
             check_cancelled=lambda: None,

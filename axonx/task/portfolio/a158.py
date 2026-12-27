@@ -1,11 +1,11 @@
 import polars as pl
+from reme.app import register
 
 from ...schema.a158 import Plan
-from ..base import task
 from ..offline import OfflineTask
 
 
-@task("a158_portfolio")
+@register("a158_portfolio")
 class Portfolio(OfflineTask):
     input_model = Plan
     stage = "portfolio"

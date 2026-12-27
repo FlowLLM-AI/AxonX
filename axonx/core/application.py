@@ -3,12 +3,12 @@
 from reme.app import Application as BaseApplication
 from reme.app import Settings
 
-from ._version import __version__
-from .components.schedule import local as planners
-from .components.studio import local as readers
-from .steps.schedule import clock
-from .steps.studio import data, options, runs
-from .task import OFFLINE, OfflineTask
+from .._version import __version__
+from ..components.schedule import local as planners
+from ..components.studio import local as readers
+from ..steps.schedule import clock
+from ..steps.studio import data, options, runs
+from ..task import OFFLINE, OfflineTask
 
 
 class ResearchSettings(Settings):

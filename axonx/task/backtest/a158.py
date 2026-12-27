@@ -1,13 +1,13 @@
 import polars as pl
+from reme.app import register
 
 from ...components.result import Publication
 from ...schema.a158 import Plan
-from ..base import task
 from ..offline import OfflineTask
 from .simulation import simulate
 
 
-@task("a158_backtest")
+@register("a158_backtest")
 class Backtest(OfflineTask):
     input_model = Plan
     stage = "backtest"

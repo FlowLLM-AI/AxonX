@@ -11,7 +11,7 @@ import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 from finance_mcp.utils.files import atomic
-from reme.app import FlowError
+from reme.app import FlowError, register
 from reme.app.components.daemon_client import LocalDaemonClient
 from reme.app.services import HttpService
 
@@ -22,7 +22,7 @@ from axonx.components.studio.local import LocalStudioReader
 from axonx.schema.report import TaskRecord
 from axonx.schema.result import Manifest, Selection
 from axonx.steps.studio.runs import TaskRunQuery
-from axonx.task import BaseTask, task
+from axonx.task import BaseTask
 
 
 def test_compare_union(tmp_path):
@@ -126,7 +126,7 @@ def test_group(tmp_path, monkeypatch):
 
 def test_minimal_task_and_errors(tmp_path):
 
-    @task("custom")
+    @register("custom")
     class Example(BaseTask):
         def compute(self, ctx, args, run):
             run.report(
@@ -144,10 +144,16 @@ def test_minimal_task_and_errors(tmp_path):
     ctx = SimpleNamespace(
         paths=SimpleNamespace(workspace=tmp_path), check_cancelled=lambda: None, report=lambda **kw: None
     )
+    ctx.task_name = "custom"
+    ctx.schedule_name = None
+    ctx.task_id = "success"
+    ctx.task_dir = task_dir(tmp_path, ctx.task_name, ctx.task_id)
     ctx.request = False
     result = Example().execute(ctx)
     assert result["status"] == "succeeded" and "strategy" not in result
     with pytest.raises(ValueError):
+        ctx.task_id = "failure"
+        ctx.task_dir = task_dir(tmp_path, ctx.task_name, ctx.task_id)
         ctx.request = True
         Example().execute(ctx)
     store = LocalResults(tmp_path)
@@ -459,7 +465,7 @@ def test_replaced_backtest_version_can_still_be_queried(tmp_path):
 
 def test_qualified_task_and_schedule_names_share_no_records(tmp_path, studio):
 
-    @task("forecast")
+    @register("forecast")
     class Forecast(BaseTask):
         def compute(self, ctx, args, run):
             run.report("forecast")

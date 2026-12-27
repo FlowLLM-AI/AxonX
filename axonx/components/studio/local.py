@@ -21,7 +21,7 @@ class LocalStudioReader(BaseStudioReader):
 
     async def _start(self):
         assert self.app is not None
-        here = self.app.paths.workspace
+        here = self.paths.workspace
         roots = [here, *((here / path).resolve() for path in self.settings.additional_workspaces)]
         self._stores = tuple(LocalResults(root) for root in dict.fromkeys(roots))
 

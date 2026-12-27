@@ -4,49 +4,34 @@ import asyncio
 from abc import ABC, abstractmethod
 from contextlib import nullcontext
 from datetime import UTC, datetime
-from uuid import uuid4
 
 from finance_mcp.utils.files import atomic
 from reme.app import BaseTask as FrameworkTask
-from reme.app import Request, register
+from reme.app import Request
 
 from ..components.result import LocalResults, Publication
-from ..components.result.storage import reference, segment, task_dir
+from ..components.result.storage import reference, task_dir
 from ..schema.report import Progress, TaskRecord
 
 OFFLINE = ("etl", "train", "predict", "portfolio", "backtest")
 
 
-def task(name):
-    """Choose the canonical name once for both registration and storage."""
-
-    def decorate(cls):
-        cls.task_name = segment(name)
-        return register(name)(cls)
-
-    return decorate
-
-
 class Run:
-    def __init__(self, ctx, name, dimensions):
+    def __init__(self, ctx, dimensions):
         self.ctx = ctx
         self.workspace = ctx.paths.workspace
-        registered = getattr(ctx, "task_name", name)
-        if registered.rsplit(".", 1)[-1] != name:
-            raise ValueError("Task registration and execution name disagree")
-        task_id = getattr(ctx, "task_id", None) or uuid4().hex
-        schedule = getattr(ctx, "schedule_name", None)
+        schedule = ctx.schedule_name
         self.record = TaskRecord(
             trigger="scheduled" if schedule else "manual",
             schedule_name=schedule,
-            task_name=registered,
-            task_id=task_id,
+            task_name=ctx.task_name,
+            task_id=ctx.task_id,
             status="running",
             updated=datetime.now(UTC),
             **dimensions,
         )
-        expected = task_dir(self.workspace, registered, task_id)
-        self.directory = getattr(ctx, "task_dir", expected)
+        expected = task_dir(self.workspace, ctx.task_name, ctx.task_id)
+        self.directory = ctx.task_dir
         if self.directory != expected:
             raise ValueError("Task registration and execution directory disagree")
         self.artifacts = self.directory / "artifacts"
@@ -90,7 +75,6 @@ class BaseTask(FrameworkTask, ABC):
     direct = True
     stage: str
     views = None
-    task_name: str
 
     def dimensions(self, args):
         return {}
@@ -100,7 +84,7 @@ class BaseTask(FrameworkTask, ABC):
 
     def execute(self, ctx):
         args = ctx.request
-        run = Run(ctx, self.task_name, self.dimensions(args))
+        run = Run(ctx, self.dimensions(args))
         run.save()
         try:
             if isinstance(args, Request):

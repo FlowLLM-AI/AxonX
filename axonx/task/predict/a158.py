@@ -1,13 +1,13 @@
 from hashlib import sha256
 
 import polars as pl
+from reme.app import register
 
 from ...schema.a158 import Plan
-from ..base import task
 from ..offline import OfflineTask
 
 
-@task("a158_predict")
+@register("a158_predict")
 class Predict(OfflineTask):
     input_model = Plan
     stage = "predict"

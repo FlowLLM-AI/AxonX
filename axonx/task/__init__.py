@@ -1,4 +1,4 @@
-from .base import OFFLINE, BaseTask, Run, task
+from .base import OFFLINE, BaseTask, Run
 from .offline import OfflineTask
 
-__all__ = ["OFFLINE", "BaseTask", "OfflineTask", "Run", "task"]
+__all__ = ["OFFLINE", "BaseTask", "OfflineTask", "Run"]

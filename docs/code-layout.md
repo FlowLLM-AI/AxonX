@@ -6,7 +6,7 @@
 
 | 想调整什么 | 从哪里读起 |
 | --- | --- |
-| 配置、启动检查和研究命令 | [应用入口](../axonx/app.py)继承 `reme.app.Application`，按[Studio 预设](../axonx/builtin/studio.yaml)和[默认选择](../axonx/builtin/default.yaml)加载 `axonx.plugins` 中的策略 |
+| 配置、启动检查和研究命令 | [应用入口](../axonx/core/application.py)继承 `reme.app.Application`，按[Studio 预设](../axonx/builtin/studio.yaml)和[默认选择](../axonx/builtin/default.yaml)加载 `axonx.plugins` 中的策略 |
 | 工作区与查询 | [读取组件](../axonx/components/studio/local.py)、[执行记录](../axonx/steps/studio/runs.py)、[结果列表](../axonx/steps/studio/options.py)、[详情](../axonx/steps/studio/data.py)。`list_schedules` 使用框架提供的 Step |
 | 定时提交 | [时钟 Step](../axonx/steps/schedule/clock.py) 将阶段解析为任务名。[计划器](../axonx/components/schedule/local.py) 核算资源，结合[交易日](../axonx/components/schedule/calendar.py)和[已发布信号](../axonx/components/schedule/storage.py)筛选候选任务 |
 | 执行与发布 | [任务基类](../axonx/task/base.py)、[产物交接](../axonx/task/offline.py)、[目录与锁](../axonx/components/result/storage.py)、[草稿校验](../axonx/components/result/writer.py)、[发布与恢复](../axonx/components/result/local.py) |

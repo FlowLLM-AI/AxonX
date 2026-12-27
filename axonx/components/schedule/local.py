@@ -63,7 +63,7 @@ class LocalDailyPlanner(BaseDailyPlanner):
 
     def candidates(self, now, targets):
         settings = self.settings
-        paths = self.app.paths
+        paths = self.paths
         day = now.strftime("%Y%m%d")
         clock = now.strftime("%H%M")
         signals = []
