@@ -10,11 +10,18 @@ from contextlib import contextmanager
 from hashlib import sha256
 
 from finance_mcp.utils.files import checked
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from ...schema.report import RunName
 
 _task_name = TypeAdapter(RunName)
+
+
+def validate_task_name(name: str) -> str:
+    try:
+        return _task_name.validate_python(name)
+    except ValidationError as exc:
+        raise ValueError(f"Invalid task name {name!r}: {exc.errors()[0]['msg']}") from None
 
 
 def segment(value):
@@ -24,7 +31,7 @@ def segment(value):
 
 
 def task_dir(workspace, name, task_id):
-    return checked(workspace, "tasks", _task_name.validate_python(name), segment(task_id))
+    return checked(workspace, "tasks", validate_task_name(name), segment(task_id))
 
 
 def _retry(operation):
@@ -56,7 +63,7 @@ def directories(root):
 
 def task_dirs(workspace, name=None, task_id=None):
     root = checked(workspace, "tasks")
-    parents = [checked(root, _task_name.validate_python(name))] if name else directories(root)
+    parents = [checked(root, validate_task_name(name))] if name else directories(root)
     for parent in parents:
         if task_id:
             yield checked(parent, segment(task_id))

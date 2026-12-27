@@ -47,6 +47,24 @@ assert not {"polars", "finance_mcp.components.tushare.store"} & sys.modules.keys
     subprocess.run([sys.executable, "-I", "-c", probe], check=True)
 
 
+@pytest.mark.parametrize(
+    "name, source", [("weekly report", None), ("x" * 96, "p" * 96)], ids=("short", "qualified")
+)
+def test_plan_checks_the_final_task_name(name, source):
+    class ResearchApp(Application):
+        @classmethod
+        def configure(cls, merged, registry):
+            registry.add(name, Forecast)
+            if source:
+                # Both segments fit individually, but the qualified name exceeds the record limit.
+                registry.add(name, Forecast, source=source)
+
+    with pytest.raises(ValueError, match="Invalid task name") as error:
+        ResearchApp.plan({"plugins": []})
+    public_name = f"{source}.{name}" if source else name
+    assert repr(public_name) in str(error.value)
+
+
 def test_clock_validates_only_the_stages_it_uses():
     with pytest.raises(ValueError, match="missing task for stage online"):
         Application.plan(clock_config("live"), managed=True)
