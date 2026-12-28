@@ -66,7 +66,12 @@ test('both READMEs show the self-contained English diagram and independent insta
     }
     assert.match(md, /docs\/figure\/axonx-research\.svg/)
     const quickstart = read('../docs/' + lang + '/quickstart.md')
+    const home = read('dist/' + lang + '/index.html')
+    const commands = [...home.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)]
+      .map(([, text]) => text.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'"))
+    assert.ok(commands.length > 0)
     for (const guide of [md, quickstart]) {
+      for (const command of commands) assert.ok(guide.includes(command), command)
       assert.match(guide, /^pip install axonx$[\s\S]*^git clone [\s\S]*npm run build[\s\S]*^pip install -e "\.\[dev\]"$/m)
     }
     for (const [, target] of md.matchAll(/(?:href="|src="|\]\()([^" )#]+)/g)) {

@@ -122,6 +122,12 @@
 .research-home .stages button[aria-pressed=true] { color: var(--vp-c-brand-1); border-color: currentColor; background: var(--vp-c-brand-soft); border-radius: 8px 8px 0 0; }
 .research-home .result { display: flex; align-items: center; gap: 24px; background: var(--vp-c-bg-alt); padding: 20px 24px; line-height: 1.55; }
 .research-home .result code { color: var(--artifact); font-size: 15px; font-weight: 620; min-width: 170px; }
+.research-home .start { padding: 36px 0; border-bottom: 1px solid var(--vp-c-divider); scroll-margin-top: 72px; }
+.research-home .installs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 22px; margin: 24px 0; }
+.research-home .start :is(h3, summary) { font-size: 18px; font-weight: 620; }
+.research-home .start :is(summary, a) { color: var(--vp-c-brand-1); cursor: pointer; }
+.research-home .start details { margin-bottom: 18px; }
+.research-home .start pre { padding: 16px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.65; background: var(--vp-c-bg-alt); border-radius: 8px; }
 .research-home .directory { display: grid; gap: 24px; grid-template-columns: repeat(5, 1fr); padding: 38px 0 58px; }
 .research-home .directory h2 { font-size: 17px; margin-bottom: 14px; }
 .research-home .directory a { display: block; color: var(--vp-c-text-2); font-size: 15px; margin: 9px 0; }

@@ -9,21 +9,31 @@
   <a href="https://flowllm-ai.github.io/AxonX/en/">Documentation</a> · <a href="https://github.com/FlowLLM-AI/AxonX/blob/main/LICENSE">Apache 2.0</a>
 </p>
 
-AxonX runs quantitative research as a series of local tasks. Each execution keeps its inputs, reports and artifacts in a workspace. Open the **read-only Studio** to inspect progress, compare published accounts or trace a result back to the run that produced it.
+## 💡 What is AxonX?
+
+A backtest produced a promising curve. Which market snapshot, model and stock ranking generated it?
+
+**AxonX** runs quantitative research as a sequence of local tasks. Each execution saves its inputs, reports and artifacts in a workspace. Open the **read-only Studio** to trace a published account back to the run that produced it. The included A158 strategy computes 158 features, trains LightGBM and ranks stocks for a backtest.
 
 ![The five A158 tasks write separate records. Studio reads the published backtest.](https://raw.githubusercontent.com/FlowLLM-AI/AxonX/main/docs/figure/axonx-research.svg)
 
-## What can I try?
+## ✨ Why use AxonX?
 
-- **Inspect a run.** Start Studio without a data feed. A fresh workspace has an empty catalog. Run reports can appear before a result is ready.
-- **Repeat a backtest.** The included A158 strategy reads a published market snapshot, computes 158 features and trains LightGBM. Change Top N to reuse the saved ranking.
-- **Bring a strategy.** Register a task and report a curve or table. Studio renders the same report format across plugins.
+| Research question | What to do in AxonX |
+| --- | --- |
+| What changed between runs? | Compare holdings, orders and net value in Studio, then follow execution IDs to the saved inputs. |
+| What happens if I hold 20 stocks instead of 10? | Keep the batch and model fixed. Reuse the saved ranking and rerun only the backtest with a different `tops` list. |
+| Can I use my own strategy? | Register a task and report a curve or table through the same interface as A158. Studio can display it without a custom page. |
 
-## Start Studio
+## 🚀 Quick start
 
-Use Python 3.12+ on Linux or macOS. On Windows, run the commands in WSL. Choose one installation path.
+Use Python 3.12+ on Linux or macOS, or WSL on Windows. You can start Studio and check the connection without market data.
 
-**Install with pip**
+### 1. Install AxonX
+
+Choose one method in terminal A.
+
+**Install from PyPI**
 
 The wheel includes Studio.
 
@@ -42,13 +52,15 @@ cd AxonX
 pip install -e ".[dev]"
 ```
 
+### 2. Start Studio
+
 Open two terminals in the same directory and activate the same Python environment. Run this line once in **each terminal** and enter the same private token at both prompts.
 
 ```sh
 export AXONX_TOKEN="$(python -c 'import getpass; print(getpass.getpass("AXONX_TOKEN "))')"
 ```
 
-**Terminal 1 · Start Studio**
+**Terminal A** · Start the service and leave it running.
 
 ```sh
 axonx start workspace.root=./.axonx/research
@@ -56,7 +68,7 @@ axonx start workspace.root=./.axonx/research
 
 Open [Studio](http://127.0.0.1:8081/). Sign in as `studio` with your token as the password. Starting the service does not run training.
 
-**Terminal 2 · Check the connection**
+### 3. Verify the service in terminal B
 
 Look for `"ready": true` and, in a new workspace, two empty lists.
 
@@ -66,11 +78,23 @@ axonx list_task_runs --url http://127.0.0.1:8081
 axonx list_studio_options --url http://127.0.0.1:8081
 ```
 
-## Run an experiment
+When you finish exploring, run `axonx daemon stop workspace.root=./.axonx/research` in the launch directory.
 
-**No market data?** With a source install, run `python -m pytest tests/test_a158.py::test_research -q`. The test builds a temporary market, executes all five stages and verifies 25 daily observations. It leaves your Studio workspace unchanged.
+## 🔬 Run an experiment
 
-**With published partitions**, point `AXON_MARKET_ROOT` directly to the market directory. Check [the seven input tables](https://flowllm-ai.github.io/AxonX/en/research/tushare) first. Use the same working directory as terminal 1.
+### Try A158 with synthetic data
+
+After installing from source, run this command in the repository root.
+
+```sh
+python -m pytest tests/test_a158.py::test_research -q
+```
+
+Look for `1 passed`. The test builds a temporary market, executes all five stages and verifies 25 daily observations. It leaves your Studio workspace unchanged.
+
+### Use a market snapshot
+
+Point `AXON_MARKET_ROOT` directly to the market directory. Check [the seven input tables](https://flowllm-ai.github.io/AxonX/en/research/tushare) first. Use the same working directory as terminal A.
 
 ```sh
 export AXON_MARKET_ROOT=/path/to/finance-workspace/resource/tushare

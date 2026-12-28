@@ -22,7 +22,7 @@ cd AxonX
 pip install -e ".[dev]"
 ```
 
-Both routes install `reme-ai[core]` and `finance-mcp`. Their exact constraints live in [pyproject.toml](../../pyproject.toml).
+Both routes install the ReMe 0.5 runtime (`reme-ai[core]`) and `finance-mcp`. Their exact constraints live in [pyproject.toml](../../pyproject.toml).
 
 ## Set up both terminals
 

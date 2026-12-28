@@ -22,7 +22,7 @@ cd AxonX
 pip install -e ".[dev]"
 ```
 
-两种方式都会安装 `reme-ai[core]` 和 `finance-mcp`。版本范围见 [pyproject.toml](../../pyproject.toml)。
+两种方式都会安装 ReMe 0.5 运行环境（`reme-ai[core]`）和 `finance-mcp`。版本范围见 [pyproject.toml](../../pyproject.toml)。
 
 ## 准备两个终端
 
