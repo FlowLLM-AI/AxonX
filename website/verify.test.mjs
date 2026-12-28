@@ -52,7 +52,9 @@ test('the guide, source link and language switch refer to the same page', () => 
       const body = read('dist/' + lang + '/' + route + '.html')
       assert.ok(body.includes(repository + '/blob/main/docs/' + lang + '/' + file + '.md'), file)
       const other = languages.find(key => key !== lang)
-      assert.ok(body.includes('href="' + base + other + '/' + route + '"'), file)
+      const locale = body.match(/<a class="locale" hreflang="([^"]+)" href="([^"]+)"/)
+      assert.equal(locale?.[1], other, file)
+      assert.equal(new URL(locale[2], url(lang + '/' + route + '.html')).pathname, base + other + '/' + route, file)
     }
   }
 })
@@ -67,9 +69,9 @@ test('both READMEs show the self-contained English diagram and independent insta
     assert.match(md, /docs\/figure\/axonx-research\.svg/)
     const quickstart = read('../docs/' + lang + '/quickstart.md')
     const home = read('dist/' + lang + '/index.html')
-    const commands = [...home.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)]
-      .map(([, text]) => text.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'"))
-    assert.ok(commands.length > 0)
+    const commands = [...home.matchAll(/<pre><code data-language="sh">([\s\S]*?)<\/code><\/pre>/g)]
+      .map(([, text]) => text.replace(/<\/?span[^>]*>/g, '').replaceAll('&amp;', '&').replaceAll('&quot;', '"').replace(/&#(?:39|x27);/g, "'"))
+    assert.equal(commands.length, 5)
     for (const guide of [md, quickstart]) {
       for (const command of commands) assert.ok(guide.includes(command), command)
       assert.match(guide, /^pip install axonx$[\s\S]*^git clone [\s\S]*npm run build[\s\S]*^pip install -e "\.\[dev\]"$/m)
@@ -100,9 +102,10 @@ test('each sidebar follows the current tab, including sections spanning multiple
       const expected = section.pages.map(([, route]) => base + lang + '/' + route)
       for (const [, route] of section.pages) {
         const body = read('dist/' + lang + '/' + route + '.html')
-        const sidebar = body.match(/<nav [^>]*id="VPSidebarNav"[^>]*>([\s\S]*?)<\/nav>/)?.[1]
+        const sidebar = body.match(/<nav class="sidebar"[^>]*>([\s\S]*?)<\/nav>/)?.[1]
         assert.ok(sidebar, route)
-        const links = [...sidebar.matchAll(/href="([^"]+)"/g)].map(match => match[1])
+        const links = [...sidebar.matchAll(/href="([^"]+)"/g)].map(match =>
+          new URL(match[1], url(lang + '/' + route + '.html')).pathname)
         assert.deepEqual(links, expected, route)
       }
     }

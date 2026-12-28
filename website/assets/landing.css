@@ -1,0 +1,26 @@
+.trace .diagram { max-width:980px }
+.trace img { width:100%; height:auto; display:block }
+.trace { text-align:center; background:var(--surface); padding:64px 0 }
+.trace h2 { margin-top:14px }
+.trace p { max-width:43em; margin:auto; line-height:1.8; color:var(--body) }
+.choices span { font:12px var(--mono); opacity:.8 }
+.panels [data-show] { display:flex; justify-content:center; align-items:center; gap:20px }
+.panels code { font-size:15px; color:var(--link) }
+.start { padding:72px 0 }
+.start p { color:var(--body); margin:12px 0 16px }
+.installs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); gap:28px; margin:34px 0 }
+.installs>div { min-width:0 }
+.start summary { cursor:pointer; font-weight:600; color:var(--link) }
+.start details { margin:22px 0; padding-block:20px; border-block:1px solid var(--border) }
+.directory { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:26px; padding:44px 0 70px; border-top:1px solid var(--border) }
+.directory h2 { font-size:18px; margin-bottom:18px }
+.directory a { display:block; font-size:15px; margin-top:10px; color:var(--muted) }
+.directory a:hover { color:var(--link) }
+@media(max-width:720px) {
+  .trace,.start { padding-block:42px }
+  .choices span { display:none }
+  .choices { flex-wrap:wrap; justify-content:center; border-radius:16px }
+  .choices button { font-size:13px; padding:9px }
+  .panels [data-show] { flex-direction:column; gap:8px; min-height:100px }
+  .directory { grid-template-columns:1fr 1fr }
+}
