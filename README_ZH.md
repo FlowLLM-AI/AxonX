@@ -28,7 +28,7 @@ AxonX 把一次量化研究拆成一组本地任务。每次执行都在工作�
 发布包已包含 Studio。
 
 ```sh
-python -m pip install "axonx>=0.4,<0.5"
+pip install axonx
 ```
 
 **从源码安装**
@@ -39,7 +39,7 @@ python -m pip install "axonx>=0.4,<0.5"
 git clone https://github.com/FlowLLM-AI/AxonX.git
 cd AxonX
 (cd studio && npm ci && npm run build)
-python -m pip install -e ".[dev]"
+pip install -e ".[dev]"
 ```
 
 在同一目录打开两个终端，激活同一个 Python 环境。**两个终端各执行一次**以下命令，按提示输入相同的私密令牌。
@@ -102,5 +102,5 @@ axonx task workspace.root=./.axonx/research a158_research \
 ```sh
 ruff check axonx tests
 python -m pytest -q
-python -m pip wheel --no-deps --wheel-dir dist .
+pip wheel --no-deps --wheel-dir dist .
 ```

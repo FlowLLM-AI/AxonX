@@ -65,7 +65,10 @@ test('both READMEs show the self-contained English diagram and independent insta
       assert.ok(md.includes('](' + url(lang + '/' + route + '.html') + ')'), name + ' → ' + route)
     }
     assert.match(md, /docs\/figure\/axonx-research\.svg/)
-    assert.match(md, /pip install "axonx[^"]+"[\s\S]*git clone[\s\S]*npm run build[\s\S]*pip install -e/)
+    const quickstart = read('../docs/' + lang + '/quickstart.md')
+    for (const guide of [md, quickstart]) {
+      assert.match(guide, /^pip install axonx$[\s\S]*^git clone [\s\S]*npm run build[\s\S]*^pip install -e "\.\[dev\]"$/m)
+    }
     for (const [, target] of md.matchAll(/(?:href="|src="|\]\()([^" )#]+)/g)) {
       if (!target.startsWith('http')) assert.ok(existsSync('../' + target), target)
     }

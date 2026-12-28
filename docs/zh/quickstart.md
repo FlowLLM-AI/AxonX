@@ -5,8 +5,8 @@
 ## 用 pip 安装
 
 ```sh
-python -m pip install "axonx>=0.4,<0.5"
-python -m pip show axonx
+pip install axonx
+pip show axonx
 ```
 
 发布包包含网页资源和 A158 插件，无需安装 Node.js。
@@ -19,7 +19,7 @@ python -m pip show axonx
 git clone https://github.com/FlowLLM-AI/AxonX.git
 cd AxonX
 (cd studio && npm ci && npm run build)
-python -m pip install -e ".[dev]"
+pip install -e ".[dev]"
 ```
 
 两种方式都会安装 `reme-ai[core]` 和 `finance-mcp`。版本范围见 [pyproject.toml](../../pyproject.toml)。

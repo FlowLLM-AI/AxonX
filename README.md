@@ -28,7 +28,7 @@ Use Python 3.12+ on Linux or macOS. On Windows, run the commands in WSL. Choose 
 The wheel includes Studio.
 
 ```sh
-python -m pip install "axonx>=0.4,<0.5"
+pip install axonx
 ```
 
 **Install from source**
@@ -39,7 +39,7 @@ This path also needs Node.js 22.13+ and npm. Run the remaining commands from the
 git clone https://github.com/FlowLLM-AI/AxonX.git
 cd AxonX
 (cd studio && npm ci && npm run build)
-python -m pip install -e ".[dev]"
+pip install -e ".[dev]"
 ```
 
 Open two terminals in the same directory and activate the same Python environment. Run this line once in **each terminal** and enter the same private token at both prompts.
@@ -102,5 +102,5 @@ After the source install, use the [code map](https://flowllm-ai.github.io/AxonX/
 ```sh
 ruff check axonx tests
 python -m pytest -q
-python -m pip wheel --no-deps --wheel-dir dist .
+pip wheel --no-deps --wheel-dir dist .
 ```

@@ -5,8 +5,8 @@ Use Python 3.12+ on Linux or macOS. On Windows, run the commands in WSL. Pick on
 ## Install with pip
 
 ```sh
-python -m pip install "axonx>=0.4,<0.5"
-python -m pip show axonx
+pip install axonx
+pip show axonx
 ```
 
 The wheel includes the browser assets and the A158 plugin. You can skip Node.js.
@@ -19,7 +19,7 @@ Install Node.js 22.13+ and npm. Build Studio before installing Python packages s
 git clone https://github.com/FlowLLM-AI/AxonX.git
 cd AxonX
 (cd studio && npm ci && npm run build)
-python -m pip install -e ".[dev]"
+pip install -e ".[dev]"
 ```
 
 Both routes install `reme-ai[core]` and `finance-mcp`. Their exact constraints live in [pyproject.toml](../../pyproject.toml).

@@ -14,7 +14,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "desk-example"
 version = "0.1.0"
-dependencies = ["axonx>=0.4,<0.5"]
+dependencies = ["axonx"]
 
 [project.entry-points."axonx.plugins"]
 desk = "desk"
@@ -39,7 +39,7 @@ backends:
 在已有 AxonX 的环境中，进入新插件的 `pyproject.toml` 所在目录执行下列命令。显式选择会替换默认的 A158。
 
 ```sh
-python -m pip install -e .
+pip install -e .
 axonx plugin list
 axonx task 'plugins=["desk"]' help name=example
 axonx task 'plugins=["desk"]' workspace.root=./.axonx/demo example

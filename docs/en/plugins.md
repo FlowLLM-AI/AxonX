@@ -14,7 +14,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "desk-example"
 version = "0.1.0"
-dependencies = ["axonx>=0.4,<0.5"]
+dependencies = ["axonx"]
 
 [project.entry-points."axonx.plugins"]
 desk = "desk"
@@ -39,7 +39,7 @@ Copy the Python example in [the protocol](task-protocol.md) into `desk/tasks/exa
 Run from the directory with the new `pyproject.toml` in your AxonX environment. Explicit selection replaces the default A158 selection.
 
 ```sh
-python -m pip install -e .
+pip install -e .
 axonx plugin list
 axonx task 'plugins=["desk"]' help name=example
 axonx task 'plugins=["desk"]' workspace.root=./.axonx/demo example
