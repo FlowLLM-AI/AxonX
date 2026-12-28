@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitepress'
 import { base, repository, sections } from '../navigation.mjs'
 
+const themeKey = 'axonx-theme'
+
 function locale(lang: 'en' | 'zh') {
   const zh = lang === 'zh'
   const groups = sections.map(section => ({
@@ -35,7 +37,19 @@ export default defineConfig({
   outDir: 'dist',
   title: 'AxonX',
   cleanUrls: true,
-  head: [['link', { rel: 'icon', href: base + 'axonx-icon.svg' }]],
+  appearance: { storageKey: themeKey },
+  head: [
+    ['link', { rel: 'icon', href: base + 'axonx-icon.svg' }],
+    ['script', {}, `try {
+      const key = '${themeKey}'
+      if (!localStorage.getItem(key)) localStorage.setItem(key, 'light')
+    } catch {}`],
+  ],
+  transformHead({ head }) {
+    // VitePress 1.6 uses its global key before hydration, even with a custom storageKey.
+    const check = head.find(([, attrs]) => attrs.id === 'check-dark-mode')
+    if (check?.[2]) check[2] = check[2].replace('vitepress-theme-appearance', themeKey)
+  },
   locales: { en: locale('en'), zh: locale('zh') },
   themeConfig: {
     ...locale('en').themeConfig,

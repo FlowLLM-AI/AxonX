@@ -6,7 +6,9 @@
   --vp-c-text-1: #162f49;
   --vp-c-text-2: #52677d;
   --vp-c-divider: #dce5ed;
-  --vp-sidebar-bg-color: #f8fafc;
+  color-scheme: light;
+  --vp-c-bg: #fff;
+  --vp-sidebar-bg-color: var(--vp-c-bg);
   --vp-sidebar-width: 256px;
   --gutter: clamp(18px, 3.5vw, 32px);
   --artifact: #294eb9;
