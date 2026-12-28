@@ -78,7 +78,7 @@ class LocalDailyPlanner(BaseDailyPlanner):
         elif not settings.close_start <= clock <= settings.close_end:
             return []
 
-        store = market(paths, self.app.settings.market_root)
+        store = market(self.app)
         if int(day) not in trading_days(store.snapshot(["trade_cal"])):
             return []
 

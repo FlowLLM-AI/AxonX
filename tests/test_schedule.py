@@ -3,11 +3,12 @@ import subprocess
 import sys
 
 import pytest
-from reme.app import register
+from reme.app import RuntimePlan, register
 from reme.app.components.daemon_client import BaseDaemonClient
 
 from axonx import Application
 from axonx.core.components.schedule import LocalDailyPlanner
+from axonx.core.schedule.calendar import market
 from axonx.core.tasks import BaseTask
 
 __all__ = ["Forecast"]
@@ -144,3 +145,29 @@ def test_resumed_schedule_charges_an_unfinished_task_once(monkeypatch, status):
     ]
     assert planner.pending(None, targets, active, "signals") == pending[1:]
     assert planner.pending(None, targets, active, "different") == pending[:1]
+
+
+def test_market_workspace_resolution_and_recovery(tmp_path, monkeypatch):
+    monkeypatch.delenv("AXON_MARKET_ROOT", raising=False)
+    monkeypatch.delenv("FINANCE_WORKSPACE", raising=False)
+    workspace = {"root": "research", "resource_dir": "raw"}
+    default = Application.plan({"workspace": workspace}, launch=tmp_path)
+    assert market(default).root == tmp_path / "finance/raw/tushare"
+
+    plan = Application.plan({"workspace": {**workspace, "market_root": "../archive"}}, launch=tmp_path)
+    restored = RuntimePlan.restore(Application, plan.payload)
+    assert market(restored).root == tmp_path / "archive"
+    assert restored.snapshot("a158_etl") != default.snapshot("a158_etl")
+
+    monkeypatch.setenv("FINANCE_WORKSPACE", str(tmp_path / "published"))
+    assert market(restored).root == tmp_path / "published/raw/tushare"
+    monkeypatch.setenv("AXON_MARKET_ROOT", str(tmp_path / "explicit"))
+    assert market(restored).root == tmp_path / "explicit"
+    with pytest.raises(ValueError, match="app"):
+        Application.plan({"app": {"market_root": "old"}})
+
+
+@pytest.mark.parametrize("value", ["", "  ", "bad\x00path"])
+def test_invalid_market_directory_does_not_select_another_archive(value):
+    with pytest.raises(ValueError, match="market_root"):
+        Application.plan({"workspace": {"market_root": value}})

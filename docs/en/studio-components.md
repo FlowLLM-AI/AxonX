@@ -9,8 +9,6 @@ Set `AXONX_TOKEN` as in the [installation guide](quickstart.md). Stop any servic
 ```yaml
 workspace:
   root: ./.axonx/research
-
-app:
   market_root: ../market/tushare
 
 components:
@@ -21,7 +19,7 @@ components:
           - ../archive
 ```
 
-The primary workspace path is relative to the launch directory. Relative market and extra workspace paths resolve from the primary workspace. This example grants read access to a sibling archive. Tasks still write to the primary workspace. A query cannot supply a filesystem path. See [market path precedence](tushare.md).
+A relative `workspace.root` resolves from the launch directory. Relative paths in `workspace.market_root` and the reader's `additional_workspaces` resolve from that workspace. This example grants read access to a sibling archive. Tasks still write to the primary workspace. A query cannot supply a filesystem path. See [market path precedence](tushare.md).
 
 A manual task runs in a separate process. Give it the same workspace and site settings explicitly. To inspect the A158 command, run `axonx task config=default,./site.yaml help name=a158_research`.
 

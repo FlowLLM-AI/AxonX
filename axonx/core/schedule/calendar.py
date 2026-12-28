@@ -2,15 +2,17 @@ import os
 from pathlib import Path
 
 
-def market(paths, market_root=None):
+def market(ctx):
     from finance_mcp import Market
 
     if "AXON_MARKET_ROOT" in os.environ:
-        return Market(Path(os.environ["AXON_MARKET_ROOT"]))
-    if market_root and not os.environ.get("FINANCE_WORKSPACE"):
-        return Market((paths.workspace / market_root).resolve())
-    workspace = Path(os.environ.get("FINANCE_WORKSPACE") or paths.workspace.parent / "finance")
-    return Market(workspace / paths.resource_dir / "tushare")
+        return Market(os.environ["AXON_MARKET_ROOT"])
+    paths = ctx.paths
+    if workspace := os.environ.get("FINANCE_WORKSPACE"):
+        return Market(Path(workspace) / paths.resource_dir / "tushare")
+    if root := ctx.config.workspace.market_root:
+        return Market(paths.workspace / root)
+    return Market(paths.workspace.parent / "finance" / paths.resource_dir / "tushare")
 
 
 def minute_slots(slot):

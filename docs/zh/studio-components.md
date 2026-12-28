@@ -9,8 +9,6 @@
 ```yaml
 workspace:
   root: ./.axonx/research
-
-app:
   market_root: ../market/tushare
 
 components:
@@ -21,14 +19,7 @@ components:
           - ../archive
 ```
 
-读取器默认只查看当前工作区。上例还明确允许读取同一父目录下的 `archive`。`workspace.root` 相对于启动目录解析。`additional_workspaces` 和 `app.market_root` 的相对路径以工作区为基准，绝对路径直接使用。额外授权只影响查询，任务继续写入当前工作区。查询请求无法指定文件系统路径。
-
-[行情目录](../../axonx/core/schedule/calendar.py)按下列顺序选取第一个已配置的来源。
-
-1. `AXON_MARKET_ROOT` 直接指向行情目录。
-2. 非空的 `FINANCE_WORKSPACE` 下的 `<workspace.resource_dir>/tushare`，默认是 `resource/tushare`。
-3. `app.market_root` 指定的目录。
-4. 工作区同级的 `finance/<workspace.resource_dir>/tushare`。
+读取器默认只查看当前工作区。上例还明确允许读取同一父目录下的 `archive`。`workspace.root` 相对于启动目录解析。`additional_workspaces` 和 `workspace.market_root` 的相对路径以工作区为基准，绝对路径直接使用。额外授权只影响查询，任务继续写入当前工作区。查询请求无法指定文件系统路径。行情目录的选择顺序见[行情快照](tushare.md)。
 
 手动任务单独运行，需明确传入相同的工作区和站点配置。可先执行 `axonx task config=default,./site.yaml help name=a158_research` 检查 A158 命令。
 

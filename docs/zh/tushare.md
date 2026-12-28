@@ -5,8 +5,8 @@
 A158 读取 finance-mcp 已经发布的分区，不负责下载行情。[路径解析器](../../axonx/core/schedule/calendar.py)按以下优先级选择目录。
 
 1. `AXON_MARKET_ROOT` 直接指向行情目录。要测试其他来源，需同时从当前终端和启动目录的 `.env` 中移除该变量。把它设为空字符串仍会命中这一项。
-2. 非空的 `FINANCE_WORKSPACE` 指向工作区，默认向下查找 `resource/tushare`。
-3. `app.market_root` 可使用相对于 AxonX 工作区的路径。
+2. 非空的 `FINANCE_WORKSPACE` 指向工作区，读取其下的 `<workspace.resource_dir>/tushare`，默认为 `resource/tushare`。
+3. `workspace.market_root` 支持绝对路径和相对于 AxonX 工作区的路径。省略或设为 `null` 会继续查找下一项。空字符串会报错。
 4. 最后查找工作区同级的 `finance` 目录，使用相同的资源布局。
 
 ## 核对七张表

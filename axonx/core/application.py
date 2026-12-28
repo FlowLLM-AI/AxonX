@@ -1,7 +1,8 @@
 """AxonX assembles Studio, scheduling and the selected strategy plugins."""
 
+from pydantic import Field, field_validator
 from reme.app import Application as BaseApplication
-from reme.app import Settings
+from reme.app import RuntimeConfig, Workspace
 
 from .._version import __version__
 from .components.schedule import local as planners
@@ -12,8 +13,19 @@ from .steps.studio import data, options, runs
 from .tasks import OFFLINE, BaseTask, OfflineTask
 
 
-class ResearchSettings(Settings):
+class ResearchWorkspace(Workspace):
     market_root: str | None = None
+
+    @field_validator("market_root")
+    @classmethod
+    def market_directory(cls, value):
+        if value is not None and (not value.strip() or "\x00" in value):
+            raise ValueError("expected a market directory path or null")
+        return value
+
+
+class ResearchConfig(RuntimeConfig):
+    workspace: ResearchWorkspace = Field(default_factory=ResearchWorkspace)
 
 
 class Application(BaseApplication):
@@ -22,7 +34,7 @@ class Application(BaseApplication):
     version = __version__
     defaults = "axonx:builtin/config/default.yaml"
     web_assets = "axonx:static"
-    settings_model = ResearchSettings
+    config_model = ResearchConfig
     backends = (readers, planners, data, options, runs, clock)
 
     @classmethod
