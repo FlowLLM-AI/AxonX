@@ -1,6 +1,6 @@
-from reme.app import register
+from reme_app import register
 
-from ...schema.result import Selection
+from ...schema import Selection
 from .base import StudioStep
 
 

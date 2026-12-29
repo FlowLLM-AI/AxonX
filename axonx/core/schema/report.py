@@ -3,10 +3,10 @@
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, TypeAdapter, ValidationError, model_validator
-from reme.app import Request
+from reme_app import Request
 
 Key = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,96}$")]
-RunName = Annotated[str, Field(max_length=192, pattern=r"^[a-zA-Z0-9_-]{1,96}(\.[a-zA-Z0-9_-]{1,96})*$")]
+ScheduleName = Annotated[str, Field(max_length=192, pattern=r"^[a-zA-Z0-9_-]{1,96}(\.[a-zA-Z0-9_-]{1,96})*$")]
 Slot = Annotated[str, Field(pattern=r"^([01]\d|2[0-3])[0-5]\d$")]
 Trigger = Literal["manual", "scheduled"]
 Label = Annotated[str, Field(min_length=1, max_length=120, pattern=r"^[^<>\r\n]+$")]
@@ -83,10 +83,11 @@ class Progress(Request):
 
 class Execution(Request):
     protocol_version: Literal[1] = 1
-    task_name: RunName
+    task_name: Key
     task_id: Key
+    parent_task_id: Key | None = None
     trigger: Trigger = "manual"
-    schedule_name: RunName | None = None
+    schedule_name: ScheduleName | None = None
     status: Literal["running", "succeeded", "failed", "cancelled", "unknown"]
     updated: AwareDatetime
     strategy: Key | None = None

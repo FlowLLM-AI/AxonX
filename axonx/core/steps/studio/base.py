@@ -1,8 +1,8 @@
 import asyncio
 
-from reme.app import BaseStep, Ref
+from reme_app import BaseStep, Ref
 
-from ...components.studio.base import BaseStudioReader
+from ...components.studio import BaseStudioReader
 
 
 class StudioStep(BaseStep):

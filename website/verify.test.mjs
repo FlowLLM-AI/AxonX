@@ -54,7 +54,12 @@ test('the guide, source link and language switch refer to the same page', () => 
       const other = languages.find(key => key !== lang)
       const locale = body.match(/<a class="locale" hreflang="([^"]+)" href="([^"]+)"/)
       assert.equal(locale?.[1], other, file)
-      assert.equal(new URL(locale[2], url(lang + '/' + route + '.html')).pathname, base + other + '/' + route, file)
+      const current = url(lang + '/' + route + '.html')
+      const alternate = base + other + '/' + route
+      assert.equal(new URL(locale[2], current).pathname, alternate, file)
+      const translations = [...body.matchAll(/<a [^>]*href="([^"]+)"/g)]
+        .filter(([, href]) => new URL(href, current).pathname === alternate)
+      assert.equal(translations.length, 1, file)
     }
   }
 })

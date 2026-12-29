@@ -13,7 +13,7 @@
 
 看到一条回测净值曲线，怎样查清它用了哪份行情、哪个模型、哪一天的股票排名？
 
-**AxonX** 把一次量化研究拆成一组本地任务，每次执行都在工作区保存输入、报告和产物。打开**只读 Studio**，就能从一个已发布的账户查回生成它的那次执行。内置 A158 策略会计算 158 列特征，训练 LightGBM，生成股票排名并回测。
+**AxonX** 把一次量化研究拆成一组本地任务，每个阶段都在工作区保存输入、报告和产物。打开**只读 Studio**，就能从一个已发布的账户查回生成它的那次执行。内置 A158 策略会计算 158 列特征，训练 LightGBM，生成股票排名并回测。
 
 ![A158 五个任务分别保留执行记录，回测发布后可在 Studio 查询。](https://raw.githubusercontent.com/FlowLLM-AI/AxonX/main/docs/figure/axonx-research.svg)
 
@@ -107,7 +107,7 @@ axonx task workspace.root=./.axonx/research a158_research \
 
 ## 开发插件
 
-先写[一个任务](https://flowllm-ai.github.io/AxonX/zh/plugins/management)，再按[展示协议](https://flowllm-ai.github.io/AxonX/zh/reference/task-contracts)上报进度或发布结果。如需组合研究命令，五个离线阶段各提供一个可直接执行的任务，并使用相同的输入结构。
+先写[一个任务](https://flowllm-ai.github.io/AxonX/zh/plugins/management)，再按[展示协议](https://flowllm-ai.github.io/AxonX/zh/reference/task-contracts)上报进度或发布结果。如需用一条命令跑完研究，注册一个父任务，在同一进程中把研究计划依次传给五个阶段。
 
 ## 文档
 

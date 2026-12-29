@@ -17,7 +17,9 @@
 ## 当前的任务继承关系
 
 ```text
-reme.app.BaseTask
+reme_app.BaseTask
+├── axonx.core.tasks.ResearchTask      依次调用子任务
+│   └── a158_research                  A158 研究父任务
 └── axonx.BaseTask                    执行记录、报告、发布
     ├── axonx.core.tasks.OfflineTask   批次锁、阶段先后、上游产物
     │   └── A158 的五个离线任务
@@ -26,12 +28,16 @@ reme.app.BaseTask
 
 框架用 `input_model` 校验输入并同步调用 `execute(ctx)`。AxonX 管理记录与发布，具体任务继承 [BaseTask](../../axonx/core/tasks/base.py) 实现 `compute(self, ctx, args, run)`。参与[五步离线研究](architecture.md)的任务继承 [OfflineTask](../../axonx/core/tasks/offline.py) 实现 `execute_stage(self, ctx, args, run, info)`。长计算定期调用 `ctx.check_cancelled()`。
 
-执行记录中的 `trigger` 为 `manual` 或 `scheduled`，后者同时记录 `schedule_name`。`list_task_runs` 可按这两个字段筛选。多个插件声明同名任务或时间表时，记录和查询都保留来源，例如 `demo.forecast` 与 `demo.daily`。
+从 `axonx.core.tasks` 导入 `OfflineTask` 和 `ResearchTask`。自定义调度策略时，从 `axonx.core.components.schedule` 导入 `BaseDailyPlanner`。如果只需补充配置并沿用本地调度规则，可以继承同一包中的 `LocalDailyPlanner` 和 `PlannerSettings`。
+
+执行记录中的 `task_name` 使用注册短名，例如 `a158_train`。各插件的任务名不能重复。`trigger` 为 `manual` 或 `scheduled`，后者同时记录调度来源。配置中的时间表使用短名 `intraday`，查询执行记录时用 `list_schedules` 返回的 `full_name`，例如 `axonx list_task_runs trigger=scheduled schedule_name=app.intraday`。
+
+[研究父任务](../../axonx/core/tasks/research.py)通过 `ctx.run_task()` 调用各阶段。宿主在启动前解析行情目录，父任务与 ETL 通过 `ctx.inputs["market_root"]` 读取。子任务在记录中用 `parent_task_id` 标明父任务，直接运行阶段时省略该字段。
 
 下面的任务只报告进度和曲线。把它保存为插件包中的 `tasks/example.py`，在 `plugin.yaml` 的 `backends` 中列出 `tasks.example`。任务基类从宿主导入。完整的离线策略示例见 [A158](../../axonx/plugins/a158/plugin.yaml)。
 
 ```python
-from reme.app import register
+from reme_app import register
 from axonx import BaseTask
 
 

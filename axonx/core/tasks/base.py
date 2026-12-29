@@ -6,12 +6,12 @@ from contextlib import nullcontext
 from datetime import UTC, datetime
 
 from finance_mcp.core.files import atomic
-from reme.app import BaseTask as FrameworkTask
-from reme.app import Request
+from reme_app import BaseTask as FrameworkTask
+from reme_app import Request
 
 from ..result import LocalResults, Publication
 from ..result.storage import reference, task_dir
-from ..schema.report import Progress, TaskRecord
+from ..schema import Progress, TaskRecord
 
 OFFLINE = ("etl", "train", "predict", "portfolio", "backtest")
 
@@ -26,6 +26,7 @@ class Run:
             schedule_name=schedule,
             task_name=ctx.task_name,
             task_id=ctx.task_id,
+            parent_task_id=ctx.parent_task_id,
             status="running",
             updated=datetime.now(UTC),
             **dimensions,
@@ -71,7 +72,6 @@ class Run:
 
 class BaseTask(FrameworkTask, ABC):
     input_model = Request
-    env = ("FINANCE_WORKSPACE", "AXON_MARKET_ROOT")
     direct = True
     stage: str
     views = None

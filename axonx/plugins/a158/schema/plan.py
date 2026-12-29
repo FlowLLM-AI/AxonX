@@ -2,7 +2,7 @@ from datetime import date
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
-from reme.app import Request
+from reme_app import Request
 
 
 class Plan(Request):

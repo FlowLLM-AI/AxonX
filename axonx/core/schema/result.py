@@ -3,9 +3,9 @@
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
-from reme.app import Request
+from reme_app import Request
 
-from .report import Display, Key, Label, RunName, Scalar, Slot
+from .report import Display, Key, Label, Scalar, Slot
 
 Version = Annotated[str, Field(pattern="^[0-9a-f]{32}$")]
 View = Literal["backtest", "online", "comparison"]
@@ -27,7 +27,7 @@ class Filter(Display):
 
 class Manifest(Request):
     protocol_version: Literal[1] = 1
-    task_name: RunName
+    task_name: Key
     task_id: Key
     version: Version
     view: View

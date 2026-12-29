@@ -22,7 +22,7 @@ cd AxonX
 pip install -e ".[dev]"
 ```
 
-两种方式都会安装 ReMe 0.5 运行环境（`reme-ai[core]`）和 `finance-mcp`。版本范围见 [pyproject.toml](../../pyproject.toml)。
+两种方式都会安装 `reme-app==0.1.0` 和 `finance-mcp`。版本范围见 [pyproject.toml](../../pyproject.toml)。
 
 ## 准备两个终端
 
@@ -50,4 +50,4 @@ axonx list_studio_options --url http://127.0.0.1:8081
 
 等到 `"ready": true`。新目录的两次查询都返回 `[]`。已有工作区时，在终端一填入它的绝对路径。客户端 URL 用来选择服务，数据目录由服务决定。
 
-接下来可以[看懂 Studio](studio.md)或[运行一次研究](workflow.md)。完成后用 Ctrl+C 结束前台服务。
+如果工作区为空，可以[运行一次研究](workflow.md)生成结果。完成后用 Ctrl+C 结束前台服务。

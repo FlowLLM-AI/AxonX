@@ -12,13 +12,13 @@ import polars as pl
 import pytest
 from finance_mcp import Market
 from finance_mcp.core.files import atomic
-from reme.app import register
+from reme_app import register
 
 from axonx import Application
-from axonx.core.result.storage import reference, task_dir
-from axonx.core.tasks import OFFLINE, OfflineTask
-from axonx.core.tasks.offline import research_chain
-from axonx.plugins.a158.schema.plan import Plan
+from axonx.core.result import reference
+from axonx.core.result.storage import task_dir
+from axonx.core.tasks import OFFLINE, OfflineTask, research_chain
+from axonx.plugins.a158.schema import Plan
 from axonx.plugins.a158.tasks.etl.dataset import TABLES, build
 
 
@@ -123,17 +123,22 @@ def test_research(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="Missing open session"):
         build(snap, days[-1])
 
-    rows = execute()
-    assert [r["name"] for r in rows] == ["a158_" + name for name in OFFLINE]
+    execute(cutoff="invalid", expect_failure=True)
+    assert not (workspace / "tasks").exists()
+
+    parent = execute()
+    rows = parent["result"]
+    assert {row["parent_task_id"] for row in rows} == {parent["task_id"]}
+    assert [r["task_name"] for r in rows] == ["a158_" + name for name in OFFLINE]
     assert len({r["task_id"] for r in rows}) == 5
     assert not (workspace / "daemon").exists()
-    result = rows[-1]["result"]
+    result = rows[-1]
     assert "reports" not in result
     assert result["status"] == "succeeded"
 
     async def query():
         async with Application(workspace={"root": str(workspace)}) as app:
-            assert set(app.registry.backends("task")) == {"a158_" + name for name in OFFLINE}
+            assert set(app.registry.backends("task")) == {"a158_" + name for name in (*OFFLINE, "research")}
             (entry,) = (await app.call("list_studio_options")).answer
             assert entry["version"] == result["version"]
             assert all("ema" not in option for option in entry["choices"])
@@ -148,6 +153,7 @@ def test_research(tmp_path, monkeypatch):
             ).answer
             assert report["trigger"] == "manual"
             assert report["stage"] == "backtest"
+            assert report["parent_task_id"] == parent["task_id"]
             (etl,) = (await app.call("list_task_runs", include_reports=True, task_name="a158_etl")).answer
             assert etl["reports"][-1]["summary"]["feature_count"] == 158
             assert len((await app.call("list_task_runs", trigger="manual")).answer) == 5
@@ -158,9 +164,9 @@ def test_research(tmp_path, monkeypatch):
             ).success
 
     asyncio.run(query())
-    reused = execute()
-    assert [r["result"]["reused_from"] for r in reused] == [r["task_id"] for r in rows]
-    assert reused[-1]["result"]["version"] == rows[-1]["result"]["version"]
+    reused = execute()["result"]
+    assert [r["reused_from"] for r in reused] == [r["task_id"] for r in rows]
+    assert reused[-1]["version"] == rows[-1]["version"]
     assert not (workspace / "tasks/.index").exists()
 
     assert execute("a158_backtest")["result"]["reused_from"] == rows[-1]["task_id"]
@@ -177,7 +183,6 @@ def test_research(tmp_path, monkeypatch):
 
 
 def test_research_rejects_ambiguous_producers(tmp_path):
-
     plan = SimpleNamespace(family="a158", batch="trial", slot="1500")
     row = {"strategy": "a158", "batch": plan.batch, "slot": plan.slot, "status": "succeeded", "stage": "etl"}
     first, second = [task_dir(tmp_path, "a158_etl", key) for key in ("first", "second")]
@@ -193,7 +198,6 @@ def test_research_rejects_ambiguous_producers(tmp_path):
 
 
 def test_numeric_dates_and_invalid_days():
-
     for name in ("start", "cutoff", "end"):
         options = Plan.model_json_schema()["properties"][name]["anyOf"]
         assert {o["type"] for o in options} == {"string", "integer"}
@@ -204,7 +208,6 @@ def test_numeric_dates_and_invalid_days():
 
 
 def test_manual_and_scheduled_runs_share_one_producer(tmp_path):
-
     @register("sample_etl")
     class Sample(OfflineTask):
         stage = "etl"
@@ -222,6 +225,7 @@ def test_manual_and_scheduled_runs_share_one_producer(tmp_path):
             task_id="timed" if schedule else "direct",
             task_dir=tmp_path / "tasks" / "sample_etl" / ("timed" if schedule else "direct"),
             schedule_name=schedule,
+            parent_task_id=None,
             request=Plan(cutoff=20230101, end=20241231),
             check_cancelled=lambda: None,
             report=lambda **kw: None,
@@ -230,7 +234,7 @@ def test_manual_and_scheduled_runs_share_one_producer(tmp_path):
         return Sample().execute(ctx)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        rows = list(pool.map(execute, [None, "daily"]))
+        rows = list(pool.map(execute, [None, "app.daily"]))
     assert {r["trigger"] for r in rows} == {"manual", "scheduled"}
     (producer,) = [r for r in rows if "reused_from" not in r]
     (reuse,) = [r for r in rows if "reused_from" in r]

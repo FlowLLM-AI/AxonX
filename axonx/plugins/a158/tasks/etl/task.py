@@ -1,10 +1,10 @@
 from finance_mcp.core.files import atomic
-from reme.app import register
+from reme_app import register
 
-from axonx.core.schedule.calendar import market
-from axonx.core.tasks.offline import OfflineTask
+from axonx.core.schedule import market
+from axonx.core.tasks import OfflineTask
 
-from ...schema.plan import Plan
+from ...schema import Plan
 
 
 @register("a158_etl")
@@ -17,7 +17,7 @@ class ETL(OfflineTask):
         from .dataset import TABLES, build
         from .features import FEATURES
 
-        snap = market(ctx).snapshot(TABLES, end=args.end)
+        snap = market(ctx.inputs["market_root"]).snapshot(TABLES, end=args.end)
         frame, quotes = build(snap, args.end)
         frame.write_parquet(run.artifacts / "features.parquet")
         quotes.write_parquet(run.artifacts / "quotes.parquet")

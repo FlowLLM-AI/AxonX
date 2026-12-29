@@ -6,10 +6,14 @@ Protocol version 1. Use [TaskRecord](../../axonx/core/schema/report.py) to descr
 
 [BaseTask](../../axonx/core/tasks/base.py) derives from the framework task and owns status, reports and publication. Implement `compute(self, ctx, args, run)`. A strategy that joins the five-stage research command subclasses [OfflineTask](../../axonx/core/tasks/offline.py) and implements `execute_stage(self, ctx, args, run, info)`. Long operations should call `ctx.check_cancelled()`.
 
+Import `OfflineTask` and `ResearchTask` from `axonx.core.tasks`. For a custom planner, import `BaseDailyPlanner` from `axonx.core.components.schedule`. To reuse the local scheduling rules with additional settings, subclass `LocalDailyPlanner` and `PlannerSettings` from the same package.
+
+The [research parent](../../axonx/core/tasks/research.py) derives directly from `reme_app.BaseTask`. It passes the plan to each stage with `ctx.run_task()`. The host resolves the market path before launch and provides it to the parent and ETL stage through `ctx.inputs["market_root"]`. A stage records the parent ID in `parent_task_id` when called this way. A direct stage run omits that field.
+
 Save this task as `tasks/example.py` in [the example package](plugins.md). Its manifest lists `tasks.example`. Register the concrete class in its defining module.
 
 ```python
-from reme.app import register
+from reme_app import register
 from axonx import BaseTask
 
 
@@ -36,6 +40,8 @@ Keyword fields become a summary. Use `blocks` for metrics, curves and tables. St
 ## Read execution records
 
 The following examples omit the transport envelope. A single execution requires a task name, ID, state and update time. Times include an offset.
+
+Use the registered short name for `task_name`, such as `a158_train`. A scheduled run also records the schedule owner. For a schedule configured as `intraday`, use the `full_name` returned by `list_schedules` when filtering runs, for example `axonx list_task_runs trigger=scheduled schedule_name=app.intraday`.
 
 ```json
 {

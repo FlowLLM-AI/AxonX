@@ -5,6 +5,7 @@
 | Question | Open | Check |
 | --- | --- | --- |
 | How does a strategy load? | [Host](../../axonx/core/application.py) · [entry point](../../pyproject.toml) · [manifest](../../axonx/plugins/a158/plugin.yaml) | `axonx plugin list` and `axonx task help` |
+| How do stages run together? | [A158 parent](../../axonx/plugins/a158/tasks/research.py) · [stage calls](../../axonx/core/tasks/research.py) | [Workflow](workflow.md) |
 | What built this result? | [Task](../../axonx/core/tasks/base.py) · [lineage](../../axonx/core/tasks/offline.py) | [A158 tests](../../tests/test_a158.py) |
 | Which results are visible? | [Publication](../../axonx/core/result/writer.py) · [commit and recovery](../../axonx/core/result/local.py) · [reader](../../axonx/core/components/studio/local.py) | [Query tests](../../tests/test_queries.py) |
 | When does a task launch? | [Clock](../../axonx/core/steps/clock.py) · [planner](../../axonx/core/components/schedule/local.py) | [Schedule tests](../../tests/test_schedule.py) |

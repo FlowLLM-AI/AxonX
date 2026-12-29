@@ -64,6 +64,7 @@ export type Block = Display &
   );
 export type Report = {
   task_id: string;
+  parent_task_id?: string;
   task_name: string;
   trigger: "manual" | "scheduled";
   schedule_name?: string;

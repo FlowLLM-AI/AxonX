@@ -1,15 +1,17 @@
 from pydantic import Field
-from reme.app import Request, register
+from reme_app import Request, register
 
-from ...schema.report import Key, RunName, Slot, Trigger
+from ...schema.report import Key, ScheduleName, Slot, Trigger
 from .base import StudioStep
 
 
 class TaskRunQuery(Request):
-    task_name: RunName | None = Field(None, description="Registered task name, qualified when ambiguous.")
+    task_name: Key | None = Field(None, description="Registered task short name.")
     task_id: Key | None = Field(None, description="ID of a single execution.")
     trigger: Trigger | None = Field(None, description="How the run started.")
-    schedule_name: RunName | None = Field(None, description="Schedule that submitted the task.")
+    schedule_name: ScheduleName | None = Field(
+        None, description="Full name of the schedule that submitted the task."
+    )
     strategy: Key | None = Field(None, description="Model family.")
     batch: Key | None = Field(None, description="Training batch.")
     slot: Slot | None = Field(None, description="Signal time in HHMM format.")

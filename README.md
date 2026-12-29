@@ -13,7 +13,7 @@
 
 A backtest produced a promising curve. Which market snapshot, model and stock ranking generated it?
 
-**AxonX** runs quantitative research as a sequence of local tasks. Each execution saves its inputs, reports and artifacts in a workspace. Open the **read-only Studio** to trace a published account back to the run that produced it. The included A158 strategy computes 158 features, trains LightGBM and ranks stocks for a backtest.
+**AxonX** runs quantitative research with local tasks. Each stage saves its inputs, reports and artifacts in a workspace. Open the **read-only Studio** to trace a published account back to the run that produced it. The included A158 strategy computes 158 features, trains LightGBM and ranks stocks for a backtest.
 
 ![The five A158 tasks write separate records. Studio reads the published backtest.](https://raw.githubusercontent.com/FlowLLM-AI/AxonX/main/docs/figure/axonx-research.svg)
 
@@ -107,7 +107,7 @@ Each stage gets a separate ID. The last stage publishes the backtest. Open [Stud
 
 ## Develop a plugin
 
-Start with [one task](https://flowllm-ai.github.io/AxonX/en/plugins/management). Follow the [task protocol](https://flowllm-ai.github.io/AxonX/en/reference/task-contracts) to publish reports or results. To get a combined research command, provide one direct task per offline stage and use the same input schema for all five.
+Start with [one task](https://flowllm-ai.github.io/AxonX/en/plugins/management). Follow the [task protocol](https://flowllm-ai.github.io/AxonX/en/reference/task-contracts) to publish reports or results. To run all five stages with one command, register a parent task that passes the plan to each stage in the same process.
 
 ## Documentation
 

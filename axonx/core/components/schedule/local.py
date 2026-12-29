@@ -3,12 +3,11 @@
 import os
 
 from pydantic import Field
-from reme.app import Settings, register
+from reme_app import Settings, register
 
 from ...result.local import catalog, identity, prepared
-from ...schedule.calendar import market, minute_slots
-from ...schedule.calendar import sessions as trading_days
-from ...schedule.storage import complete
+from ...schedule import complete, market, market_root, minute_slots
+from ...schedule import sessions as trading_days
 from ...schema.report import Slot
 from .base import BaseDailyPlanner
 
@@ -78,7 +77,7 @@ class LocalDailyPlanner(BaseDailyPlanner):
         elif not settings.close_start <= clock <= settings.close_end:
             return []
 
-        store = market(self.app)
+        store = market(market_root(self.app.config, paths))
         if int(day) not in trading_days(store.snapshot(["trade_cal"])):
             return []
 

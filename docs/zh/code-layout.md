@@ -6,7 +6,7 @@
 
 | 想调整什么 | 从哪里读起 |
 | --- | --- |
-| 配置、启动检查和研究命令 | [应用入口](../../axonx/core/application.py)继承 `reme.app.Application`，按[Studio 预设](../../axonx/builtin/config/studio.yaml)和[默认选择](../../axonx/builtin/config/default.yaml)加载 `axonx.plugins` 中的策略 |
+| 配置和启动检查 | [应用入口](../../axonx/core/application.py)继承 `reme_app.Application`，按[Studio 预设](../../axonx/builtin/config/studio.yaml)和[默认选择](../../axonx/builtin/config/default.yaml)加载 `axonx.plugins` 中的策略 |
 | 工作区与查询 | [读取组件](../../axonx/core/components/studio/local.py)、[执行记录](../../axonx/core/steps/studio/runs.py)、[结果列表](../../axonx/core/steps/studio/options.py)、[详情](../../axonx/core/steps/studio/data.py)。`list_schedules` 使用框架提供的 Step |
 | 定时提交 | [时钟 Step](../../axonx/core/steps/clock.py) 将阶段解析为任务名。[计划器](../../axonx/core/components/schedule/local.py) 核算资源，结合[交易日](../../axonx/core/schedule/calendar.py)和[已发布信号](../../axonx/core/schedule/storage.py)筛选候选任务 |
 | 执行与发布 | [任务基类](../../axonx/core/tasks/base.py)、[产物交接](../../axonx/core/tasks/offline.py)、[目录与锁](../../axonx/core/result/storage.py)、[草稿校验](../../axonx/core/result/writer.py)、[发布与恢复](../../axonx/core/result/local.py) |
@@ -15,7 +15,7 @@
 
 ## A158 插件
 
-[包入口](../../pyproject.toml)和[清单](../../axonx/plugins/a158/plugin.yaml)声明五个计算阶段，使用同一个[输入模型](../../axonx/plugins/a158/schema/plan.py)。
+[包入口](../../pyproject.toml)和[清单](../../axonx/plugins/a158/plugin.yaml)声明[研究父任务](../../axonx/plugins/a158/tasks/research.py)和五个计算阶段。[父任务的执行逻辑](../../axonx/core/tasks/research.py)按顺序调用各阶段，使用同一个[输入模型](../../axonx/plugins/a158/schema/plan.py)。
 
 | 阶段 | 入口及关键实现 |
 | --- | --- |

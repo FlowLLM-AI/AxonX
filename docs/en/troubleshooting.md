@@ -6,7 +6,7 @@ Start with `axonx health_check --url http://127.0.0.1:8081`. A connection failur
 
 ## There is no research command
 
-Compare `axonx plugin list` and `axonx task help`. A discovered package still needs to be selected. The `studio` preset alone has no strategy. Check that all five direct stages belong to the same plugin.
+Compare `axonx plugin list` and `axonx task help`. A discovered package still needs to be selected. The `studio` preset alone has no strategy. For a research command, check that the manifest lists both the parent module and all five stage modules.
 
 ## The task stopped
 

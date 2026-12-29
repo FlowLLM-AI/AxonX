@@ -11,16 +11,15 @@ import polars as pl
 import pytest
 from fastapi.testclient import TestClient
 from finance_mcp.core.files import atomic
-from reme.app import FlowError, register
-from reme.app.components.daemon_client import LocalDaemonClient
-from reme.app.services import HttpService
+from reme_app import FlowError, register
+from reme_app.components.daemon_client import LocalDaemonClient
+from reme_app.services.http import HttpService
 
 from axonx import Application, Publication, __version__
-from axonx.core.components.studio.local import LocalStudioReader
+from axonx.core.components.studio import LocalStudioReader
 from axonx.core.result import LocalResults, storage
 from axonx.core.result.storage import task_dir
-from axonx.core.schema.report import TaskRecord
-from axonx.core.schema.result import Manifest, Selection
+from axonx.core.schema import Manifest, Selection, TaskRecord
 from axonx.core.steps.studio.runs import TaskRunQuery
 from axonx.core.tasks import BaseTask
 
@@ -125,7 +124,6 @@ def test_group(tmp_path, monkeypatch):
 
 
 def test_minimal_task_and_errors(tmp_path):
-
     @register("custom")
     class Example(BaseTask):
         def compute(self, ctx, args, run):
@@ -146,6 +144,7 @@ def test_minimal_task_and_errors(tmp_path):
     )
     ctx.task_name = "custom"
     ctx.schedule_name = None
+    ctx.parent_task_id = None
     ctx.task_id = "success"
     ctx.task_dir = task_dir(tmp_path, ctx.task_name, ctx.task_id)
     ctx.request = False
@@ -171,13 +170,12 @@ def test_minimal_task_and_errors(tmp_path):
 
 @pytest.mark.parametrize("managed", [False, True])
 def test_studio_uses_service_token(tmp_path, monkeypatch, managed):
-
-    monkeypatch.setenv("FLOWLLM_TOKEN", "wrong-token")
+    monkeypatch.setenv("APPLICATION_TOKEN", "wrong-token")
     monkeypatch.setenv("AXONX_TOKEN", "shared-token")
-    daemon = LocalDaemonClient({"port": 1}) if managed else None
+    daemon = LocalDaemonClient(settings={"port": 1, "token": "test-daemon"}) if managed else None
     if daemon:
         asyncio.run(daemon.start())
-    jobs = {"builtin.manage_task": {"expose": True}} if managed else {}
+    jobs = {"manage_task": {"expose": True}} if managed else {}
     app = Application(workspace={"root": str(tmp_path)}, daemon_client=daemon, jobs=jobs)
     assert app.plugin_group() == "axonx.plugins"
     assert app.config.plugins == ["a158"]
@@ -194,6 +192,7 @@ def test_studio_uses_service_token(tmp_path, monkeypatch, managed):
         == builtin_jobs | queries | ({"manage_task"} if managed else set())
     )
     assert set(app.registry.backends("task")) == {
+        "a158_research",
         "a158_etl",
         "a158_train",
         "a158_predict",
@@ -232,7 +231,6 @@ def test_studio_uses_service_token(tmp_path, monkeypatch, managed):
 
 
 def test_studio_query_schemas(tmp_path):
-
     async def schemas():
         async with Application(workspace={"root": str(tmp_path)}) as app:
             jobs = (await app.call("help")).answer
@@ -286,7 +284,7 @@ def test_shared_runs_and_local_schedules(tmp_path, studio):
             "reports": [{"stage": name, "summary": {"samples": 20}}],
         }
         if trigger == "scheduled":
-            record["schedule_name"] = "intraday"
+            record["schedule_name"] = "app.intraday"
         atomic(task_dir(tmp_path / root, name, record["task_id"]) / "metadata.json", record)
 
     for root in ("online", "offline"):
@@ -301,13 +299,15 @@ def test_shared_runs_and_local_schedules(tmp_path, studio):
             assert [row["task_id"] for row in summaries] == ["run2", "run1"]
             assert all("reports" not in row for row in summaries)
             assert runs(client, offset=1, limit=1) == runs(client, trigger="manual") == summaries[1:]
-            assert runs(client, trigger="scheduled", schedule_name="intraday") == summaries[:1]
-            assert runs(client, trigger="manual", schedule_name="intraday") == []
+            assert runs(client, trigger="scheduled", schedule_name="app.intraday") == summaries[:1]
+            assert runs(client, trigger="manual", schedule_name="app.intraday") == []
             (detail,) = runs(client, task_id="run2", include_reports=True)
             assert detail["reports"][0]["summary"] == {"samples": 20}
             assert runs(client, task_id="run2", include_reports=False) == summaries[:1]
             timers = client.post("/jobs/list_schedules", json={}).json()["answer"]
-            assert [t["name"] for t in timers] == (["intraday"] if root == "online" else [])
+            assert [(t["name"], t["full_name"]) for t in timers] == (
+                [("intraday", "app.intraday")] if root == "online" else []
+            )
 
 
 def test_rank_without_pool_or_ema(tmp_path, studio):
@@ -374,7 +374,6 @@ def test_documented_protocol_examples(language):
 
 
 def test_shared_publishers_preserve_each_others_results(tmp_path):
-
     def publish(machine):
         store = LocalResults(tmp_path)
         pub = Publication(
@@ -391,7 +390,6 @@ def test_shared_publishers_preserve_each_others_results(tmp_path):
 
 
 def test_shared_reads_retry_only_stale_handles(tmp_path, monkeypatch):
-
     path = tmp_path / "metadata.json"
     atomic(path, {"ok": True})
     calls = Mock(side_effect=[OSError(errno.ESTALE, "stale"), path.open("rb")])
@@ -412,7 +410,6 @@ def test_shared_reads_retry_only_stale_handles(tmp_path, monkeypatch):
 
 
 def test_only_expand_requested_reports(tmp_path, monkeypatch):
-
     for i in range(8):
         row = {
             "task_name": "train",
@@ -463,17 +460,17 @@ def test_replaced_backtest_version_can_still_be_queried(tmp_path):
         store.detail(query.model_copy(update={"choice_id": latest["choices"][0]["id"]}))
 
 
-def test_qualified_task_and_schedule_names_share_no_records(tmp_path, studio):
-
+def test_task_short_names_and_schedule_owners_keep_records_separate(tmp_path, studio):
     @register("forecast")
     class Forecast(BaseTask):
         def compute(self, ctx, args, run):
             run.report("forecast")
 
     for source in ("first", "second"):
-        name = f"{source}.forecast"
+        name = f"{source}_forecast"
         ctx = SimpleNamespace(
             task_id="run",
+            parent_task_id=None,
             task_name=name,
             schedule_name=f"{source}.daily",
             task_dir=tmp_path / "tasks" / name / "run",
@@ -487,14 +484,14 @@ def test_qualified_task_and_schedule_names_share_no_records(tmp_path, studio):
         assert row["schedule_name"] == f"{source}.daily"
         assert (ctx.task_dir / "metadata.json").exists()
     # A stale copy with a different recorded identity must not appear as a third run.
-    atomic(task_dir(tmp_path, "first.forecast", "other") / "metadata.json", row)
+    atomic(task_dir(tmp_path, "first_forecast", "other") / "metadata.json", row)
     app = Application(workspace={"root": str(tmp_path)})
     with studio(app) as client:
         assert len(runs(client)) == 2
-        assert runs(client, task_name="second.forecast") == [row]
+        assert runs(client, task_name="second_forecast") == [row]
         assert runs(client, schedule_name="second.daily") == [row]
         assert runs(client, task_name="forecast") == []
-        for bad in (".forecast", "first..forecast", "../forecast", "first/forecast"):
+        for bad in ("second.forecast", ".forecast", "first..forecast", "../forecast", "first/forecast"):
             assert client.post("/jobs/list_task_runs", json={"task_name": bad}).status_code == 422
             with pytest.raises(ValueError):
                 task_dir(tmp_path, bad, "other")

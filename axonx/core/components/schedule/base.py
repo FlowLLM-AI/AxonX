@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from reme.app import BaseComponent
+from reme_app import BaseComponent
 
 
 class BaseDailyPlanner(BaseComponent, ABC):

@@ -22,7 +22,7 @@ cd AxonX
 pip install -e ".[dev]"
 ```
 
-Both routes install the ReMe 0.5 runtime (`reme-ai[core]`) and `finance-mcp`. Their exact constraints live in [pyproject.toml](../../pyproject.toml).
+Both routes install `reme-app==0.1.0` and `finance-mcp`. Their exact constraints live in [pyproject.toml](../../pyproject.toml).
 
 ## Set up both terminals
 
@@ -50,4 +50,4 @@ axonx list_studio_options --url http://127.0.0.1:8081
 
 Wait for `"ready": true`. A new directory returns `[]` twice. If you already have a workspace, use its absolute path in terminal 1. The client URL selects the service, not the data directory.
 
-Continue to [reading Studio](studio.md) or [run an experiment](workflow.md). Stop the foreground service with Ctrl+C when done.
+To populate an empty workspace, [run an experiment](workflow.md). Stop the foreground service with Ctrl+C when done.

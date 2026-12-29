@@ -3,12 +3,12 @@ import subprocess
 import sys
 
 import pytest
-from reme.app import RuntimePlan, register
-from reme.app.components.daemon_client import BaseDaemonClient
+from reme_app import RuntimePlan, register
+from reme_app.components.daemon_client import BaseDaemonClient
 
 from axonx import Application
 from axonx.core.components.schedule import LocalDailyPlanner
-from axonx.core.schedule.calendar import market
+from axonx.core.schedule import market_root
 from axonx.core.tasks import BaseTask
 
 __all__ = ["Forecast"]
@@ -43,27 +43,21 @@ def test_import_leaves_market_data_and_compute_engine_unloaded():
 import sys
 from axonx import Application
 
-assert not {"polars", "finance_mcp.plugins.tushare.data.store"} & sys.modules.keys()
+assert not {"polars", "lightgbm", "finance_mcp.plugins.tushare.data.store"} & sys.modules.keys()
 """
     subprocess.run([sys.executable, "-I", "-c", probe], check=True)
 
 
-@pytest.mark.parametrize(
-    "name, source", [("weekly report", None), ("x" * 96, "p" * 96)], ids=("short", "qualified")
-)
-def test_plan_checks_the_final_task_name(name, source):
+@pytest.mark.parametrize("name", ["weekly report", "x" * 97])
+def test_plan_checks_the_final_task_name(name):
     class ResearchApp(Application):
         @classmethod
-        def configure(cls, merged, registry):
-            registry.add(name, Forecast)
-            if source:
-                # Both segments fit individually, but the qualified name exceeds the record limit.
-                registry.add(name, Forecast, source=source)
+        def configure(cls, merged, assembly):
+            assembly.registry.add(name, Forecast)
 
     with pytest.raises(ValueError, match="Invalid task name") as error:
         ResearchApp.plan({"plugins": []})
-    public_name = f"{source}.{name}" if source else name
-    assert repr(public_name) in str(error.value)
+    assert repr(name) in str(error.value)
 
 
 def test_clock_validates_only_the_stages_it_uses():
@@ -123,7 +117,7 @@ def test_resumed_schedule_charges_an_unfinished_task_once(monkeypatch, status):
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from reme.app import Request
+    from reme_app import Request
 
     class Signal(Request):
         batch: str
@@ -139,12 +133,12 @@ def test_resumed_schedule_charges_an_unfinished_task_once(monkeypatch, status):
         {
             "name": "forecast",
             "status": status,
-            "owner": "signals",
+            "owner": "app.signals",
             "args": {"batch": "one", "source": "fixture"},
         }
     ]
-    assert planner.pending(None, targets, active, "signals") == pending[1:]
-    assert planner.pending(None, targets, active, "different") == pending[:1]
+    assert planner.pending(None, targets, active, "app.signals") == pending[1:]
+    assert planner.pending(None, targets, active, "other.signals") == pending[:1]
 
 
 def test_market_workspace_resolution_and_recovery(tmp_path, monkeypatch):
@@ -152,17 +146,19 @@ def test_market_workspace_resolution_and_recovery(tmp_path, monkeypatch):
     monkeypatch.delenv("FINANCE_WORKSPACE", raising=False)
     workspace = {"root": "research", "resource_dir": "raw"}
     default = Application.plan({"workspace": workspace}, launch=tmp_path)
-    assert market(default).root == tmp_path / "finance/raw/tushare"
+    assert market_root(default.config, default.paths) == tmp_path / "finance/raw/tushare"
 
     plan = Application.plan({"workspace": {**workspace, "market_root": "../archive"}}, launch=tmp_path)
     restored = RuntimePlan.restore(Application, plan.payload)
-    assert market(restored).root == tmp_path / "archive"
+    assert market_root(restored.config, restored.paths) == tmp_path / "archive"
     assert restored.snapshot("a158_etl") != default.snapshot("a158_etl")
 
+    before = restored.snapshot("a158_research")
     monkeypatch.setenv("FINANCE_WORKSPACE", str(tmp_path / "published"))
-    assert market(restored).root == tmp_path / "published/raw/tushare"
+    assert restored.snapshot("a158_research") != before
+    assert market_root(restored.config, restored.paths) == tmp_path / "published/raw/tushare"
     monkeypatch.setenv("AXON_MARKET_ROOT", str(tmp_path / "explicit"))
-    assert market(restored).root == tmp_path / "explicit"
+    assert market_root(restored.config, restored.paths) == tmp_path / "explicit"
     with pytest.raises(ValueError, match="app"):
         Application.plan({"app": {"market_root": "old"}})
 

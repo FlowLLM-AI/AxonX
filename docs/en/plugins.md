@@ -25,7 +25,7 @@ desk = ["plugin.yaml"]
 
 ## 2. Register a concrete task
 
-Create empty `desk/__init__.py` and `desk/tasks/__init__.py` files. Add `desk/plugin.yaml` with a module path relative to `desk`.
+Give `desk/__init__.py` and `desk/tasks/__init__.py` a short docstring and `__all__ = []`. Add `desk/plugin.yaml` with a module path relative to `desk`.
 
 ```yaml
 backends:
@@ -45,4 +45,8 @@ axonx task 'plugins=["desk"]' help name=example
 axonx task 'plugins=["desk"]' workspace.root=./.axonx/demo example
 ```
 
-Look for `succeeded` in the result. Start Studio against the same workspace to inspect reports. No account is published. A combined command such as `desk_research` requires all five [offline stages](architecture.md). Each stage must expose one direct task. All five tasks must share the same input schema. Only the top-level schema title may differ. See the [A158 manifest](../../axonx/plugins/a158/plugin.yaml) and [task discovery](../../axonx/core/application.py).
+Look for `succeeded` in the result. Start Studio against the same workspace to inspect reports. No account is published.
+
+## 4. Run multiple stages
+
+To add `desk_research`, register a [ResearchTask](../../axonx/core/tasks/research.py) subclass. Set `input_model` to the shared plan and `stages` to the ordered names of the five direct tasks. Include the parent and stage modules in `plugin.yaml`. See the [A158 parent](../../axonx/plugins/a158/tasks/research.py) and [manifest](../../axonx/plugins/a158/plugin.yaml). The parent calls each stage in the same process. Each stage acquires its own batch lock.

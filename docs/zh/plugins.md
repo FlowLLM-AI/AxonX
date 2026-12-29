@@ -25,7 +25,7 @@ desk = ["plugin.yaml"]
 
 ## 2. 注册具体任务
 
-创建两个空文件 `desk/__init__.py`、`desk/tasks/__init__.py`。新增 `desk/plugin.yaml`，模块路径相对于 `desk`。
+创建 `desk/__init__.py`、`desk/tasks/__init__.py`，各写一句英文说明和 `__all__ = []`。新增 `desk/plugin.yaml`，模块路径相对于 `desk`。
 
 ```yaml
 backends:
@@ -45,4 +45,8 @@ axonx task 'plugins=["desk"]' help name=example
 axonx task 'plugins=["desk"]' workspace.root=./.axonx/demo example
 ```
 
-结果中应出现 `succeeded`。用相同的工作区启动 Studio 即可查看报告。此任务不发布账户。只有提供全部[离线阶段](architecture.md)，才会有 `desk_research` 这样的组合命令。每个阶段都要提供一个可直接执行的任务。五个任务的输入结构必须一致，只有顶层的模型标题可以不同。参见 [A158 清单](../../axonx/plugins/a158/plugin.yaml)和[发现规则](../../axonx/core/application.py)。
+结果中应出现 `succeeded`。用相同的工作区启动 Studio 即可查看报告。此任务不发布账户。
+
+## 4. 串起多个阶段
+
+要添加 `desk_research`，注册一个继承 [ResearchTask](../../axonx/core/tasks/research.py) 的父任务。`input_model` 使用各阶段共用的计划模型，`stages` 按顺序列出五个可直接执行的任务名。在 `plugin.yaml` 中列出父任务与各阶段模块。参见 [A158 父任务](../../axonx/plugins/a158/tasks/research.py)和[清单](../../axonx/plugins/a158/plugin.yaml)。父任务在同一进程中依次调用各阶段，批次锁由各阶段自行获取。

@@ -23,7 +23,7 @@ axonx task workspace.root=./.axonx/research a158_research \
 
 [Plan](../../axonx/plugins/a158/schema/plan.py) requires `start < cutoff <= end` and distinct Top N values from 1 to 100. Use eight-digit dates. The slot is `1500`.
 
-A successful run returns five records with distinct `task_id` values. The last record contains `result.status` equal to `succeeded`. Match its `result.version` to the entry returned by [list_studio_options](queries.md).
+The command returns one parent `task_id` and a `result` array of five stage records. Each record has its own `task_id` and the same `parent_task_id`. Check that `result[4].status` is `succeeded`. Match `result[4].version` to the entry returned by [list_studio_options](queries.md).
 
 | Stage | Artifact to inspect |
 | --- | --- |
@@ -31,7 +31,7 @@ A successful run returns five records with distinct `task_id` values. The last r
 | [a158_train](../../axonx/plugins/a158/tasks/train/task.py) | `model.txt` |
 | [a158_predict](../../axonx/plugins/a158/tasks/predict.py) | `scores.parquet` |
 | [a158_portfolio](../../axonx/plugins/a158/tasks/portfolio.py) | `ranks.parquet` |
-| [a158_backtest](../../axonx/plugins/a158/tasks/backtest/task.py) | Published accounts, positions and orders |
+| [a158_backtest](../../axonx/plugins/a158/tasks/backtest/task.py) | [Published accounts, positions and orders](backtest.md) |
 
 ## Change only Top N
 
@@ -42,5 +42,3 @@ axonx task workspace.root=./.axonx/research a158_backtest \
   batch=example start=20190101 cutoff=20240101 end=20241231 \
   'tops=[10,30]' rounds=100
 ```
-
-[Inspect the account](backtest.md) or [query its version](queries.md).

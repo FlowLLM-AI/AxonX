@@ -5,9 +5,9 @@ from datetime import datetime
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from reme.app import BaseStep, Ref, Settings, register
+from reme_app import BaseStep, Ref, Settings, register
 
-from ..components.schedule.base import BaseDailyPlanner
+from ..components.schedule import BaseDailyPlanner
 
 
 class ClockSettings(Settings):

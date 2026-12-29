@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from finance_mcp.core.files import atomic, read
 
-from ..schema.result import Filter, Manifest
+from ..schema import Filter, Manifest
 from .storage import reference
 
 

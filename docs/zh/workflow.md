@@ -23,7 +23,7 @@ axonx task workspace.root=./.axonx/research a158_research \
 
 [请求模型](../../axonx/plugins/a158/schema/plan.py)要求八位有效日期且 `start < cutoff <= end`，Top N 在 1 到 100 之间，不能重复。信号时点固定为 `1500`。
 
-成功后会返回五条记录，各有一个独立的 `task_id`。检查末条记录的 `result.status` 是否为 `succeeded`，再用 `result.version` 与 [list_studio_options](queries.md) 返回的版本核对。
+成功后会返回父任务的 `task_id` 和包含五条阶段记录的 `result` 数组。每条记录都有自己的 `task_id`，`parent_task_id` 都指向同一个父任务。检查 `result[4].status` 是否为 `succeeded`，再用 `result[4].version` 与 [list_studio_options](queries.md) 返回的版本核对。
 
 | 阶段 | 核对产物 |
 | --- | --- |
@@ -31,7 +31,7 @@ axonx task workspace.root=./.axonx/research a158_research \
 | [a158_train](../../axonx/plugins/a158/tasks/train/task.py) | `model.txt` |
 | [a158_predict](../../axonx/plugins/a158/tasks/predict.py) | `scores.parquet` |
 | [a158_portfolio](../../axonx/plugins/a158/tasks/portfolio.py) | `ranks.parquet` |
-| [a158_backtest](../../axonx/plugins/a158/tasks/backtest/task.py) | 已发布的账户、持仓与订单 |
+| [a158_backtest](../../axonx/plugins/a158/tasks/backtest/task.py) | [已发布的账户、持仓与订单](backtest.md) |
 
 ## 只调整 Top N
 
@@ -42,5 +42,3 @@ axonx task workspace.root=./.axonx/research a158_backtest \
   batch=example start=20190101 cutoff=20240101 end=20241231 \
   'tops=[10,30]' rounds=100
 ```
-
-继续[核对回测](backtest.md)或[查询发布版本](queries.md)。

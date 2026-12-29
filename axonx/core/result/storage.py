@@ -12,9 +12,9 @@ from hashlib import sha256
 from finance_mcp.core.files import checked
 from pydantic import TypeAdapter, ValidationError
 
-from ..schema.report import RunName
+from ..schema.report import Key
 
-_task_name = TypeAdapter(RunName)
+_task_name = TypeAdapter(Key)
 
 
 def validate_task_name(name: str) -> str:

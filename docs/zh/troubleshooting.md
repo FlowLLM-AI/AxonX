@@ -6,7 +6,7 @@
 
 ## 看不到研究命令
 
-对比 `axonx plugin list` 和 `axonx task help`。发现包后仍需选中它。单独的 `studio` 预设不加载策略。还需要同一插件内齐备五个可直接执行的阶段。
+对比 `axonx plugin list` 和 `axonx task help`。发现包后仍需选中它。单独的 `studio` 预设不加载策略。如果找不到研究命令，检查清单是否列出了父任务和五个阶段的模块。
 
 ## 任务中断
 
