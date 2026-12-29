@@ -14,12 +14,12 @@ from finance_mcp import Market
 from finance_mcp.core.files import atomic
 from reme_app import register
 
-from axonx import Application
+from axonx import AxonXApp
 from axonx.core.result import reference
 from axonx.core.result.storage import task_dir
 from axonx.core.tasks import OFFLINE, OfflineTask, research_chain
+from axonx.plugins.a158.data.dataset import TABLES, build
 from axonx.plugins.a158.schema import Plan
-from axonx.plugins.a158.tasks.etl.dataset import TABLES, build
 
 
 def market(tmp_path):
@@ -137,7 +137,7 @@ def test_research(tmp_path, monkeypatch):
     assert result["status"] == "succeeded"
 
     async def query():
-        async with Application(workspace={"root": str(workspace)}) as app:
+        async with AxonXApp(workspace={"root": str(workspace)}) as app:
             assert set(app.registry.backends("task")) == {"a158_" + name for name in (*OFFLINE, "research")}
             (entry,) = (await app.call("list_studio_options")).answer
             assert entry["version"] == result["version"]

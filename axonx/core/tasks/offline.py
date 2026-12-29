@@ -7,6 +7,7 @@ from shutil import copytree
 from finance_mcp.core.files import atomic, checked
 
 from ..result.storage import locate, lock, record, reference, task_dirs
+from ..schedule import market_root
 from .base import OFFLINE, BaseTask
 
 
@@ -62,6 +63,10 @@ def checkpoint(directory, stage):
 
 class OfflineTask(BaseTask):
     stage: str
+
+    @classmethod
+    def inputs(cls, config, paths) -> dict:
+        return {"market_root": str(market_root(config, paths))} if cls.stage == "etl" else {}
 
     def dimensions(self, args):
         return {"strategy": args.family, "batch": args.batch, "slot": args.slot}

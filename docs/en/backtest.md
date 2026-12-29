@@ -2,9 +2,9 @@
 
 ## Check the cutoff before the chart
 
-A158 uses daily inputs at 15:00. [Training](../../axonx/plugins/a158/tasks/train/model.py) requires a valid finite label and an eligible security. The label target must fall **strictly before** `cutoff`. A signal dated before the cutoff can still be excluded if its outcome becomes known too late. At least three eligible sessions must remain.
+A158 uses daily inputs at 15:00. [Training](../../axonx/plugins/a158/strategy/model.py) requires a valid finite label and an eligible security. The label target must fall **strictly before** `cutoff`. A signal dated before the cutoff can still be excluded if its outcome becomes known too late. At least three eligible sessions must remain.
 
-The [target](../../axonx/plugins/a158/tasks/etl/labels.py) uses the same signal time on the next open session. A missing quote does not shift the target to a later session. Prediction and simulation begin on or after `cutoff`.
+The [target](../../axonx/plugins/a158/data/labels.py) uses the same signal time on the next open session. A missing quote does not shift the target to a later session. Prediction and simulation begin on or after `cutoff`.
 
 ## Follow a score into a pool
 
@@ -12,7 +12,7 @@ The [target](../../axonx/plugins/a158/tasks/etl/labels.py) uses the same signal 
 
 ## Reconcile the account
 
-The [simulator](../../axonx/plugins/a158/tasks/backtest/simulation.py) starts with one unit of cash. It adjusts the shares for corporate actions and waits for a sellable quote before exiting. The example deducts a simplified 0.05% buy fee and 0.15% sell fee. For a chosen date, add position values to remaining cash and compare the total to net value. Trace a difference through prices, orders and fees.
+The [simulator](../../axonx/plugins/a158/strategy/simulation.py) starts with one unit of cash. It adjusts the shares for corporate actions and waits for a sellable quote before exiting. The example deducts a simplified 0.05% buy fee and 0.15% sell fee. For a chosen date, add position values to remaining cash and compare the total to net value. Trace a difference through prices, orders and fees.
 
 This example uses a close-price execution assumption. It does not model order book depth or actual fill timing. For reproducibility, record the version, date range, pool and choice ID with the [query](queries.md).
 

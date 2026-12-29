@@ -9,7 +9,7 @@ pip install axonx
 pip show axonx
 ```
 
-发布包包含网页资源和 A158 插件，无需安装 Node.js。
+发布包包含网页资源和 Studio、Daily、A158 三个插件，无需安装 Node.js。
 
 ## 从源码安装
 
@@ -22,7 +22,7 @@ cd AxonX
 pip install -e ".[dev]"
 ```
 
-两种方式都会安装 `reme-app==0.1.0` 和 `finance-mcp`。版本范围见 [pyproject.toml](../../pyproject.toml)。
+两种方式都会安装 `reme-app` 和 `finance-mcp`。版本范围见 [pyproject.toml](../../pyproject.toml)。
 
 ## 准备两个终端
 
@@ -38,7 +38,7 @@ export AXONX_TOKEN="$(python -c 'import getpass; print(getpass.getpass("AXONX_TO
 axonx start workspace.root=./.axonx/research
 ```
 
-打开[本机 Studio](http://127.0.0.1:8081/)，用户名是 `studio`，密码为令牌。默认预设会加载 A158。仅查询历史结果时可在命令中加上 `config=studio`。保持服务运行。
+打开[本机 Studio](http://127.0.0.1:8081/)，用户名是 `studio`，密码为令牌。默认预设会加载 Studio 和 A158。仅查询历史结果时可在命令中加上 `config=studio`。保持服务运行。
 
 ## 终端二 · 验证连接
 

@@ -107,6 +107,8 @@ Each stage gets a separate ID. The last stage publishes the backtest. Open [Stud
 
 ## Develop a plugin
 
+`AxonXApp` loads plugins from configuration. The default selects `studio` for queries and `a158` for research tasks. Use `config=studio` to browse results alone. Deployments can select `daily` to schedule their own tasks.
+
 Start with [one task](https://flowllm-ai.github.io/AxonX/en/plugins/management). Follow the [task protocol](https://flowllm-ai.github.io/AxonX/en/reference/task-contracts) to publish reports or results. To run all five stages with one command, register a parent task that passes the plan to each stage in the same process.
 
 ## Documentation

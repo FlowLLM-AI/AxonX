@@ -1,20 +1,22 @@
-import polars as pl
 from reme_app import register
 
 from axonx.core.result import Publication
 from axonx.core.tasks import OfflineTask
 
-from ...schema import Plan
-from .simulation import simulate
+from ..schema import Plan
 
 
 @register("a158_backtest")
-class Backtest(OfflineTask):
+class A158BacktestTask(OfflineTask):
     input_model = Plan
     stage = "backtest"
     views = ("backtest",)
 
     def execute_stage(self, ctx, args, run, info):
+        import polars as pl
+
+        from ..strategy.simulation import simulate
+
         quotes = pl.read_parquet(run.artifacts / "quotes.parquet")
         ranks = pl.read_parquet(run.artifacts / "ranks.parquet")
         prices = {

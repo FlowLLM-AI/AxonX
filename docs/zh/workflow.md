@@ -27,11 +27,11 @@ axonx task workspace.root=./.axonx/research a158_research \
 
 | 阶段 | 核对产物 |
 | --- | --- |
-| [a158_etl](../../axonx/plugins/a158/tasks/etl/task.py) | `features.parquet` · `quotes.parquet` · `columns.json` |
-| [a158_train](../../axonx/plugins/a158/tasks/train/task.py) | `model.txt` |
+| [a158_etl](../../axonx/plugins/a158/tasks/etl.py) | `features.parquet` · `quotes.parquet` · `columns.json` |
+| [a158_train](../../axonx/plugins/a158/tasks/train.py) | `model.txt` |
 | [a158_predict](../../axonx/plugins/a158/tasks/predict.py) | `scores.parquet` |
 | [a158_portfolio](../../axonx/plugins/a158/tasks/portfolio.py) | `ranks.parquet` |
-| [a158_backtest](../../axonx/plugins/a158/tasks/backtest/task.py) | [已发布的账户、持仓与订单](backtest.md) |
+| [a158_backtest](../../axonx/plugins/a158/tasks/backtest.py) | [已发布的账户、持仓与订单](backtest.md) |
 
 ## 只调整 Top N
 

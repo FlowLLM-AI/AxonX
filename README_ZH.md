@@ -107,6 +107,8 @@ axonx task workspace.root=./.axonx/research a158_research \
 
 ## 开发插件
 
+`AxonXApp` 按配置加载插件。默认的 `studio` 提供只读查询，`a158` 提供示例研究任务。只看结果时用 `config=studio`。需要按时间提交任务的部署可以选择 `daily`。
+
 先写[一个任务](https://flowllm-ai.github.io/AxonX/zh/plugins/management)，再按[展示协议](https://flowllm-ai.github.io/AxonX/zh/reference/task-contracts)上报进度或发布结果。如需用一条命令跑完研究，注册一个父任务，在同一进程中把研究计划依次传给五个阶段。
 
 ## 文档

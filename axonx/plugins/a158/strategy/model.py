@@ -3,8 +3,8 @@ import math
 import lightgbm as lgb
 import polars as pl
 
-from ..etl.features import FEATURES
-from ..etl.labels import transform_labels
+from ..data.features import FEATURES
+from ..data.labels import transform_labels
 
 
 def matrix(frame):

@@ -11,7 +11,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
-    "reme-app==0.1.0",
+    "reme-app==0.1.1",
     "finance-mcp>=0.3.0,<0.4",
     "polars>=1.40,<2",
     "numpy>=2",
@@ -23,10 +23,12 @@ dependencies = [
 dev = ["pytest>=9.2.0,<10", "ruff>=0.16,<1"]
 
 [project.entry-points."axonx.plugins"]
+studio = "axonx.plugins.studio"
+daily = "axonx.plugins.daily"
 a158 = "axonx.plugins.a158"
 
 [project.scripts]
-axonx = "axonx:Application.cli"
+axonx = "axonx:AxonXApp.cli"
 
 [tool.setuptools.dynamic]
 version = {attr = "axonx._version.__version__"}
@@ -39,7 +41,10 @@ include = ["axonx", "axonx.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-axonx = ["plugins/a158/plugin.yaml", "builtin/config/*.yaml", "static/*", "static/assets/*"]
+axonx = ["py.typed", "builtin/config/*.yaml", "static/*", "static/assets/*"]
+"axonx.plugins.studio" = ["plugin.yaml"]
+"axonx.plugins.daily" = ["plugin.yaml"]
+"axonx.plugins.a158" = ["plugin.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

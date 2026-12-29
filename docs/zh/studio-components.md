@@ -38,16 +38,17 @@ components:
 
 ## 内部定时检查
 
-A158 只提供离线任务。以下片段展示一个提供 `online` 阶段任务和计划器的示例插件如何配置检查。使用前要安装对应插件并按其模型填写参数。
+A158 只提供离线任务。下面在 [Daily 插件](../../axonx/plugins/daily/plugin.yaml)上配置一个盘中检查。示例还需要一个 `demo` 插件，提供阶段为 `online` 的 `demo_forecast` 任务。[PlannerSettings](../../axonx/plugins/daily/schema/planner.py) 校验启用的模型和时点、资源预算与晚间窗口。
 
 ```yaml
 plugins:
+  - daily
   - demo
 
 components:
   daily_planner:
     default:
-      backend: demo
+      backend: local
       settings:
         capacity:
           cpu: 4
@@ -68,7 +69,7 @@ jobs:
     expose: false
     lock_group: daily
     steps:
-      - backend: daily_clock
+      - backend: daily_clock_step
         settings:
           mode: live
 
@@ -79,7 +80,9 @@ schedules:
     timezone: Asia/Shanghai
 ```
 
-- [Clock](../../axonx/core/steps/clock.py) 根据阶段匹配实际已启用的 Task。`live` 需要一个 `online` 实现，`close` 需要各一个 `compare`、`nightly` 实现。缺失或冲突会在服务启动前报告。两个检查可使用同一 `lock_group` 串行运行。
-- [计划器](../../axonx/core/components/schedule/local.py) 检查交易日、行情分区和时点窗口。盘中只考虑启用的批次。晚间从已发布的盘中结果出发，对比完成后才能继续。部署用 `close_start`、`close_end` 和 `nightly_after` 声明检查时间。
+生成计划时，AxonXApp 会对已启用 Job 的各个 Step 调用其声明的类方法 `validate_deployment(settings, *, registry, mode)`。自定义时钟继承基类的检查，注册名可以自行选择。
+
+- [DailyClockStep](../../axonx/plugins/daily/steps/clock.py) 根据阶段匹配实际已启用的 Task。`live` 需要一个 `online` 实现，`close` 需要各一个 `compare`、`nightly` 实现。缺失或冲突会在服务启动前报告。两个检查可使用同一 `lock_group` 串行运行。
+- [计划器](../../axonx/plugins/daily/components/daily_planner/local.py) 检查交易日、行情分区和时点窗口。盘中只考虑启用的批次。晚间从已发布的盘中结果出发，对比完成后才能继续。部署用 `close_start`、`close_end` 和 `nightly_after` 声明检查时间。
 - 每轮从 `capacity` 扣除守护进程管理的未结束任务和本轮选中的任务。同一时间表中已经受理且参数一致的任务只扣一次，包括 Worker 重启后的首次检查。未单独配置的任务按一个 CPU、零个 GPU 计。资源不足时本轮跳过，无队列和任务 ID。下次重新检查。容量是部署预算，未跟踪的进程和手动任务需预留资源。
 - 只有选中的任务才提交到守护进程，框架把返回的 ID 记入 `last_run.task_ids`。内部 Job 不向外暴露，页面查询不会触发训练或调度。

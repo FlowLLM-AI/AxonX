@@ -1,6 +1,8 @@
 # Applications and tasks
 
-AxonX supplies the host, task lifecycle, result publication, query Jobs and scheduler. A [strategy plugin](plugins.md) owns its request model and calculations. Installing a package makes it discoverable. The host loads only selected plugins.
+[AxonXApp](../../axonx/core/application.py) assembles the application. The [default](../../axonx/builtin/config/default.yaml) selects [Studio](../../axonx/plugins/studio/plugin.yaml) and [A158](../../axonx/plugins/a158/plugin.yaml). Use `config=studio` to browse existing results. Select [Daily](../../axonx/plugins/daily/plugin.yaml) when a deployment needs a planner and clock step. An explicit `plugins` list selects just those plugins and their dependencies. With `plugins=[]`, only framework jobs remain.
+
+`core/` holds the execution, publication and workspace contracts. Each plugin declares inputs and settings in `schema/`. Components manage shared resources, Steps handle requests and Tasks coordinate independent computations. A158 loads its `data/` and `strategy/` code when the corresponding task runs.
 
 ![Tasks write to the workspace. Studio reads runs and published versions.](../figure/publication.svg)
 

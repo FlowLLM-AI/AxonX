@@ -1,4 +1,4 @@
-from . import Application
+from . import AxonXApp
 
 if __name__ == "__main__":
-    Application.cli()
+    AxonXApp.cli()

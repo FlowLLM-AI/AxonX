@@ -15,10 +15,10 @@ axonx list_studio_options
 
 | Job | Inspect |
 | --- | --- |
-| [list_task_runs](../../axonx/core/steps/studio/runs.py) | Execution ID, status and optional stage reports. Use `offset` and `limit` (1–100, default 30). |
-| [list_schedules](../../axonx/builtin/config/studio.yaml) | The framework’s `schedule_status_step` reads this service’s schedules and submitted IDs. |
-| [list_studio_options](../../axonx/core/steps/studio/options.py) | Published views, versions and valid choices. |
-| [get_studio_data](../../axonx/core/steps/studio/data.py) | Detail for one choice in that version. |
+| [list_task_runs](../../axonx/plugins/studio/steps/queries.py) | Execution ID, status and optional stage reports. Use `offset` and `limit` (1–100, default 30). |
+| [list_schedules](../../axonx/plugins/studio/plugin.yaml) | The framework’s `schedule_status_step` reads this service’s schedules and submitted IDs. |
+| [list_studio_options](../../axonx/plugins/studio/steps/queries.py) | Published views, versions and valid choices. |
+| [get_studio_data](../../axonx/plugins/studio/steps/queries.py) | Detail for one choice in that version. |
 
 Take `view`, `version` and `choices[i].id` from the same entry. Pass the last field as `choice_id`. When the list is empty, inspect the backtest run first. A training ID cannot substitute for a result version.
 
@@ -34,11 +34,11 @@ To read one account without copying IDs, run the following from a local Python e
 
 ```python
 import asyncio
-from axonx import Application
+from axonx import AxonXApp
 
 
 async def read_account():
-    async with Application(workspace={"root": "./.axonx/research"}) as app:
+    async with AxonXApp(workspace={"root": "./.axonx/research"}) as app:
         catalog = (await app.call("list_studio_options")).answer
         for entry in catalog:
             if entry["view"] == "backtest" and entry["choices"]:

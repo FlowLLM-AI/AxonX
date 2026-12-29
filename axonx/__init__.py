@@ -1,13 +1,13 @@
 """Public contracts for research plugins."""
 
 from ._version import __version__
-from .core.application import Application
+from .core import AxonXApp
 from .core.result import Publication
 from .core.schema import Execution, Progress, TaskRecord
 from .core.tasks import BaseTask, Run
 
 __all__ = [
-    "Application",
+    "AxonXApp",
     "BaseTask",
     "Execution",
     "Progress",

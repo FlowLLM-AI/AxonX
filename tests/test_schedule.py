@@ -3,15 +3,18 @@ import subprocess
 import sys
 
 import pytest
+from pydantic import ValidationError
 from reme_app import RuntimePlan, register
 from reme_app.components.daemon_client import BaseDaemonClient
 
-from axonx import Application
-from axonx.core.components.schedule import LocalDailyPlanner
+from axonx import AxonXApp
 from axonx.core.schedule import market_root
 from axonx.core.tasks import BaseTask
+from axonx.plugins.daily.components.daily_planner import LocalDailyPlanner
+from axonx.plugins.daily.schema import PlannerSettings
+from axonx.plugins.daily.steps.clock import DailyClockStep
 
-__all__ = ["Forecast"]
+__all__ = ["CustomClock", "Forecast"]
 
 
 @register("custom_forecast")
@@ -22,17 +25,23 @@ class Forecast(BaseTask):
         return None
 
 
-class ScheduledApp(Application):
-    backends = (*Application.backends, sys.modules[__name__])
+@register("custom_clock")
+class CustomClock(DailyClockStep):
+    """Use the same scheduling rules for an application-defined clock."""
 
 
-def clock_config(mode):
+class ScheduledApp(AxonXApp):
+    backends = (sys.modules[__name__],)
+
+
+def clock_config(mode, backend="daily_clock_step"):
     return {
+        "plugins": ["daily"],
         "components": {"daily_planner": {"default": {"backend": "local"}}},
         "jobs": {
             "tick": {
                 "expose": False,
-                "steps": [{"backend": "daily_clock", "settings": {"mode": mode}}],
+                "steps": [{"backend": backend, "settings": {"mode": mode}}],
             }
         },
     }
@@ -41,16 +50,24 @@ def clock_config(mode):
 def test_import_leaves_market_data_and_compute_engine_unloaded():
     probe = """
 import sys
-from axonx import Application
+from axonx import AxonXApp
 
-assert not {"polars", "lightgbm", "finance_mcp.plugins.tushare.data.store"} & sys.modules.keys()
+empty = AxonXApp.plan({"plugins": []})
+assert not empty.plugins.loaded and not empty.config.service.web.enabled
+assert not any(m.startswith("axonx.plugins.") for m in sys.modules)
+studio = AxonXApp.plan({"config": "studio"})
+assert list(studio.plugins.loaded) == ["studio"]
+assert not {"axonx.plugins.a158", "axonx.plugins.daily"} & sys.modules.keys()
+default = AxonXApp.plan({})
+assert list(default.plugins.loaded) == ["studio", "a158"]
+assert not {"polars", "lightgbm", "finance_mcp.plugins.finance.data.tushare.store"} & sys.modules.keys()
 """
     subprocess.run([sys.executable, "-I", "-c", probe], check=True)
 
 
 @pytest.mark.parametrize("name", ["weekly report", "x" * 97])
 def test_plan_checks_the_final_task_name(name):
-    class ResearchApp(Application):
+    class ResearchApp(AxonXApp):
         @classmethod
         def configure(cls, merged, assembly):
             assembly.registry.add(name, Forecast)
@@ -62,11 +79,23 @@ def test_plan_checks_the_final_task_name(name):
 
 def test_clock_validates_only_the_stages_it_uses():
     with pytest.raises(ValueError, match="missing task for stage online"):
-        Application.plan(clock_config("live"), managed=True)
+        AxonXApp.plan(clock_config("live"), managed=True)
     with pytest.raises(ValueError, match="missing task for stage compare"):
-        ScheduledApp.plan(clock_config("close"), managed=True)
+        ScheduledApp.plan(clock_config("close", backend="custom_clock"), managed=True)
     with pytest.raises(ValueError, match="requires a managed service"):
         ScheduledApp.plan(clock_config("live"))
+
+
+def test_planner_rejects_invalid_windows_and_duplicate_signals():
+    model = {"family": "example", "batch": "spring", "slots": ["1030"]}
+    with pytest.raises(ValueError, match="close_start"):
+        PlannerSettings(close_start="0900", close_end="0700")
+    with pytest.raises(ValidationError, match="distinct model batches") as error:
+        PlannerSettings(models=[model, model])
+    assert error.value.errors()[0]["loc"] == ("models",)
+    for slots in (["1030", "1030"], ["1200"]):
+        with pytest.raises(ValueError, match="signal time"):
+            PlannerSettings(models=[dict(model, slots=slots)])
 
 
 def test_clock_submits_registered_name_from_stage(tmp_path, monkeypatch):
@@ -145,11 +174,11 @@ def test_market_workspace_resolution_and_recovery(tmp_path, monkeypatch):
     monkeypatch.delenv("AXON_MARKET_ROOT", raising=False)
     monkeypatch.delenv("FINANCE_WORKSPACE", raising=False)
     workspace = {"root": "research", "resource_dir": "raw"}
-    default = Application.plan({"workspace": workspace}, launch=tmp_path)
+    default = AxonXApp.plan({"workspace": workspace}, launch=tmp_path)
     assert market_root(default.config, default.paths) == tmp_path / "finance/raw/tushare"
 
-    plan = Application.plan({"workspace": {**workspace, "market_root": "../archive"}}, launch=tmp_path)
-    restored = RuntimePlan.restore(Application, plan.payload)
+    plan = AxonXApp.plan({"workspace": {**workspace, "market_root": "../archive"}}, launch=tmp_path)
+    restored = RuntimePlan.restore(AxonXApp, plan.payload)
     assert market_root(restored.config, restored.paths) == tmp_path / "archive"
     assert restored.snapshot("a158_etl") != default.snapshot("a158_etl")
 
@@ -159,11 +188,16 @@ def test_market_workspace_resolution_and_recovery(tmp_path, monkeypatch):
     assert market_root(restored.config, restored.paths) == tmp_path / "published/raw/tushare"
     monkeypatch.setenv("AXON_MARKET_ROOT", str(tmp_path / "explicit"))
     assert market_root(restored.config, restored.paths) == tmp_path / "explicit"
-    with pytest.raises(ValueError, match="app"):
-        Application.plan({"app": {"market_root": "old"}})
+    monkeypatch.setenv("AXON_MARKET_ROOT", "")
+    with pytest.raises(ValueError, match="AXON_MARKET_ROOT"):
+        restored.snapshot("a158_research")
+    assert (
+        AxonXApp.task_inputs(restored.registry.get("task", "a158_train"), restored.config, restored.paths)
+        == {}
+    )
 
 
 @pytest.mark.parametrize("value", ["", "  ", "bad\x00path"])
 def test_invalid_market_directory_does_not_select_another_archive(value):
     with pytest.raises(ValueError, match="market_root"):
-        Application.plan({"workspace": {"market_root": value}})
+        AxonXApp.plan({"workspace": {"market_root": value}})

@@ -1,6 +1,8 @@
 # AxonX 应用与策略插件
 
-AxonX 提供研究命令、任务基类、发布、查询和调度。[策略插件](plugins.md)提供请求模型和计算逻辑。安装后可以被发现，只有选中时才会导入具体实现。版本来自 Python 包。
+[AxonXApp](../../axonx/core/application.py) 负责装配应用。[默认配置](../../axonx/builtin/config/default.yaml)选择 [Studio](../../axonx/plugins/studio/plugin.yaml) 和 [A158](../../axonx/plugins/a158/plugin.yaml)。`config=studio` 只读已有结果。[Daily](../../axonx/plugins/daily/plugin.yaml) 提供计划器和时钟 Step，按部署配置启用。命令行显式传 `plugins` 时，列表决定加载范围。`plugins=[]` 只保留框架能力。
+
+`core/` 提供共享的执行、发布和工作区协议。各插件在 `schema/` 声明输入和设置，组件维护共享资源，Step 处理一次请求，Task 编排独立计算。A158 的行情处理和模型代码在 `data/` 和 `strategy/`，任务执行时才加载计算库。
 
 ![计算任务写入工作区，Studio 只读取运行记录和已发布版本。](../figure/publication.svg)
 

@@ -36,7 +36,7 @@ backends:
 
 ## 3. 安装、选择与验证
 
-在已有 AxonX 的环境中，进入新插件的 `pyproject.toml` 所在目录执行下列命令。显式选择会替换默认的 A158。
+在已有 AxonX 的环境中，进入新插件的 `pyproject.toml` 所在目录执行下列命令。显式指定后只加载 `desk`。默认配置选择 `studio` 和 `a158`。
 
 ```sh
 pip install -e .

@@ -1,6 +1,5 @@
 from hashlib import sha256
 
-import polars as pl
 from reme_app import register
 
 from axonx.core.tasks import OfflineTask
@@ -9,15 +8,16 @@ from ..schema import Plan
 
 
 @register("a158_predict")
-class Predict(OfflineTask):
+class A158PredictTask(OfflineTask):
     input_model = Plan
     stage = "predict"
     views = ()
 
     def execute_stage(self, ctx, args, run, info):
+        import polars as pl
         from lightgbm import Booster
 
-        from .train.model import predict
+        from ..strategy.model import predict
 
         weights = (run.artifacts / "model.txt").read_bytes()
         if sha256(weights).hexdigest() != info["model_version"]:

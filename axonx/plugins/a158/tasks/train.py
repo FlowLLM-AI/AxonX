@@ -1,22 +1,23 @@
 from hashlib import sha256
 
-import polars as pl
 from finance_mcp.core.files import atomic
 from reme_app import register
 
 from axonx.core.tasks import OfflineTask
 
-from ...schema import Plan
+from ..schema import Plan
 
 
 @register("a158_train")
-class Train(OfflineTask):
+class A158TrainTask(OfflineTask):
     input_model = Plan
     stage = "train"
     views = ()
 
     def execute_stage(self, ctx, args, run, info):
-        from .model import train
+        import polars as pl
+
+        from ..strategy.model import train
 
         fitted = train(pl.read_parquet(run.artifacts / "features.parquet"), args)
         weights = fitted.model_to_string().encode()

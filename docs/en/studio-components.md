@@ -29,16 +29,17 @@ The [query guide](queries.md) covers CLI, HTTP and embedded calls. The reader ca
 
 ## Understand an internal schedule
 
-A158 only provides offline tasks. The following sketch needs a separate plugin named `demo` with a planner backend and an online task. Its settings depend on that plugin's schema.
+A158 provides offline stages. This example selects the [Daily plugin](../../axonx/plugins/daily/plugin.yaml) and a separate `demo` plugin that provides an `online` task named `demo_forecast`. [PlannerSettings](../../axonx/plugins/daily/schema/planner.py) validates active models, signal times, resource budgets and closing windows.
 
 ```yaml
 plugins:
+  - daily
   - demo
 
 components:
   daily_planner:
     default:
-      backend: demo
+      backend: local
       settings:
         capacity:
           cpu: 4
@@ -59,7 +60,7 @@ jobs:
     expose: false
     lock_group: daily
     steps:
-      - backend: daily_clock
+      - backend: daily_clock_step
         settings:
           mode: live
 
@@ -70,6 +71,8 @@ schedules:
     timezone: Asia/Shanghai
 ```
 
-[Clock](../../axonx/core/steps/clock.py) matches the requested mode to registered stages. Live mode needs one `online` implementation. Close mode needs one `compare` and one `nightly` implementation. The planner checks market readiness and time windows before submission. Scheduled work needs a managed service.
+When preparing a plan, AxonXApp calls the optional class method `validate_deployment(settings, *, registry, mode)` on each Step in an enabled Job. A custom clock inherits the checks from its base class even under a different registration name.
 
-[Resource checks](../../axonx/core/components/schedule/local.py) count active managed tasks and work selected in the current tick. Insufficient capacity skips that submission until a later check. There is no queued ID for skipped work. Budget for independent CLI processes separately. See [the scheduling tests](../../tests/test_schedule.py).
+[DailyClockStep](../../axonx/plugins/daily/steps/clock.py) matches the requested mode to registered stages. Live mode needs one `online` implementation. Close mode needs one `compare` and one `nightly` implementation. The planner checks market readiness and time windows before submission. Scheduled work needs a managed service.
+
+[Resource checks](../../axonx/plugins/daily/components/daily_planner/local.py) count active managed tasks and work selected in the current tick. Insufficient capacity skips that submission until a later check. There is no queued ID for skipped work. Budget for independent CLI processes separately. See [the scheduling tests](../../tests/test_schedule.py).

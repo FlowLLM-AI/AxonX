@@ -1,29 +1,13 @@
 """New signals follow the loaded configuration. Closing work follows published signals."""
 
-import os
+from reme_app import register
 
-from pydantic import Field
-from reme_app import Settings, register
+from axonx.core.result.local import catalog, identity, prepared
+from axonx.core.schedule import complete, market, market_root, minute_slots
+from axonx.core.schedule import sessions as trading_days
 
-from ...result.local import catalog, identity, prepared
-from ...schedule import complete, market, market_root, minute_slots
-from ...schedule import sessions as trading_days
-from ...schema.report import Slot
+from ...schema import PlannerSettings, Resources
 from .base import BaseDailyPlanner
-
-
-class Resources(Settings):
-    cpu: int = Field(default=1, gt=0)
-    gpu: int = Field(default=0, ge=0)
-
-
-class PlannerSettings(Settings):
-    capacity: Resources = Field(default_factory=lambda: Resources(cpu=os.cpu_count() or 1))
-    resources: dict[str, Resources] = Field(default_factory=dict)
-    signal_minutes: int = Field(default=10, ge=1, le=1440)
-    close_start: Slot = "0000"
-    close_end: Slot = "2359"
-    nightly_after: Slot = "0000"
 
 
 @register("local")
@@ -67,7 +51,7 @@ class LocalDailyPlanner(BaseDailyPlanner):
         clock = now.strftime("%H%M")
         signals = []
         if "online" in targets:
-            for model in getattr(settings, "models", ()):
+            for model in settings.models:
                 for slot in model.slots:
                     delay = (now.hour - int(slot[:2])) * 60 + now.minute - int(slot[2:])
                     if 0 <= delay < settings.signal_minutes:

@@ -28,7 +28,7 @@ reme_app.BaseTask
 
 框架用 `input_model` 校验输入并同步调用 `execute(ctx)`。AxonX 管理记录与发布，具体任务继承 [BaseTask](../../axonx/core/tasks/base.py) 实现 `compute(self, ctx, args, run)`。参与[五步离线研究](architecture.md)的任务继承 [OfflineTask](../../axonx/core/tasks/offline.py) 实现 `execute_stage(self, ctx, args, run, info)`。长计算定期调用 `ctx.check_cancelled()`。
 
-从 `axonx.core.tasks` 导入 `OfflineTask` 和 `ResearchTask`。自定义调度策略时，从 `axonx.core.components.schedule` 导入 `BaseDailyPlanner`。如果只需补充配置并沿用本地调度规则，可以继承同一包中的 `LocalDailyPlanner` 和 `PlannerSettings`。
+从 `axonx.core.tasks` 导入 `OfflineTask` 和 `ResearchTask`。在任务类的 `inputs(cls, config, paths)` 类方法中选取进程执行所需的部署参数。执行时从 `ctx.inputs` 读取。自定义计划器可继承 `axonx.plugins.daily.components.daily_planner` 的 `BaseDailyPlanner` 或 `LocalDailyPlanner`，在 `axonx.plugins.daily.schema.PlannerSettings` 上扩展设置。
 
 执行记录中的 `task_name` 使用注册短名，例如 `a158_train`。各插件的任务名不能重复。`trigger` 为 `manual` 或 `scheduled`，后者同时记录调度来源。配置中的时间表使用短名 `intraday`，查询执行记录时用 `list_schedules` 返回的 `full_name`，例如 `axonx list_task_runs trigger=scheduled schedule_name=app.intraday`。
 

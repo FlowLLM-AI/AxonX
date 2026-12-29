@@ -9,7 +9,7 @@ pip install axonx
 pip show axonx
 ```
 
-The wheel includes the browser assets and the A158 plugin. You can skip Node.js.
+The wheel includes the browser assets and the Studio, Daily and A158 plugins. You can skip Node.js.
 
 ## Install from source
 
@@ -22,7 +22,7 @@ cd AxonX
 pip install -e ".[dev]"
 ```
 
-Both routes install `reme-app==0.1.0` and `finance-mcp`. Their exact constraints live in [pyproject.toml](../../pyproject.toml).
+Both routes install `reme-app` and `finance-mcp`. Their exact constraints live in [pyproject.toml](../../pyproject.toml).
 
 ## Set up both terminals
 
@@ -38,7 +38,7 @@ export AXONX_TOKEN="$(python -c 'import getpass; print(getpass.getpass("AXONX_TO
 axonx start workspace.root=./.axonx/research
 ```
 
-At [localhost](http://127.0.0.1:8081/) sign in as `studio` with the token as your password. The default preset loads A158. For a reader without a strategy, start with `config=studio` instead. Leave the service running.
+At [localhost](http://127.0.0.1:8081/) sign in as `studio` with the token as your password. The default preset selects Studio and A158. For a reader without a strategy, start with `config=studio` instead. Leave the service running.
 
 ## Terminal 2 · Check the connection
 

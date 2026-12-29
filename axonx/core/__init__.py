@@ -1,3 +1,5 @@
-"""Application assembly."""
+"""AxonX application."""
 
-__all__ = []
+from .application import AxonXApp
+
+__all__ = ["AxonXApp"]

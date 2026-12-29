@@ -6,9 +6,9 @@
 
 | 想调整什么 | 从哪里读起 |
 | --- | --- |
-| 配置和启动检查 | [应用入口](../../axonx/core/application.py)继承 `reme_app.Application`，按[Studio 预设](../../axonx/builtin/config/studio.yaml)和[默认选择](../../axonx/builtin/config/default.yaml)加载 `axonx.plugins` 中的策略 |
-| 工作区与查询 | [读取组件](../../axonx/core/components/studio/local.py)、[执行记录](../../axonx/core/steps/studio/runs.py)、[结果列表](../../axonx/core/steps/studio/options.py)、[详情](../../axonx/core/steps/studio/data.py)。`list_schedules` 使用框架提供的 Step |
-| 定时提交 | [时钟 Step](../../axonx/core/steps/clock.py) 将阶段解析为任务名。[计划器](../../axonx/core/components/schedule/local.py) 核算资源，结合[交易日](../../axonx/core/schedule/calendar.py)和[已发布信号](../../axonx/core/schedule/storage.py)筛选候选任务 |
+| 配置和启动检查 | [应用入口](../../axonx/core/application.py)继承 `reme_app.Application`，由 `AxonXApp` 按 [Studio 预设](../../axonx/builtin/config/studio.yaml)和[默认选择](../../axonx/builtin/config/default.yaml)选择命名插件 |
+| 工作区与查询 | [Studio 清单](../../axonx/plugins/studio/plugin.yaml)、[请求和设置](../../axonx/plugins/studio/schema/queries.py)、[查询 Step](../../axonx/plugins/studio/steps/queries.py)、[读取组件](../../axonx/plugins/studio/components/studio_reader/local.py)。`list_schedules` 使用框架提供的 Step |
+| 定时提交 | [时钟 Step](../../axonx/plugins/daily/steps/clock.py) 将阶段解析为任务名。[计划器](../../axonx/plugins/daily/components/daily_planner/local.py) 核算资源，结合[交易日](../../axonx/core/schedule/calendar.py)和[已发布信号](../../axonx/core/schedule/storage.py)筛选候选任务 |
 | 执行与发布 | [任务基类](../../axonx/core/tasks/base.py)、[产物交接](../../axonx/core/tasks/offline.py)、[目录与锁](../../axonx/core/result/storage.py)、[草稿校验](../../axonx/core/result/writer.py)、[发布与恢复](../../axonx/core/result/local.py) |
 
 涉及路径授权、定时检查和资源预算时，先核对[服务配置](studio-components.md)。变更执行记录或发布字段时，联动检查 [Python 模型](../../axonx/core/schema/)、[前端类型](../../studio/src/api.ts)和[展示协议](task-protocol.md)。
@@ -19,11 +19,11 @@
 
 | 阶段 | 入口及关键实现 |
 | --- | --- |
-| 数据准备 | [ETL](../../axonx/plugins/a158/tasks/etl/task.py)、[行情和输入表](../../axonx/plugins/a158/tasks/etl/dataset.py)、[特征](../../axonx/plugins/a158/tasks/etl/features.py)、[标签](../../axonx/plugins/a158/tasks/etl/labels.py) |
-| 训练 | [训练任务](../../axonx/plugins/a158/tasks/train/task.py)、[训练窗口与模型](../../axonx/plugins/a158/tasks/train/model.py) |
+| 数据准备 | [ETL](../../axonx/plugins/a158/tasks/etl.py)、[行情和输入表](../../axonx/plugins/a158/data/dataset.py)、[特征](../../axonx/plugins/a158/data/features.py)、[标签](../../axonx/plugins/a158/data/labels.py) |
+| 训练 | [训练任务](../../axonx/plugins/a158/tasks/train.py)、[训练窗口与模型](../../axonx/plugins/a158/strategy/model.py) |
 | 预测 | [模型加载与评分](../../axonx/plugins/a158/tasks/predict.py) |
 | 选股 | [股票池与排名](../../axonx/plugins/a158/tasks/portfolio.py) |
-| 回测 | [发布账户](../../axonx/plugins/a158/tasks/backtest/task.py)、[逐日模拟](../../axonx/plugins/a158/tasks/backtest/simulation.py) |
+| 回测 | [发布账户](../../axonx/plugins/a158/tasks/backtest.py)、[逐日模拟](../../axonx/plugins/a158/strategy/simulation.py) |
 
 ## Studio 和测试
 

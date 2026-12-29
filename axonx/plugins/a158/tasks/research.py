@@ -8,6 +8,6 @@ from ..schema import Plan
 
 
 @register("a158_research")
-class Research(ResearchTask):
+class A158ResearchTask(ResearchTask):
     input_model = Plan
     stages = tuple(f"a158_{stage}" for stage in OFFLINE)

@@ -2,17 +2,15 @@
 
 from heapq import nlargest
 
-from reme_app import FlowError, Settings, register
+from reme_app import FlowError, register
 
-from ...result import LocalResults
-from ...result.local import ordered
-from ...result.storage import record_bytes, task_dirs
-from ...schema import Execution, TaskRecord
+from axonx.core.result import LocalResults
+from axonx.core.result.local import ordered
+from axonx.core.result.storage import record_bytes, task_dirs
+from axonx.core.schema import Execution, TaskRecord
+
+from ...schema import ReaderSettings
 from .base import BaseStudioReader
-
-
-class ReaderSettings(Settings):
-    additional_workspaces: tuple[str, ...] = ()
 
 
 @register("local")

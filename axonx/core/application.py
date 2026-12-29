@@ -1,72 +1,43 @@
-"""AxonX assembles Studio, scheduling and the selected strategy plugins."""
+"""Assemble selected plugins and pass resolved inputs to task processes."""
 
-from pydantic import Field, field_validator
-from reme_app import Application as BaseApplication
-from reme_app import RuntimeConfig, Workspace
+from reme_app import Application
 
 from .._version import __version__
-from .components.schedule import local as planners
-from .components.studio import local as readers
 from .result.storage import validate_task_name
-from .schedule import market_root
-from .steps import clock
-from .steps.studio import data, options, runs
+from .schema import ResearchConfig
 from .tasks import BaseTask, ResearchTask
 
 
-class ResearchWorkspace(Workspace):
-    market_root: str | None = None
-
-    @field_validator("market_root")
-    @classmethod
-    def market_directory(cls, value):
-        if value is not None and (not value.strip() or "\x00" in value):
-            raise ValueError("expected a market directory path or null")
-        return value
-
-
-class ResearchConfig(RuntimeConfig):
-    workspace: ResearchWorkspace = Field(default_factory=ResearchWorkspace)
-
-
-class Application(BaseApplication):
+class AxonXApp(Application):
     app_name = "axonx"
+    default_port = 8081
     logo = "AxonX"
     version = __version__
     defaults = "axonx:builtin/config/default.yaml"
     web_assets = "axonx:static"
     config_model = ResearchConfig
-    backends = (readers, planners, data, options, runs, clock)
+
+    @classmethod
+    def select_preset(cls, options):
+        """An explicit plugin list can run without the Studio web service."""
+        return None if "plugins" in options else super().select_preset(options)
 
     @classmethod
     def validate_config(cls, config, paths, *, registry, mode):
         for name, task in registry.backends("task").items():
-            if issubclass(task, BaseTask):
+            if issubclass(task, (BaseTask, ResearchTask)):
                 validate_task_name(name)
         for job in config.jobs.values():
             if not job.enabled:
                 continue
-            for step in job.bindings():
-                if registry.get("step", step["backend"]) is clock.Clock:
-                    if mode != "managed":
-                        raise ValueError("daily_clock requires a managed service")
-                    clock.ClockSettings.model_validate(step.get("settings", {})).targets(registry)
+            for binding in job.bindings():
+                step = registry.get("step", binding["backend"])
+                if validate := getattr(step, "validate_deployment", None):
+                    validate(binding.get("settings", {}), registry=registry, mode=mode)
 
     @classmethod
     def task_inputs(cls, task, config, paths):
-        """Resolve market and deployment inputs before starting the task process."""
-        stage = getattr(task, "stage", None)
-        daily = stage in {"online", "compare", "nightly"}
-        if not daily and stage != "etl" and not issubclass(task, ResearchTask):
-            return {}
-        inputs = {"market_root": str(market_root(config, paths))}
-        if daily:
-            planner = config.components.get("daily_planner", {}).get("default")
-            if planner is None:
-                raise ValueError(f"{stage} requires daily_planner.default")
-            inputs["daily_planner"] = {
-                key: planner.settings[key]
-                for key in ("research_workspace", "models")
-                if key in planner.settings
-            }
-        return inputs
+        """Let each task declare the deployment inputs it needs in its process."""
+        if issubclass(task, (BaseTask, ResearchTask)):
+            return task.inputs(config, paths)
+        return {}

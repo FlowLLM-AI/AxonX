@@ -1,10 +1,15 @@
 import os
 from pathlib import Path
 
+# The opening print is followed by two sessions of right-closed minutes.
+TRADING_MINUTES = tuple(f"{m // 60:02}{m % 60:02}" for m in (*range(570, 691), *range(781, 901)))
+
 
 def market_root(config, paths):
-    if "AXON_MARKET_ROOT" in os.environ:
-        return Path(os.environ["AXON_MARKET_ROOT"]).resolve()
+    if (root := os.environ.get("AXON_MARKET_ROOT")) is not None:
+        if not root.strip():
+            raise ValueError("AXON_MARKET_ROOT must point to a market directory")
+        return Path(root).resolve()
     if workspace := os.environ.get("FINANCE_WORKSPACE"):
         return (Path(workspace) / paths.resource_dir / "tushare").resolve()
     if root := config.workspace.market_root:
@@ -18,10 +23,8 @@ def market(root):
     return Market(root)
 
 
-def minute_slots(slot):
-    minutes = [*range(570, 691), *range(781, 901)]
-    times = [f"{m // 60:02}{m % 60:02}" for m in minutes]
-    return times[: times.index(slot) + 1]
+def minute_slots(slot: str) -> list[str]:
+    return list(TRADING_MINUTES[: TRADING_MINUTES.index(slot) + 1])
 
 
 def sessions(snap):

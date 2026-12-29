@@ -12,15 +12,6 @@ View = Literal["backtest", "online", "comparison"]
 Day = Annotated[str, Field(pattern=r"^\d{8}$")]
 
 
-class Selection(Request):
-    view: View = Field(description="Studio view from list_studio_options.")
-    version: Version = Field(description="Published version of the selected view.")
-    choice_id: Version = Field(description="ID of a filter combination in that version's choices.")
-    day: Day | None = Field(
-        None, description="Trading day (YYYYMMDD). Defaults to the latest day in the version."
-    )
-
-
 class Filter(Display):
     labels: dict[str, Label] = Field(default_factory=dict)
 

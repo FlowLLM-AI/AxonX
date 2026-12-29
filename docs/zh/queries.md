@@ -15,10 +15,10 @@ axonx list_studio_options
 
 | Job | 读取内容 |
 | --- | --- |
-| [list_task_runs](../../axonx/core/steps/studio/runs.py) | 执行 ID、状态和可选的阶段报告。`offset` 和 `limit` 分页，后者范围 1–100，默认 30。 |
-| [list_schedules](../../axonx/builtin/config/studio.yaml) | 框架的 `schedule_status_step` 读取本服务的时间表与提交的任务 ID。 |
-| [list_studio_options](../../axonx/core/steps/studio/options.py) | 已发布的视图、版本和有效组合。 |
-| [get_studio_data](../../axonx/core/steps/studio/data.py) | 某一版本内一个组合的明细。 |
+| [list_task_runs](../../axonx/plugins/studio/steps/queries.py) | 执行 ID、状态和可选的阶段报告。`offset` 和 `limit` 分页，后者范围 1–100，默认 30。 |
+| [list_schedules](../../axonx/plugins/studio/plugin.yaml) | 框架的 `schedule_status_step` 读取本服务的时间表与提交的任务 ID。 |
+| [list_studio_options](../../axonx/plugins/studio/steps/queries.py) | 已发布的视图、版本和有效组合。 |
+| [get_studio_data](../../axonx/plugins/studio/steps/queries.py) | 某一版本内一个组合的明细。 |
 
 从同一个目录条目读取 `view`、`version` 和 `choices[i].id`，最后一个值作为 `choice_id`。目录为空时，先看回测执行记录。训练任务 ID 不能代替结果版本。
 
@@ -34,11 +34,11 @@ curl -fsS "$AXONX_URL/jobs/list_studio_options" \
 
 ```python
 import asyncio
-from axonx import Application
+from axonx import AxonXApp
 
 
 async def read_account():
-    async with Application(workspace={"root": "./.axonx/research"}) as app:
+    async with AxonXApp(workspace={"root": "./.axonx/research"}) as app:
         catalog = (await app.call("list_studio_options")).answer
         for entry in catalog:
             if entry["view"] == "backtest" and entry["choices"]:

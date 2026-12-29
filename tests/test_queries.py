@@ -15,13 +15,13 @@ from reme_app import FlowError, register
 from reme_app.components.daemon_client import LocalDaemonClient
 from reme_app.services.http import HttpService
 
-from axonx import Application, Publication, __version__
-from axonx.core.components.studio import LocalStudioReader
+from axonx import AxonXApp, Publication, __version__
 from axonx.core.result import LocalResults, storage
 from axonx.core.result.storage import task_dir
-from axonx.core.schema import Manifest, Selection, TaskRecord
-from axonx.core.steps.studio.runs import TaskRunQuery
+from axonx.core.schema import Manifest, TaskRecord
 from axonx.core.tasks import BaseTask
+from axonx.plugins.studio.components.studio_reader import LocalStudioReader
+from axonx.plugins.studio.schema import StudioDataRequest, TaskRunsRequest
 
 
 def test_compare_union(tmp_path):
@@ -62,7 +62,7 @@ def test_compare_union(tmp_path):
     with pytest.raises(ValueError, match="Unmatched live"):
         store.commit({**entry, "model_version": "another"})
     store.commit(entry)
-    q = Selection(view="comparison", version=pub.version, choice_id=entry["choices"][0]["id"])
+    q = StudioDataRequest(view="comparison", version=pub.version, choice_id=entry["choices"][0]["id"])
     result = store.detail(q)
     with pytest.raises(FlowError):
         store.detail(q.model_copy(update={"view": "online"}))
@@ -158,7 +158,7 @@ def test_minimal_task_and_errors(tmp_path):
     store = LocalResults(tmp_path)
 
     async def reports():
-        async with Application(workspace={"root": str(tmp_path)}) as app:
+        async with AxonXApp(workspace={"root": str(tmp_path)}) as app:
             return (await app.call("list_task_runs", include_reports=True)).answer
 
     failed, done = asyncio.run(reports())
@@ -176,9 +176,9 @@ def test_studio_uses_service_token(tmp_path, monkeypatch, managed):
     if daemon:
         asyncio.run(daemon.start())
     jobs = {"manage_task": {"expose": True}} if managed else {}
-    app = Application(workspace={"root": str(tmp_path)}, daemon_client=daemon, jobs=jobs)
+    app = AxonXApp(workspace={"root": str(tmp_path)}, daemon_client=daemon, jobs=jobs)
     assert app.plugin_group() == "axonx.plugins"
-    assert app.config.plugins == ["a158"]
+    assert app.config.plugins == ["studio", "a158"]
     assert "machine_status" not in app.config.jobs
     assert app.config.service.port == 8081
     assert app.config.service.token_env == "AXONX_TOKEN"
@@ -232,7 +232,7 @@ def test_studio_uses_service_token(tmp_path, monkeypatch, managed):
 
 def test_studio_query_schemas(tmp_path):
     async def schemas():
-        async with Application(workspace={"root": str(tmp_path)}) as app:
+        async with AxonXApp(workspace={"root": str(tmp_path)}) as app:
             jobs = (await app.call("help")).answer
             return {j["name"]: (await app.call("help", name=j["name"])).answer for j in jobs}
 
@@ -288,7 +288,7 @@ def test_shared_runs_and_local_schedules(tmp_path, studio):
         atomic(task_dir(tmp_path / root, name, record["task_id"]) / "metadata.json", record)
 
     for root in ("online", "offline"):
-        app = Application(
+        app = AxonXApp(
             workspace={"root": str(tmp_path / root)},
             components=read_also("../online" if root == "offline" else "../offline"),
             schedules={"intraday": {"job": "version", "interval_seconds": 3600}} if root == "online" else {},
@@ -324,20 +324,20 @@ def test_rank_without_pool_or_ema(tmp_path, studio):
     pub.rankings(scores, tops=[1], summary={"internal": "private"}, model_version="demo")
     entry = store.commit(pub.seal())
     assert [f["key"] for f in entry["filters"]] == ["top"]
-    selection = Selection(view="online", version=pub.version, choice_id=pub.choices[0]["id"])
+    selection = StudioDataRequest(view="online", version=pub.version, choice_id=pub.choices[0]["id"])
     result = store.detail(selection)
     assert result["rows"][0]["ts_code"] == "ABC" and "private" not in str(result)
 
     workspace = {"root": str(tmp_path / "offline")}
     query = selection.model_dump(exclude_none=True)
-    for config in ({"plugins": []}, {"config": "studio"}):
-        isolated = Application(workspace=workspace, **config)
+    for config in ({"plugins": ["studio"]}, {"config": "studio"}):
+        isolated = AxonXApp(workspace=workspace, **config)
         assert not isolated.registry.backends("task")
         assert not isolated.config.schedules
         with studio(isolated) as client:
             assert client.post("/jobs/list_studio_options", json={}).json()["answer"] == []
             assert client.post("/jobs/get_studio_data", json=query).status_code == 404
-    app = Application(workspace=workspace, plugins=[], components=read_also("../online"))
+    app = AxonXApp(workspace=workspace, config="studio", components=read_also("../online"))
     with studio(app) as client:
         assert client.post("/jobs/list_studio_options", json={}).json()["answer"] == [entry]
         path = "/jobs/get_studio_data"
@@ -431,10 +431,10 @@ def test_only_expand_requested_reports(tmp_path, monkeypatch):
     reader._stores = (LocalResults(tmp_path),)
     validate = Mock(wraps=TaskRecord.model_validate_json)
     monkeypatch.setattr(TaskRecord, "model_validate_json", validate)
-    page = reader.task_runs(TaskRunQuery(offset=2, limit=2))
+    page = reader.task_runs(TaskRunsRequest(offset=2, limit=2))
     assert [r["task_id"] for r in page] == ["run5", "run4"]
     validate.assert_not_called()
-    with_reports = reader.task_runs(TaskRunQuery(offset=2, limit=2, include_reports=True))
+    with_reports = reader.task_runs(TaskRunsRequest(offset=2, limit=2, include_reports=True))
     assert [r["reports"][0]["summary"]["rows"] for r in with_reports] == [5, 4]
     assert with_reports[0]["reports"][0]["omitted"] == 1
     assert validate.call_count == 2
@@ -451,7 +451,7 @@ def test_replaced_backtest_version_can_still_be_queried(tmp_path):
         return store.commit(draft.prepare().seal())
 
     first = publish("first", 5)
-    query = Selection(view="backtest", version=first["version"], choice_id=first["choices"][0]["id"])
+    query = StudioDataRequest(view="backtest", version=first["version"], choice_id=first["choices"][0]["id"])
     original = store.detail(query)
     latest = publish("next", 10)
     assert store.catalog() == [latest]
@@ -485,7 +485,7 @@ def test_task_short_names_and_schedule_owners_keep_records_separate(tmp_path, st
         assert (ctx.task_dir / "metadata.json").exists()
     # A stale copy with a different recorded identity must not appear as a third run.
     atomic(task_dir(tmp_path, "first_forecast", "other") / "metadata.json", row)
-    app = Application(workspace={"root": str(tmp_path)})
+    app = AxonXApp(workspace={"root": str(tmp_path)})
     with studio(app) as client:
         assert len(runs(client)) == 2
         assert runs(client, task_name="second_forecast") == [row]

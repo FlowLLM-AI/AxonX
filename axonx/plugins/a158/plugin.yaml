@@ -1,7 +1,7 @@
 backends:
   - tasks.research
-  - tasks.etl.task
-  - tasks.train.task
+  - tasks.etl
+  - tasks.train
   - tasks.predict
   - tasks.portfolio
-  - tasks.backtest.task
+  - tasks.backtest

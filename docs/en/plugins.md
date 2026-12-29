@@ -36,7 +36,7 @@ Copy the Python example in [the protocol](task-protocol.md) into `desk/tasks/exa
 
 ## 3. Install, select and verify
 
-Run from the directory with the new `pyproject.toml` in your AxonX environment. Explicit selection replaces the default A158 selection.
+Run from the directory with the new `pyproject.toml` in your AxonX environment. The explicit list selects only `desk`. The default selects `studio` and `a158`.
 
 ```sh
 pip install -e .

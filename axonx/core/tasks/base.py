@@ -76,6 +76,11 @@ class BaseTask(FrameworkTask, ABC):
     stage: str
     views = None
 
+    @classmethod
+    def inputs(cls, config, paths) -> dict:
+        """Select deployment inputs before the task process starts."""
+        return {}
+
     def dimensions(self, args):
         return {}
 

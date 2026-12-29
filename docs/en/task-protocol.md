@@ -6,7 +6,7 @@ Protocol version 1. Use [TaskRecord](../../axonx/core/schema/report.py) to descr
 
 [BaseTask](../../axonx/core/tasks/base.py) derives from the framework task and owns status, reports and publication. Implement `compute(self, ctx, args, run)`. A strategy that joins the five-stage research command subclasses [OfflineTask](../../axonx/core/tasks/offline.py) and implements `execute_stage(self, ctx, args, run, info)`. Long operations should call `ctx.check_cancelled()`.
 
-Import `OfflineTask` and `ResearchTask` from `axonx.core.tasks`. For a custom planner, import `BaseDailyPlanner` from `axonx.core.components.schedule`. To reuse the local scheduling rules with additional settings, subclass `LocalDailyPlanner` and `PlannerSettings` from the same package.
+Import `OfflineTask` and `ResearchTask` from `axonx.core.tasks`. Override the task class method `inputs(cls, config, paths)` to select the deployment values needed in that task process. Read them through `ctx.inputs`. For a custom planner, subclass `BaseDailyPlanner` or `LocalDailyPlanner` from `axonx.plugins.daily.components.daily_planner`. Extend `PlannerSettings` from `axonx.plugins.daily.schema` for additional settings.
 
 The [research parent](../../axonx/core/tasks/research.py) derives directly from `reme_app.BaseTask`. It passes the plan to each stage with `ctx.run_task()`. The host resolves the market path before launch and provides it to the parent and ETL stage through `ctx.inputs["market_root"]`. A stage records the parent ID in `parent_task_id` when called this way. A direct stage run omits that field.
 
