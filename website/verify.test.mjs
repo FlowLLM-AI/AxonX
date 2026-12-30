@@ -91,6 +91,13 @@ test('both READMEs show the self-contained English diagram and independent insta
     }
     assert.match(md, /docs\/figure\/axonx-research\.svg/)
     const quickstart = read('../docs/' + lang + '/quickstart.md')
+    const install = lang + '/getting-started/quickstart.html'
+    assert.ok(md.includes('](' + url(install) + '#docker)'))
+    assert.ok(read('dist/' + install).includes('id="docker"'))
+    assert.ok(quickstart.includes('docker compose exec axonx axonx list_task_runs'))
+    for (const target of [lang + '/index.html', lang + '/getting-started/studio.html', lang + '/research/workflow.html']) {
+      assert.ok(md.includes('href="' + url(target) + '"'), name + ' → ' + target)
+    }
     const home = read('dist/' + lang + '/index.html')
     const commands = [...home.matchAll(/<pre><code data-language="sh">([\s\S]*?)<\/code><\/pre>/g)]
       .map(([, text]) => text.replace(/<\/?span[^>]*>/g, '').replaceAll('&amp;', '&').replaceAll('&quot;', '"').replace(/&#(?:39|x27);/g, "'"))

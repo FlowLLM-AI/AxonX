@@ -3,9 +3,9 @@ name: Documentation
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'website/**', 'studio/public/*.svg', 'README*.md', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'website/**', 'studio/public/*.svg', 'README*.md', 'CONTRIBUTING*.md', 'example.env', '.github/workflows/docs.yml']
   pull_request:
-    paths: ['docs/**', 'website/**', 'studio/public/*.svg', 'README*.md', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'website/**', 'studio/public/*.svg', 'README*.md', 'CONTRIBUTING*.md', 'example.env', '.github/workflows/docs.yml']
   workflow_dispatch:
 
 permissions:
@@ -14,6 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: website
@@ -37,6 +38,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write

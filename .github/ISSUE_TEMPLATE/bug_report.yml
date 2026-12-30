@@ -1,0 +1,44 @@
+name: Bug report / 问题反馈
+description: Report a reproducible problem with AxonX or Studio.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. 可以用中文填写。
+        Use synthetic inputs. Leave out tokens, private strategies, market data and personal information.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did the problem first appear?
+      options:
+        - Installation or packaging
+        - Research task or schedule
+        - Publishing or querying results
+        - Studio
+        - Documentation or examples
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Start from an empty workspace and include the smallest command or input.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect and what happened?
+      description: Include a short error or describe the first result that differed.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the OS, AxonX version or commit, Python and browser or Docker version if applicable.
+    validations:
+      required: true

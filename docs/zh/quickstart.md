@@ -59,3 +59,19 @@ axonx list_studio_options --url http://127.0.0.1:8081
 `--url` 选择要连接的服务，数据目录由启动服务的进程决定。
 
 保留终端一的服务。在终端二[用模拟行情跑通 A158](workflow.md)，刷新 Studio 就能看到第一条曲线。已有结果时直接看[如何读账户](studio.md)。用完后在终端一按 Ctrl+C 停服。
+
+## Docker
+
+在仓库根目录使用 Docker Compose。容器构建 Studio 并以 `config=studio` 启动，只读取已有结果，不加载策略或训练模型。
+
+在仓库根目录的 `.env` 中为 `AXONX_TOKEN` 设置一个私密值，格式见 [example.env](../../example.env)。下面的目录可以为空，也可以包含[模拟回测](workflow.md)的结果。
+
+```sh
+mkdir -p .axonx/research/tasks
+docker compose up --build --wait
+docker compose exec axonx axonx list_task_runs
+```
+
+打开 [Studio](http://127.0.0.1:8081/)，以 `studio` 为用户名、令牌为密码登录。空目录会返回 `[]`。要查看其他结果，在 `.env` 中把 `AXONX_TASKS_DIR` 指向已有 `tasks/` 目录的绝对路径，再次执行 `docker compose up --wait`。挂载为只读，容器用户需要有文件读取权限。
+
+[docker-compose.yml](../../docker-compose.yml) 只向本机开放 `127.0.0.1:8081`。端口占用时，在 `.env` 中调整 `AXONX_PUBLISHED_PORT`。从宿主机访问时，`AXONX_URL` 应使用映射后的端口，客户端和服务端使用同一个 `AXONX_TOKEN`。在原终端运行 `docker compose down` 停止服务并保留数据。

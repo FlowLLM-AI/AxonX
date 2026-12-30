@@ -1,12 +1,23 @@
-<h1 align="center"><img src="https://raw.githubusercontent.com/FlowLLM-AI/AxonX/main/studio/public/axonx-logo.svg" alt="AxonX" width="280"></h1>
+<h1 align="center">
+  <a href="https://flowllm-ai.github.io/AxonX/en/"><img src="https://raw.githubusercontent.com/FlowLLM-AI/AxonX/main/studio/public/axonx-logo.svg" alt="AxonX" width="280"></a>
+</h1>
 
 <p align="center">
-  <strong>From a market snapshot to a reproducible backtest</strong>
+  <a href="https://flowllm-ai.github.io/AxonX/en/getting-started/quickstart"><img src="https://img.shields.io/badge/Python-3.12%2B-2577bd?logo=python&amp;style=flat-square&amp;logoColor=white" alt="Python 3.12+"></a>
+  <a href="https://pypi.org/project/axonx/"><img src="https://img.shields.io/pypi/v/axonx?logo=pypi&amp;style=flat-square&amp;logoColor=white" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/axonx/"><img src="https://img.shields.io/pypi/dm/axonx?label=&amp;logo=pypi&amp;style=flat-square&amp;logoColor=white" alt="Monthly downloads"></a>
+  <a href="https://github.com/FlowLLM-AI/AxonX/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/FlowLLM-AI/AxonX?logo=github&amp;style=flat-square&amp;logoColor=white" alt="GitHub monthly commits"></a>
+  <a href="https://github.com/FlowLLM-AI/AxonX/blob/main/LICENSE"><img src="https://img.shields.io/badge/-Apache--2.0-2577bd?logo=apache&amp;style=flat-square&amp;logoColor=white" alt="Apache 2.0"></a>
+  <br>
+  <a href="https://flowllm-ai.github.io/AxonX/en/research/workflow"><img src="https://img.shields.io/badge/-A158_Backtest-6753d5?logo=python&amp;style=flat-square&amp;logoColor=white" alt="A158 backtest"></a>
+  <a href="https://flowllm-ai.github.io/AxonX/en/getting-started/studio"><img src="https://img.shields.io/badge/-Studio-1674bd?logo=react&amp;style=flat-square&amp;logoColor=white" alt="Studio"></a>
+  <a href="https://flowllm-ai.github.io/AxonX/en/"><img src="https://img.shields.io/badge/-Docs-00877d?logo=readthedocs&amp;style=flat-square&amp;logoColor=white" alt="Documentation"></a>
+  <a href="https://github.com/FlowLLM-AI/AxonX/blob/main/README.md"><img src="https://img.shields.io/badge/-English-2577bd?logo=googletranslate&amp;style=flat-square&amp;logoColor=white" alt="English"></a>
+  <a href="https://github.com/FlowLLM-AI/AxonX/blob/main/README_ZH.md"><img src="https://img.shields.io/badge/-Simplified_Chinese-df8014?logo=googletranslate&amp;style=flat-square&amp;logoColor=white" alt="简体中文"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/FlowLLM-AI/AxonX/blob/main/README.md">English</a> · <a href="https://github.com/FlowLLM-AI/AxonX/blob/main/README_ZH.md">简体中文</a> ·
-  <a href="https://flowllm-ai.github.io/AxonX/en/">Documentation</a> · <a href="https://github.com/FlowLLM-AI/AxonX/blob/main/LICENSE">Apache 2.0</a>
+  <strong>From a market snapshot to a reproducible backtest</strong>
 </p>
 
 ## 💡 What is AxonX?
@@ -56,6 +67,8 @@ cd AxonX
 (cd studio && npm ci && npm run build)
 pip install -e ".[dev]"
 ```
+
+To browse existing results, start read-only Studio with [Docker Compose](https://flowllm-ai.github.io/AxonX/en/getting-started/quickstart#docker).
 
 ### 2. Start Studio
 
@@ -155,11 +168,7 @@ Open the `example` batch in Studio. Review the [close-price simulation, fees and
 
 [Open an issue](https://github.com/FlowLLM-AI/AxonX/issues) with a minimal synthetic example and the stage where the result diverged. To contribute a plugin, start with the [code map](https://flowllm-ai.github.io/AxonX/en/dev_guide). Build [Studio](https://github.com/FlowLLM-AI/AxonX/blob/main/studio/README.md) and the [documentation site](https://github.com/FlowLLM-AI/AxonX/blob/main/website/README.md) separately.
 
-```sh
-ruff check axonx tests
-python -m pytest -q
-pip wheel --no-deps --wheel-dir dist .
-```
+See the [contributing guide](https://github.com/FlowLLM-AI/AxonX/blob/main/CONTRIBUTING.md) for setup, tests and packaging.
 
 ## 📚 Documentation
 

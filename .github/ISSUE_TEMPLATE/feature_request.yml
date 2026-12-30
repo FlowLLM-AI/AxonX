@@ -1,0 +1,24 @@
+name: Feature request / 功能建议
+description: Suggest a change to the research workflow or Studio.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. 可以用中文填写。
+        Use synthetic examples and omit private data.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Describe the research step or question that is hard to address today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would a useful result look like?
+      description: Show a sample command, report, query or Studio view.
+    validations:
+      required: true

@@ -59,3 +59,19 @@ axonx list_studio_options --url http://127.0.0.1:8081
 `--url` selects a service. The process that started it determines which workspace it reads.
 
 Leave terminal 1 running. In terminal 2, [run A158 with synthetic quotes](workflow.md), then refresh Studio for your first curve. If you already have results, [inspect an account](studio.md). Stop the server with Ctrl+C in terminal 1.
+
+## Docker
+
+Run Docker Compose from the repository root. The container builds Studio and starts `config=studio`. It reads existing results without starting a strategy or training a model.
+
+Set a private `AXONX_TOKEN` in the root `.env` as shown in [example.env](../../example.env). The directory below can be empty or contain results from the [synthetic backtest](workflow.md).
+
+```sh
+mkdir -p .axonx/research/tasks
+docker compose up --build --wait
+docker compose exec axonx axonx list_task_runs
+```
+
+Open [Studio](http://127.0.0.1:8081/) and sign in as `studio` with the token as your password. An empty directory returns `[]`. For other results, set `AXONX_TASKS_DIR` in `.env` to the absolute path of an existing `tasks/` directory and rerun `docker compose up --wait`. The mount is read-only. The container user must be able to read the files.
+
+[docker-compose.yml](../../docker-compose.yml) publishes only on `127.0.0.1:8081`. If the port is busy, change `AXONX_PUBLISHED_PORT` in `.env`. Host clients use that port in `AXONX_URL` and the same `AXONX_TOKEN` as the service. In the original shell, run `docker compose down` to stop the service and keep the data.

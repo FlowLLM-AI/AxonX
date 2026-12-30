@@ -11,10 +11,10 @@ htmlcov/
 .ruff_cache/
 build/
 dist/
-.env
-.env.*
-private.env
-!.env.example
+*.env
+*.env.*
+!/example.env
+*.log
 logs/
 .axonx/
 

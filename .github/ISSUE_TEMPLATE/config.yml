@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: AxonX documentation
+    url: https://flowllm-ai.github.io/AxonX/en/
+    about: Reproduce the A158 example and inspect a result in Studio.
+  - name: AxonX 中文文档
+    url: https://flowllm-ai.github.io/AxonX/zh/
+    about: 运行 A158 示例，在 Studio 查看回测结果。

@@ -1,0 +1,17 @@
+services:
+  axonx:
+    build: .
+    hostname: axonx
+    init: true
+    stop_grace_period: 60s
+    environment:
+      AXONX_TOKEN: "${AXONX_TOKEN:?Set AXONX_TOKEN before starting Compose}"
+    ports:
+      - "127.0.0.1:${AXONX_PUBLISHED_PORT:-8081}:8081"
+    volumes:
+      - type: bind
+        source: ${AXONX_TASKS_DIR:-./.axonx/research/tasks}
+        target: /app/.axonx/tasks
+        read_only: true
+        bind:
+          create_host_path: false
