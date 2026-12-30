@@ -1,14 +1,29 @@
 # Run A158 end to end
 
-## Try a synthetic market
+## Plot your first synthetic account
 
-From a [source install](quickstart.md), run this test at the repository root. It publishes temporary tables for 24 synthetic stocks across 110 weekday sessions. It invokes the actual CLI and checks the published account through the SDK.
+After a [source install](quickstart.md), work from the repository root in terminal 2 with a fresh workspace. The Python block uses the [test data generator](../../tests/test_a158.py) to publish 110 weekdays for 24 synthetic stocks. Run it once. Directory creation fails if the sample directory already exists.
 
 ```sh
-python -m pytest tests/test_a158.py::test_research -q
+python - <<'PY'
+from pathlib import Path
+from runpy import run_path
+
+demo = Path(".axonx/sample")
+demo.mkdir(parents=True)
+days = run_path("tests/test_a158.py")["market"](demo)
+print(days[0], days[85], days[-1])
+PY
+
+AXON_MARKET_ROOT="$PWD/.axonx/sample/finance/resource/tushare" \
+  axonx task workspace.root=./.axonx/research a158_research \
+  batch=sample start=20240101 cutoff=20240429 end=20240531 \
+  'tops=[5,10,20]' rounds=4
 ```
 
-Look for `1 passed`. [The assertions](../../tests/test_a158.py) check five distinct IDs, a published version and 25 daily records. The test uses temporary directories. To see accounts in your own Studio, run the next example.
+Expect `20240101 20240429 20240531` from the Python block. The market path applies only to the following task. Refresh [Studio](studio.md), select `A158`, `sample`, `15:00` and the full range. Each of two pools offers three Top N choices and each account covers 25 sessions. The sample calendar skips weekends only.
+
+Skip to the stage table below to inspect the output. Use the next section for your own market data.
 
 ## Use a market snapshot
 

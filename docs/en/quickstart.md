@@ -1,15 +1,15 @@
 # Install and start Studio
 
-Use Python 3.12+ on Linux or macOS. On Windows, run the commands in WSL. Pick one installation method in a fresh virtual environment. Start with an empty workspace to check Studio without any market data.
+Use Python 3.12+ on Linux or macOS. On Windows, run the commands in WSL. Use the source installation for this Studio walkthrough. You can start with an empty workspace and no market data.
 
-## Install with pip
+## Install from PyPI
 
 ```sh
 pip install axonx
-pip show axonx
+axonx --help
 ```
 
-The wheel includes the browser assets and the Studio, Daily and A158 plugins. You can skip Node.js.
+These commands let you explore the published CLI. For the Studio commands below, use a separate virtual environment and install from source.
 
 ## Install from source
 
@@ -22,7 +22,7 @@ cd AxonX
 pip install -e ".[dev]"
 ```
 
-Both routes install `reme-app` and `finance-mcp`. Their exact constraints live in [pyproject.toml](../../pyproject.toml).
+The source install includes `reme-app` and `finance-mcp`. See the dependency constraints in [pyproject.toml](../../pyproject.toml).
 
 ## Set up both terminals
 

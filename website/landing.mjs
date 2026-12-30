@@ -42,11 +42,11 @@ export function landing(page, site, link) {
     </div></section>
     <section id="quickstart" class="start wrap">
       <h2>${t('Quick start', '快速开始')}</h2>
-      <p>${t('Use Python 3.12+ on Linux, macOS or WSL. Choose one install method. You can open Studio without market data.', '在 Linux、macOS 或 WSL 上准备 Python 3.12+。任选一种安装方式，无需行情就能打开 Studio。')}</p>
+      <p>${t('Use Python 3.12+ on Linux, macOS or WSL. Use the source install to try Studio without market data.', '在 Linux、macOS 或 WSL 上准备 Python 3.12+。按下方源码步骤安装，无需行情就能打开 Studio。')}</p>
       <div class="installs">
         <div>
           <h3>${t('Install from PyPI', '从 PyPI 安装')}</h3>
-          <p>${t('The wheel includes Studio and A158.', '发布包包含 Studio 和 A158。')}</p>
+          <p>${t('Inspect the published CLI with axonx --help.', '安装后用 axonx --help 查看已发布的命令。')}</p>
           ${codeBlock(`pip install axonx`, 'sh', t)}
         </div>
         <div>
@@ -59,7 +59,7 @@ pip install -e ".[dev]"`, 'sh', t)}
         </div>
       </div>
       <details>
-        <summary>${t('Start Studio and verify the connection', '启动 Studio 并验证连接')}</summary>
+        <summary>${t('Start Studio after installing from source', '从源码安装后启动 Studio 并验证连接')}</summary>
         <p>${t('Open two terminals in the same directory and Python environment. Run this command in each and enter the same private token.', '在相同目录和 Python 环境中打开两个终端。各执行一次下面的命令，输入同一个私密令牌。')}</p>
         ${codeBlock(`export AXONX_TOKEN="$(python -c 'import getpass; print(getpass.getpass("AXONX_TOKEN "))')"`, 'sh', t)}
         <p>${t('Terminal A · Leave the service running.', '终端 A · 启动服务并保持运行。')}</p>

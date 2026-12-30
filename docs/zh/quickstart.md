@@ -1,15 +1,15 @@
 # 安装与启动
 
-请在 Linux 或 macOS 上使用 Python 3.12+。Windows 用户可在 WSL 中运行以下命令。在新建的虚拟环境中选择一种安装方式。使用空工作区即可验证 Studio，无需准备行情。
+请在 Linux 或 macOS 上使用 Python 3.12+。Windows 用户可在 WSL 中运行以下命令。本指南使用源码安装的 Studio。使用空工作区即可验证连接，无需准备行情。
 
-## 用 pip 安装
+## 从 PyPI 安装
 
 ```sh
 pip install axonx
-pip show axonx
+axonx --help
 ```
 
-发布包包含网页资源和 Studio、Daily、A158 三个插件，无需安装 Node.js。
+以上命令可以查看已发布的命令行工具。要运行下文的 Studio 命令，请在另一个新建的虚拟环境中从源码安装。
 
 ## 从源码安装
 
@@ -22,7 +22,7 @@ cd AxonX
 pip install -e ".[dev]"
 ```
 
-两种方式都会安装 `reme-app` 和 `finance-mcp`。版本范围见 [pyproject.toml](../../pyproject.toml)。
+从源码安装时会一并安装 `reme-app` 和 `finance-mcp`。版本范围见 [pyproject.toml](../../pyproject.toml)。
 
 ## 准备两个终端
 

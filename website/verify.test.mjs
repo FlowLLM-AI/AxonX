@@ -81,7 +81,11 @@ test('both READMEs show the self-contained English diagram and independent insta
       for (const command of commands) assert.ok(guide.includes(command), command)
       assert.match(guide, /^pip install axonx$[\s\S]*^git clone [\s\S]*npm run build[\s\S]*^pip install -e "\.\[dev\]"$/m)
     }
-    for (const [, target] of md.matchAll(/(?:href="|src="|\]\()([^" )#]+)/g)) {
+    const workflow = read('../docs/' + lang + '/workflow.md')
+    const demo = workflow.match(/^```sh\n[\s\S]*?^```$/m)?.[0]
+    assert.ok(demo && md.includes(demo), name + ' → A158 demo')
+    const prose = md.replace(/^```[^\n]*\n[\s\S]*?^```$/gm, '')
+    for (const [, target] of prose.matchAll(/(?:href="|src="|\]\()([^" )#]+)/g)) {
       if (!target.startsWith('http')) assert.ok(existsSync('../' + target), target)
     }
   }
