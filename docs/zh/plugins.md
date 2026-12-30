@@ -1,5 +1,7 @@
 # 编写第一个任务插件
 
+[English](../en/plugins.md)
+
 最小示例只上报一条进度曲线，无需行情或自建页面。在一个新目录里创建下列文件。
 
 ## 1. 声明包入口
@@ -45,7 +47,18 @@ axonx task 'plugins=["desk"]' help name=example
 axonx task 'plugins=["desk"]' workspace.root=./.axonx/demo example
 ```
 
-结果中应出现 `succeeded`。用相同的工作区启动 Studio 即可查看报告。此任务不发布账户。
+任务应返回 `state=succeeded`。要在 [Studio](quickstart.md) 验证，请先停止占用 8081 端口的服务，在两个终端设置同一 `AXONX_TOKEN`。终端一在插件目录执行第一条命令，终端二执行其余命令。
+
+```sh
+axonx start config=studio workspace.root=./.axonx/demo
+```
+
+```sh
+axonx list_task_runs task_name=example include_reports=true --url http://127.0.0.1:8081
+axonx list_studio_options --url http://127.0.0.1:8081
+```
+
+在 `reports` 中找到 `etl` 的 1200 行摘要和 `train` 的三点损失曲线。全新目录的第二次查询返回 `[]`，因为该任务只上报进度。用完后在终端一按 Ctrl+C 停止服务。
 
 ## 4. 串起多个阶段
 

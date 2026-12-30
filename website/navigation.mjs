@@ -42,3 +42,19 @@ export const languages = ['en', 'zh']
 export const pages = sections.flatMap(section => section.pages)
 export const repository = 'https://github.com/FlowLLM-AI/AxonX'
 export const base = '/AxonX/'
+
+// One implementation entry per guide, shared by both translations.
+export const implementations = {
+  quickstart: 'axonx/builtin/config/default.yaml',
+  studio: 'studio/src/selection.ts',
+  workflow: 'axonx/core/tasks/research.py',
+  tushare: 'axonx/plugins/a158/data/dataset.py',
+  backtest: 'axonx/plugins/a158/strategy/simulation.py',
+  queries: 'axonx/plugins/studio/components/studio_reader/local.py',
+  'studio-components': 'axonx/plugins/daily/steps/clock.py',
+  troubleshooting: 'axonx/core/result/local.py',
+  architecture: 'axonx/core/tasks/offline.py',
+  'task-protocol': 'axonx/core/schema/result.py',
+  plugins: 'axonx/plugins/a158/plugin.yaml',
+  'code-layout': 'axonx/core/application.py',
+}

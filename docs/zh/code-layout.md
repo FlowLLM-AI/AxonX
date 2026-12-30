@@ -1,5 +1,7 @@
 # AxonX 代码导航
 
+[English](../en/code-layout.md)
+
 从[启动服务](quickstart.md)、[五步研究](architecture.md)或[开发 Studio](../../studio/README.md)开始。这里按改动目标列出入口和验证位置。
 
 ## 服务和查询
@@ -34,3 +36,5 @@
 ## 验证一个改动
 
 在[源码环境](quickstart.md)中运行 `python -m pytest -q` 和 `ruff check axonx tests`。前端修改还要在 `studio/` 下运行 `npm test` 和 `npm run build`。文档使用[独立构建](../../website/README.md)，不会打入 Studio。
+
+修改示例时，先运行 `python -m pytest -q tests/test_queries.py -k documented_protocol_examples` 校验两种语言的 JSON，再从 [website](../../website/README.md) 运行 `npm run build`，核对命令、导航、源码链接和插图。

@@ -1,5 +1,7 @@
 # Task and Studio protocol
 
+[中文](../zh/task-protocol.md)
+
 Protocol version 1. Use [TaskRecord](../../axonx/core/schema/report.py) to describe one execution. A [Manifest](../../axonx/core/schema/result.py) describes a published view. A task can report useful progress without publishing a view.
 
 ## Implement one task
@@ -8,7 +10,7 @@ Protocol version 1. Use [TaskRecord](../../axonx/core/schema/report.py) to descr
 
 Import `OfflineTask` and `ResearchTask` from `axonx.core.tasks`. Override the task class method `inputs(cls, config, paths)` to select the deployment values needed in that task process. Read them through `ctx.inputs`. For a custom planner, subclass `BaseDailyPlanner` or `LocalDailyPlanner` from `axonx.plugins.daily.components.daily_planner`. Extend `PlannerSettings` from `axonx.plugins.daily.schema` for additional settings.
 
-The [research parent](../../axonx/core/tasks/research.py) derives directly from `reme_app.BaseTask`. It passes the plan to each stage with `ctx.run_task()`. The host resolves the market path before launch and provides it to the parent and ETL stage through `ctx.inputs["market_root"]`. A stage records the parent ID in `parent_task_id` when called this way. A direct stage run omits that field.
+The [research parent](../../axonx/core/tasks/research.py) derives directly from `reme_app.BaseTask`. It passes the plan to each stage with `ctx.run_task()`. The host resolves the market path before launch and provides it to the parent and ETL stage through `ctx.inputs["market_root"]`. Studio lists one record per `axonx.BaseTask` child. A complete run produces five records with the same `parent_task_id`. A stage run directly omits that field.
 
 Save this task as `tasks/example.py` in [the example package](plugins.md). Its manifest lists `tasks.example`. Register the concrete class in its defining module.
 

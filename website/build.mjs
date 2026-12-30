@@ -1,5 +1,5 @@
 import { buildSite, chip } from '@flowllm-ai/docs'
-import { pages, repository, sections, base } from './navigation.mjs'
+import { implementations, pages, repository, sections, base } from './navigation.mjs'
 import { landing } from './landing.mjs'
 
 const routes = new Map(pages.map(([key, route]) => [key, route]))
@@ -21,13 +21,13 @@ buildSite(new URL('../', import.meta.url), {
   wordmark: 'axonx-logo.svg',
   rootHome: 'en',
   prefix: lang => lang + '/',
-  pairedLinks: false,
+  implementation: ({ key }) => implementations[key],
   headingId, landing,
   landingScript: false,
   footer: t => [['quickstart', t('Install', '安装')], ['workflow', t('Research', '研究流程')], ['plugins', t('Plugins', '插件')]],
   prepare({ copy, write, read }) {
     for (const name of ['axonx-icon.svg', 'axonx-logo.svg']) copy('studio/public/' + name, name)
-    for (const name of ['axonx-research.svg', 'publication.svg']) copy('docs/figure/' + name, 'figure/' + name)
+    for (const name of ['axonx-research.svg', 'publication.svg', 'cutoff.svg']) copy('docs/figure/' + name, 'figure/' + name)
     write('404.html', `<!doctype html><html lang="en"><meta charset="utf-8"><title>Page not found · AxonX</title>
       <h1>404</h1><a href="${base}en/">AxonX documentation</a> · <a href="${base}zh/">AxonX 中文文档</a></html>`)
     return { illustration: chip(read('studio/public/axonx-icon.svg')) }

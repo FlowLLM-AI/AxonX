@@ -1,5 +1,7 @@
 # Code map
 
+[中文](../zh/code-layout.md)
+
 ## Find the owner
 
 | Question | Open | Check |
@@ -23,3 +25,5 @@ Start with [reports](../../axonx/core/schema/report.py) and [result types](../..
 ## Verify a change
 
 After the [source install](quickstart.md), run `python -m pytest -q` and `ruff check axonx tests`. Run `npm test` and `npm run build` under `studio/` for browser changes. The [documentation build](../../website/README.md) is separate from the application assets.
+
+After editing examples, run `python -m pytest -q tests/test_queries.py -k documented_protocol_examples` to validate the JSON in both languages. Run `npm run build` from [website](../../website/README.md) to check commands, navigation, source links and figures.

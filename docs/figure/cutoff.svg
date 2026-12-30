@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="370" viewBox="0 0 920 370"
+     role="img" aria-labelledby="title desc">
+  <title id="title">A158 · The cutoff uses the target date</title>
+  <desc id="desc">Synthetic weekday sessions. The April 25 signal has a target before April 29. The April 26 signal targets the cutoff and is excluded. Prediction starts on April 29.</desc>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ink: #192e49; --dim: #455f7b; --line: #bfcede; --wire: #6b8099;
+      --blue: #225abc; --green: #067366; --orange: #a04b0e; --purple: #7052b6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink: #eef4ff; --dim: #b2c7de; --line: #425970; --wire: #8ca5c1;
+        --blue: #8abaff; --green: #61dfc5; --orange: #ffbc80; --purple: #c1acff;
+      }
+    }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
+    .code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace }
+    path, line { stroke-linecap: round; stroke-linejoin: round }
+  </style>
+  <g id="calendar">
+    <text x="26" y="37" letter-spacing="1.8" font-size="18" font-weight="720" fill="var(--green)">A158</text>
+    <text x="103" y="37" font-size="25" font-weight="690" fill="var(--ink)">Which labels can enter training?</text>
+    <text x="892" y="36" class="code" text-anchor="end" font-size="16" font-weight="600" fill="var(--dim)">APR 2024   /   15:00</text>
+    <path d="M28 57H892" fill="none" stroke="var(--line)" stroke-width="1.3"/>
+    <rect x="594" y="72" width="298" height="243" rx="19" fill="var(--blue)" fill-opacity="0.075"/>
+    <path d="M594 72V231 M594 262V315" fill="none" stroke="var(--blue)" stroke-width="1.7" stroke-dasharray="5 6"/>
+    <text x="27" y="97" letter-spacing="1.8" font-size="15" font-weight="700" fill="var(--dim)">TRAINING WINDOW</text>
+    <text x="614" y="97" letter-spacing="1.8" font-size="15" font-weight="720" fill="var(--blue)">CUTOFF</text>
+    <text x="97" y="139" text-anchor="middle" font-size="23" font-weight="660" fill="var(--ink)">Thu 25</text>
+    <path d="M97 151V190" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="2 5"/>
+    <text x="389" y="139" text-anchor="middle" font-size="23" font-weight="660" fill="var(--ink)">Fri 26</text>
+    <path d="M389 151V190" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="2 5"/>
+    <text x="698" y="139" text-anchor="middle" font-size="23" font-weight="660" fill="var(--blue)">Mon 29</text>
+    <path d="M698 151V265" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="2 5"/>
+  </g>
+  <g id="eligible">
+    <path d="M106 191 L379 191 m-7 -7 l7 7 l-7 7" fill="none" stroke="var(--green)" stroke-width="2.1"/>
+    <circle cx="97" cy="191" r="7" fill="var(--green)" fill-opacity="1"/>
+    <circle cx="389" cy="191" r="7" fill="var(--green)" fill-opacity="1"/>
+    <text x="97" y="220" text-anchor="middle" font-size="17" font-weight="500" fill="var(--dim)">Signal</text>
+    <text x="389" y="220" text-anchor="middle" font-size="17" font-weight="500" fill="var(--dim)">Target</text>
+    <text x="243" y="178" text-anchor="middle" font-size="17" font-weight="570" fill="var(--green)">Next open session</text>
+    <circle cx="455" cy="191" r="18" fill="var(--green)" fill-opacity=".10"/>
+    <path d="M-11 0 -4 7 11 -9" fill="none" stroke="var(--green)" stroke-width="2.35" transform="translate(455 191)"/>
+    <text x="483" y="198" font-size="19" font-weight="685" fill="var(--green)">Eligible</text>
+  </g>
+  <g id="excluded">
+    <path d="M398 265 L688 265 m-7 -7 l7 7 l-7 7" fill="none" stroke="var(--orange)" stroke-width="2.1"/>
+    <circle cx="389" cy="265" r="7" fill="var(--orange)" fill-opacity="1"/>
+    <circle cx="698" cy="265" r="7" fill="var(--orange)" fill-opacity="1"/>
+    <text x="389" y="294" text-anchor="middle" font-size="17" font-weight="500" fill="var(--dim)">Signal</text>
+    <text x="698" y="294" text-anchor="middle" font-size="17" font-weight="500" fill="var(--dim)">Target</text>
+    <text x="543" y="252" text-anchor="middle" font-size="17" font-weight="570" fill="var(--orange)">Next open session</text>
+    <circle cx="764" cy="265" r="18" fill="var(--orange)" fill-opacity=".10"/>
+    <path d="M757 258l14 14 m0 -14l-14 14" fill="none" stroke="var(--orange)" stroke-width="2.5"/>
+    <text x="792" y="272" font-size="19" font-weight="685" fill="var(--orange)">Excluded</text>
+  </g>
+  <g id="boundary">
+    <text x="28" y="349" font-size="18" font-weight="520" fill="var(--dim)">Train only if</text>
+    <text x="140" y="349" class="code" font-size="18" font-weight="650" fill="var(--green)">label_target_date &lt; cutoff</text>
+    <text x="613" y="349" font-size="19" font-weight="640" fill="var(--blue)">Prediction starts here</text>
+    <path d="M828 342 L887 342 m-7 -7 l7 7 l-7 7" fill="none" stroke="var(--blue)" stroke-width="2.1"/>
+  </g>
+</svg>

@@ -1,5 +1,7 @@
 # Locate a market snapshot
 
+[中文](../zh/tushare.md)
+
 ## Resolve the directory
 
 A158 reads published finance-mcp partitions. It never fetches market data. [The path resolver](../../axonx/core/schedule/calendar.py) uses the first applicable source.
@@ -8,6 +10,8 @@ A158 reads published finance-mcp partitions. It never fetches market data. [The 
 2. A nonempty `FINANCE_WORKSPACE` selects `<workspace.resource_dir>/tushare` under that directory. The default is `resource/tushare`.
 3. `workspace.market_root` accepts an absolute path or a path relative to the AxonX workspace. Omit it or use `null` to try the next source. An empty string fails validation.
 4. The fallback is a sibling `finance` directory with the same resource layout.
+
+With `workspace.root=./.axonx/research` and the first three sources unset, the default is `./.axonx/finance/resource/tushare`. The [synthetic run](workflow.md) overrides the location for one command.
 
 ## Verify seven tables
 

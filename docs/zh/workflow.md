@@ -1,5 +1,7 @@
 # 跑通 A158 五步研究
 
+[English](../en/workflow.md)
+
 ## 用模拟行情看第一条曲线
 
 完成[源码安装](quickstart.md)后，在仓库根目录用第二个终端操作。使用刚建好的空工作区。第一段调用[测试里的行情生成器](../../tests/test_a158.py)，给 24 只模拟股票生成 110 个工作日的行情。只运行一次，目录已存在时会停止，避免覆盖数据。
@@ -38,6 +40,8 @@ axonx task workspace.root=./.axonx/research a158_research \
 
 [请求模型](../../axonx/plugins/a158/schema/plan.py)要求八位有效日期且 `start < cutoff <= end`，Top N 在 1 到 100 之间，不能重复。信号时点固定为 `1500`。
 
+## 核对五步结果
+
 成功后会返回父任务的 `task_id` 和包含五条阶段记录的 `result` 数组。每条记录都有自己的 `task_id`，`parent_task_id` 都指向同一个父任务。检查 `result[4].status` 是否为 `succeeded`，再用 `result[4].version` 与 [list_studio_options](queries.md) 返回的版本核对。
 
 | 阶段 | 核对产物 |
@@ -50,10 +54,12 @@ axonx task workspace.root=./.axonx/research a158_research \
 
 ## 只调整 Top N
 
-保持批次和数据设置，单独执行最后一步。训练方案变化时应使用新批次。任一阶段出错，后续任务停止。重跑之前先检查[上游关系](architecture.md)。
+以下命令接在自有行情示例之后。沿用 `example` 的日期和训练轮数，直接用已有排名。若要更换行情快照、训练区间或模型设置，换一个批次从头运行。阶段失败时先核对[上游记录](architecture.md)。
 
 ```sh
 axonx task workspace.root=./.axonx/research a158_backtest \
   batch=example start=20190101 cutoff=20240101 end=20241231 \
   'tops=[10,30]' rounds=100
 ```
+
+单跑回测只返回一条阶段记录，版本在 `result.version`。刷新后本批次显示新的 Top 10 和 Top 30。需要同时查看旧组合时，把它们也列入 `tops`。

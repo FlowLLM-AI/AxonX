@@ -1,10 +1,16 @@
 # Audit a backtest
 
+[中文](../zh/backtest.md)
+
 ## Check the cutoff before the chart
 
 A158 uses daily inputs at 15:00. [Training](../../axonx/plugins/a158/strategy/model.py) requires a valid finite label and an eligible security. The label target must fall **strictly before** `cutoff`. A signal dated before the cutoff can still be excluded if its outcome becomes known too late. At least three eligible sessions must remain.
 
 The [target](../../axonx/plugins/a158/data/labels.py) uses the same signal time on the next open session. A missing quote does not shift the target to a later session. Prediction and simulation begin on or after `cutoff`.
+
+In the [synthetic run](workflow.md), `cutoff=20240429`. Thursday’s signal can qualify because its target lands on Friday. Friday’s signal targets Monday, April 29, so it fails the date check.
+
+![Friday’s label lands exactly on the cutoff and misses the training window.](../figure/cutoff.svg)
 
 ## Follow a score into a pool
 
@@ -12,8 +18,10 @@ The [target](../../axonx/plugins/a158/data/labels.py) uses the same signal time 
 
 ## Reconcile the account
 
-The [simulator](../../axonx/plugins/a158/strategy/simulation.py) starts with one unit of cash. It adjusts the shares for corporate actions and waits for a sellable quote before exiting. The example deducts a simplified 0.05% buy fee and 0.15% sell fee. For a chosen date, add position values to remaining cash and compare the total to net value. Trace a difference through prices, orders and fees.
+The [simulator](../../axonx/plugins/a158/strategy/simulation.py) starts with one unit of cash. Follow a session in this order.
 
-This example uses a close-price execution assumption. It does not model order book depth or actual fill timing. For reproducibility, record the version, date range, pool and choice ID with the [query](queries.md).
+1. Update prices and adjust shares using the adjustment factor. Keep the previous valuation when a quote is missing.
+2. Attempt to sell from the next session after a purchase. A sale credits `amount - fee` with a 0.15% fee.
+3. Walk the first N rankings. Skip holdings and ineligible purchases. A buy costs `amount + fee` with a 0.05% fee. A stock can sell and re-enter on the same day, incurring both fees.
 
-After a purchase, the simulator first tries to sell on the next session with an eligible quote. Sales precede purchases. A stock that remains in the selected set can be sold and bought back on the same day, incurring both fees.
+[Query an account](queries.md) for one date and compare `cash + sum(positions.value)` with that day's `net_value`. Record the version, date and choice ID. The example assumes close-price fills and omits order book depth and actual execution timing.

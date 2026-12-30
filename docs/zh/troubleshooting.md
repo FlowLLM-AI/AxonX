@@ -1,5 +1,7 @@
 # 按现象排查
 
+[English](../en/troubleshooting.md)
+
 ## Studio 连不上
 
 先运行 `axonx health_check --url http://127.0.0.1:8081`。连接失败时检查进程与端口，401 时检查令牌。源码安装后若查询成功但页面缺失，重新构建 Studio 再安装。见[安装与启动](quickstart.md)。
@@ -7,6 +9,10 @@
 ## 看不到研究命令
 
 对比 `axonx plugin list` 和 `axonx task help`。发现包后仍需选中它。单独的 `studio` 预设不加载策略。如果找不到研究命令，检查清单是否列出了父任务和五个阶段的模块。
+
+## 查询日期时报 422
+
+若错误中有 `day string_type` 或 `slot string_type`，请按[查询示例](queries.md)保留双引号，如 `'day="20240429"'` 或 `'slot="1500"'`。格式正确但版本、组合和日期不匹配时，服务返回 404。
 
 ## 任务中断
 

@@ -1,6 +1,12 @@
 # Read a Studio result
 
+[中文](../zh/studio.md)
+
 ## Check the run first
+
+After the [synthetic example](workflow.md), refresh the results and expand the task list. Use the shared `parent_task_id` in the [query results](queries.md) to group the five stages.
+
+For a selected plan, [Studio](../../studio/src/main.tsx) requests the 10 most recent updates for the strategy, batch and slot. The all-tasks view shows the most recent 30. Page through `list_task_runs` for older records.
 
 A task has an execution ID as soon as it starts. Look for its name, status and update time. Expand the reports to read a stage summary, metrics, a curve or a table. An unfinished or failed task can still have useful reports. A successful training task can have weights and no account.
 

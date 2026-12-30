@@ -1,5 +1,7 @@
 # Write a task plugin
 
+[中文](../zh/plugins.md)
+
 The smallest useful plugin reports a progress curve. It does not need market data or a separate UI. In a new directory, add the following files alongside `pyproject.toml`.
 
 ## 1. Declare the package
@@ -45,7 +47,18 @@ axonx task 'plugins=["desk"]' help name=example
 axonx task 'plugins=["desk"]' workspace.root=./.axonx/demo example
 ```
 
-Look for `succeeded` in the result. Start Studio against the same workspace to inspect reports. No account is published.
+Expect `state=succeeded`. To verify in [Studio](quickstart.md), free port 8081 and set the same `AXONX_TOKEN` in both terminals. Run the first command in terminal 1 from the plugin directory. Run the remaining commands in terminal 2.
+
+```sh
+axonx start config=studio workspace.root=./.axonx/demo
+```
+
+```sh
+axonx list_task_runs task_name=example include_reports=true --url http://127.0.0.1:8081
+axonx list_studio_options --url http://127.0.0.1:8081
+```
+
+Look for an `etl` summary of 1,200 rows and a three-point `train` loss curve in `reports`. On a fresh workspace the second query returns `[]` because this task only reports progress. Press Ctrl+C in terminal 1 when finished.
 
 ## 4. Run multiple stages
 

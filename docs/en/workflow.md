@@ -1,5 +1,7 @@
 # Run A158 end to end
 
+[中文](../zh/workflow.md)
+
 ## Plot your first synthetic account
 
 After a [source install](quickstart.md), work from the repository root in terminal 2 with a fresh workspace. The Python block uses the [test data generator](../../tests/test_a158.py) to publish 110 weekdays for 24 synthetic stocks. Run it once. Directory creation fails if the sample directory already exists.
@@ -38,6 +40,8 @@ axonx task workspace.root=./.axonx/research a158_research \
 
 [Plan](../../axonx/plugins/a158/schema/plan.py) requires `start < cutoff <= end` and distinct Top N values from 1 to 100. Use eight-digit dates. The slot is `1500`.
 
+## Verify all five stages
+
 The command returns one parent `task_id` and a `result` array of five stage records. Each record has its own `task_id` and the same `parent_task_id`. Check that `result[4].status` is `succeeded`. Match `result[4].version` to the entry returned by [list_studio_options](queries.md).
 
 | Stage | Artifact to inspect |
@@ -50,10 +54,12 @@ The command returns one parent `task_id` and a `result` array of five stage reco
 
 ## Change only Top N
 
-Keep the batch and data settings. Run the final task alone. A change to the trained model warrants a fresh batch. If a stage fails, later tasks stop. Check [lineage](architecture.md) before rerunning.
+This command follows the custom snapshot example. Keep the dates and rounds of `example` to reuse its rankings. Use a new batch for a different snapshot, training period or model. If a stage fails, check [its inputs](architecture.md) before retrying.
 
 ```sh
 axonx task workspace.root=./.axonx/research a158_backtest \
   batch=example start=20190101 cutoff=20240101 end=20241231 \
   'tops=[10,30]' rounds=100
 ```
+
+A standalone backtest returns one stage record. Read `result.version`. After refresh this batch offers Top 10 and Top 30. Include any earlier choices you still want to see in `tops`.

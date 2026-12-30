@@ -1,5 +1,7 @@
 # Studio 查询与定时调度
 
+[English](../en/studio-components.md)
+
 ## 配置与工作区
 
 按[安装指南](quickstart.md)设置 `AXONX_TOKEN`。重启前先停止占用 8081 端口的服务。
@@ -23,18 +25,9 @@ components:
 
 手动任务单独运行，需明确传入相同的工作区和站点配置。可先执行 `axonx task config=default,./site.yaml help name=a158_research` 检查 A158 命令。
 
-## 四个查询
+## 检查读取范围
 
-[从终端到明细](queries.md)给出了 CLI、HTTP 和嵌入式应用的可运行示例。
-
-[Studio](../../studio/README.md) 与 HTTP 客户端调用 `POST /jobs/{name}`。浏览器使用 Basic 登录。HTTP 客户端用 `Authorization: Bearer <token>` 发送同一个 `AXONX_TOKEN`。查询返回的筛选项与组合示例见[展示协议](task-protocol.md#三个页面怎样共用)。
-
-| Job | 数据来源 |
-| --- | --- |
-| `list_task_runs` | 授权工作区的执行记录。按更新时间分页。可按任务、策略、触发方式筛选，传 `include_reports: true` 展开阶段报告 |
-| `list_schedules` | 当前服务的时间表、最近检查和已提交的任务 ID |
-| `list_studio_options` | 已正式发布的视图、版本、筛选维度与有效组合 |
-| `get_studio_data` | 取同一条目的 `view`、`version`，将 `choices[i].id` 作为 `choice_id` 查明细。可指定 `day` |
+在第二个终端按[查询指南](queries.md)连接。`list_task_runs` 和 `list_studio_options` 同时读取 `research` 和 `archive`。`list_schedules` 只查当前服务，默认的 A158 配置返回 `[]`。
 
 ## 内部定时检查
 

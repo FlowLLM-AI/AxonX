@@ -1,6 +1,6 @@
 # AxonX Studio 交互设计稿
 
-这份设计稿记录模拟场景、视觉规范和交互验收。运行真实服务见[单机启动](../README_ZH.md#单机启动)，实际页面行为和开发命令见 [Studio 开发说明](../studio/README.md)。
+这份设计稿记录模拟场景、视觉规范和交互验收。运行真实服务见[安装与启动](zh/quickstart.md)，实际页面行为和开发命令见 [Studio 开发说明](../studio/README.md)。
 
 ## 视觉设计与交互
 

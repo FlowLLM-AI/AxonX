@@ -1,5 +1,7 @@
 # Workspaces and scheduling
 
+[中文](../zh/studio-components.md)
+
 ## Pick a preset
 
 Set `AXONX_TOKEN` as in the [installation guide](quickstart.md). Stop any service already using port 8081 before restarting.
@@ -23,9 +25,9 @@ A relative `workspace.root` resolves from the launch directory. Relative paths i
 
 A manual task runs in a separate process. Give it the same workspace and site settings explicitly. To inspect the A158 command, run `axonx task config=default,./site.yaml help name=a158_research`.
 
-## Read the four Jobs
+## Check the scope
 
-The [query guide](queries.md) covers CLI, HTTP and embedded calls. The reader can combine execution records and published results from allowed workspaces. Schedule status always belongs to the running service.
+[Connect in terminal 2](queries.md). Both `list_task_runs` and `list_studio_options` read `research` and `archive`. Only the running service supplies `list_schedules`. The default A158 configuration returns `[]`.
 
 ## Understand an internal schedule
 

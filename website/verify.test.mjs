@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
-import { base, languages, pages, repository, sections } from './navigation.mjs'
+import { base, languages, implementations, pages, repository, sections } from './navigation.mjs'
 
 const read = file => readFileSync(file, 'utf8')
 const guides = languages.flatMap(lang => pages.map(([, route]) => lang + '/' + route + '.html'))
@@ -18,7 +18,12 @@ test('every guide belongs to one section and has an English and Chinese source',
     .map(file => file.replaceAll('\\', '/')).sort(), html.toSorted())
   for (const [name] of pages) {
     const examples = languages.map(lang => [...read('../docs/' + lang + '/' + name + '.md')
-      .matchAll(/```(?:sh|bash|python|toml|yaml)\n([\s\S]+?)```/g)].map(match => match[1]))
+      .matchAll(/```(sh|bash|python|toml|yaml|json)\n([\s\S]+?)```/g)].map(([, type, source]) => {
+        // Display labels are localized. Field names, IDs and values must agree.
+        if (type === 'json') return JSON.parse(source, (key, value) =>
+          key === 'label' && typeof value === 'string' && value.trim() ? '<label>' : value)
+        return [type, source]
+      }))
     assert.deepEqual(...examples, name)
   }
 })
@@ -64,6 +69,19 @@ test('the guide, source link and language switch refer to the same page', () => 
   }
 })
 
+test('every guide links to its implementation and its translated Markdown source', () => {
+  assert.deepEqual(Object.keys(implementations).sort(), pages.map(([key]) => key).sort())
+  for (const [key, route] of pages) {
+    for (const lang of languages) {
+      const other = languages.find(candidate => candidate !== lang)
+      const source = read('../docs/' + lang + '/' + key + '.md')
+      assert.ok(source.includes('](../' + other + '/' + key + '.md)'), key)
+      const body = read('dist/' + lang + '/' + route + '.html')
+      assert.ok(body.includes('class="implementation" href="' + repository + '/blob/main/' + implementations[key] + '"'), key)
+    }
+  }
+})
+
 test('both READMEs show the self-contained English diagram and independent installs', () => {
   for (const name of ['README.md', 'README_ZH.md']) {
     const md = read('../' + name)
@@ -92,7 +110,7 @@ test('both READMEs show the self-contained English diagram and independent insta
   const diagram = read('dist/figure/axonx-research.svg')
   assert.match(diagram, /prefers-reduced-motion:\s*no-preference/)
   assert.match(diagram, /@keyframes/)
-  for (const file of ['axonx-icon.svg', 'axonx-logo.svg', 'figure/axonx-research.svg', 'figure/publication.svg']) {
+  for (const file of ['axonx-icon.svg', 'axonx-logo.svg', 'figure/axonx-research.svg', 'figure/publication.svg', 'figure/cutoff.svg']) {
     const svg = read('dist/' + file)
     const [, w, h] = svg.match(/viewBox="0 0 (\d+) (\d+)"/)
     for (const [rect] of svg.matchAll(/<rect [^>]*>/g)) {

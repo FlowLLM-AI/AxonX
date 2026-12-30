@@ -1,5 +1,7 @@
 # Install and start Studio
 
+[中文](../zh/quickstart.md)
+
 Use Python 3.12+ on Linux or macOS. On Windows, run the commands in WSL. Use the source installation for this Studio walkthrough. You can start with an empty workspace and no market data.
 
 ## Install from PyPI
@@ -26,7 +28,7 @@ The source install includes `reme-app` and `finance-mcp`. See the dependency con
 
 ## Set up both terminals
 
-Open two terminals in the same directory and activate the same Python environment. Run this line once in **each terminal** and enter the same private token at both prompts.
+Use terminal 1 for the service and terminal 2 for requests. Open both in the same directory and activate the environment where you installed AxonX. Each shell has its own environment. Run the following line in both terminals and enter the same private token.
 
 ```sh
 export AXONX_TOKEN="$(python -c 'import getpass; print(getpass.getpass("AXONX_TOKEN "))')"
@@ -48,6 +50,12 @@ axonx list_task_runs --url http://127.0.0.1:8081
 axonx list_studio_options --url http://127.0.0.1:8081
 ```
 
-Wait for `"ready": true`. A new directory returns `[]` twice. If you already have a workspace, use its absolute path in terminal 1. The client URL selects the service, not the data directory.
+| Observation | What to check |
+| --- | --- |
+| `health_check` returns `"ready": true` | The service is ready. A 401 means you should check that this terminal uses the same `AXONX_TOKEN` as the service. |
+| Both lists return `[]` | This is normal in a new workspace. If you expected data, check `workspace.root` in terminal 1 and restart with an absolute path if needed. |
+| Runs exist but the options list is empty | No published view is available yet. Check the backtest status and report in the [query guide](queries.md). |
 
-To populate an empty workspace, [run an experiment](workflow.md). Stop the foreground service with Ctrl+C when done.
+`--url` selects a service. The process that started it determines which workspace it reads.
+
+Leave terminal 1 running. In terminal 2, [run A158 with synthetic quotes](workflow.md), then refresh Studio for your first curve. If you already have results, [inspect an account](studio.md). Stop the server with Ctrl+C in terminal 1.

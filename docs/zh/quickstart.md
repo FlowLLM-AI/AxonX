@@ -1,5 +1,7 @@
 # 安装与启动
 
+[English](../en/quickstart.md)
+
 请在 Linux 或 macOS 上使用 Python 3.12+。Windows 用户可在 WSL 中运行以下命令。本指南使用源码安装的 Studio。使用空工作区即可验证连接，无需准备行情。
 
 ## 从 PyPI 安装
@@ -26,7 +28,7 @@ pip install -e ".[dev]"
 
 ## 准备两个终端
 
-在同一目录打开两个终端，激活同一个 Python 环境。**两个终端各执行一次**以下命令，按提示输入相同的私密令牌。
+终端一运行服务，终端二发请求。两边进入同一目录并激活刚安装 AxonX 的环境。`export` 只对当前终端及其子进程生效，所以两边都要执行下面这行命令，输入同一枚私密令牌。
 
 ```sh
 export AXONX_TOKEN="$(python -c 'import getpass; print(getpass.getpass("AXONX_TOKEN "))')"
@@ -48,6 +50,12 @@ axonx list_task_runs --url http://127.0.0.1:8081
 axonx list_studio_options --url http://127.0.0.1:8081
 ```
 
-等到 `"ready": true`。新目录的两次查询都返回 `[]`。已有工作区时，在终端一填入它的绝对路径。客户端 URL 用来选择服务，数据目录由服务决定。
+| 观察结果 | 怎样判断 |
+| --- | --- |
+| `health_check` 返回 `"ready": true` | 服务已就绪。若返回 401，检查当前终端的 `AXONX_TOKEN` 是否与服务一致。 |
+| 两个列表都是 `[]` | 新工作区的正常结果。已有数据时，核对终端一的 `workspace.root`，必要时用绝对路径重启。 |
+| 有执行记录，选项仍为 `[]` | 运行过任务，尚无可展示的发布结果。按[查询说明](queries.md)核对回测状态和报告。 |
 
-如果工作区为空，可以[运行一次研究](workflow.md)生成结果。完成后用 Ctrl+C 结束前台服务。
+`--url` 选择要连接的服务，数据目录由启动服务的进程决定。
+
+保留终端一的服务。在终端二[用模拟行情跑通 A158](workflow.md)，刷新 Studio 就能看到第一条曲线。已有结果时直接看[如何读账户](studio.md)。用完后在终端一按 Ctrl+C 停服。
