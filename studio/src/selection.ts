@@ -6,35 +6,44 @@ export type Filter = {
   unit?: string;
   labels?: Record<string, string>;
 };
-export type Choice = { id: string } & Record<string, Value>;
-export type Context = { strategy: string; batch: string; slot: string };
+export type Choice = { choice_id: string } & Record<string, Value>;
+export type Context = { strategy: string; slot: string };
 export type Entry = Context & {
-  protocol_version: number;
+  task_name: string;
   strategy_label?: string;
-  version: string;
+  task_id: string;
   view: View;
   day: string;
   filters: Filter[];
   choices: Choice[];
   model_version?: string;
-  online_version?: string;
+
   published_at: string;
 };
-export type Query = Context & { view: View; day: string; top: number } & Record<string, Value>;
+export type Query = Context & { view: View; day: string; top: number } & Record<
+    string,
+    Value
+  >;
 
-export const shared = ["strategy", "batch", "slot"] as const;
+export const shared = ["strategy", "slot"] as const;
 export const views: View[] = ["backtest", "online", "comparison"];
 
 export function choiceFor(entry: Entry, q: Query) {
-  return entry.choices.find((row) => entry.filters.every(({ key }) => row[key] === q[key]));
+  return entry.choices.find((row) =>
+    entry.filters.every(({ key }) => row[key] === q[key]),
+  );
 }
 
 function distinct<T>(values: T[]) {
   return [...new Set(values)];
 }
 
-export function resolve(entries: Entry[], wanted: Partial<Query>, keep = false) {
-  let scope = entries.filter((row) => row.protocol_version === 1);
+export function resolve(
+  entries: Entry[],
+  wanted: Partial<Query>,
+  keep = false,
+) {
+  let scope = entries;
   const q = { ...wanted } as Query;
   const fields: Record<string, Value[]> = Object.create(null);
   for (const k of shared) {
@@ -46,32 +55,57 @@ export function resolve(entries: Entry[], wanted: Partial<Query>, keep = false) 
     }
     scope = scope.filter((row) => row[k] === q[k]);
   }
-  const tabs = views.filter((v) =>
-    scope.some((r) => r.view === v || (r.view === "online" && v === "comparison")),
-  );
+  const tabs = views.filter((v) => scope.some((r) => r.view === v));
   if (!tabs.includes(q.view)) q.view = tabs[0];
-  const days = distinct(scope.filter((r) => r.view === "online").map((r) => r.day))
+  const versions = scope.filter((r) => r.view === q.view);
+  const days = distinct(versions.map((r) => r.day))
     .sort()
     .reverse();
   fields.day = days;
   if (!days.includes(q.day) && (!keep || !q.day)) q.day = days[0];
-  const versions = scope.filter((r) => r.view === q.view);
-  const online = scope.find((r) => r.view === "online" && r.day === q.day);
-  const entry =
-    q.view === "backtest"
-      ? versions.sort((a, b) => b.day.localeCompare(a.day) || b.published_at.localeCompare(a.published_at))[0]
-      : versions.find(
-          (r) =>
-            r.day === q.day &&
-            (q.view !== "comparison" ||
-              (online && r.online_version === online.version && r.model_version === online.model_version)),
-        );
+  const candidates = versions.filter((r) => r.day === q.day);
+  const models = distinct(
+    candidates.flatMap((r) => (r.model_version ? [r.model_version] : [])),
+  );
+  fields.model_version = models;
+  if (
+    !models.includes(String(q.model_version)) &&
+    (!keep || !q.model_version)
+  ) {
+    if (models.length) q.model_version = models[0];
+    else delete q.model_version;
+  }
+  const matching = candidates.filter(
+    (r) => !r.model_version || r.model_version === q.model_version,
+  );
+  const selectors = [];
+  if (q.view !== "backtest" && models.length > 1)
+    selectors.push("model_version");
+  let entry = q.view === "backtest" ? versions[0] : matching[0];
+  if (q.view !== "backtest" && matching.length > 1) {
+    const ids = matching.map((row) =>
+      [row.task_name, row.task_id, row.choices[0].choice_id].join("/"),
+    );
+    fields.publication = ids;
+    selectors.push("publication");
+    if (!ids.includes(String(q.publication)) && (!keep || !q.publication))
+      q.publication = ids[0];
+    entry = matching[ids.indexOf(String(q.publication))];
+  } else {
+    delete q.publication;
+  }
   let choices = entry?.choices ?? [];
-  const portfolio = entry?.filters.map((f) => f.key) ?? [];
+  const portfolio =
+    q.view === "backtest" ? [] : (entry?.filters.map((f) => f.key) ?? []);
   for (const k of portfolio) {
     const values = distinct(choices.map((row) => row[k]));
     fields[k] = values;
-    if (values.length && !values.includes(q[k]) && (!keep || q[k] === undefined)) q[k] = values[0];
+    if (
+      values.length &&
+      !values.includes(q[k]) &&
+      (!keep || q[k] === undefined)
+    )
+      q[k] = values[0];
     choices = choices.filter((row) => row[k] === q[k]);
   }
   return {
@@ -79,8 +113,8 @@ export function resolve(entries: Entry[], wanted: Partial<Query>, keep = false) 
     tabs,
     fields,
     entry,
-    portfolio,
-    valid: choices.length === 1,
+    portfolio: [...selectors, ...portfolio],
+    valid: q.view === "backtest" ? !!entry : choices.length === 1,
     latest: versions
       .map((r) => r.day)
       .sort()
@@ -92,16 +126,19 @@ const contextKeys = new Set<string>([...shared, "day", "view"]);
 export function selectionHash(q: Query) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(q)) {
-    if (value !== undefined && key !== "id")
-      params.set(key, contextKeys.has(key) ? String(value) : JSON.stringify(value));
+    if (value !== undefined && key !== "choice_id")
+      params.set(
+        key,
+        contextKeys.has(key) ? String(value) : JSON.stringify(value),
+      );
   }
   return "#" + params;
 }
 
 export function strategyLabels(entries: Entry[]) {
   const labels = new Map<string, string>();
-  for (const { strategy, strategy_label, protocol_version } of entries) {
-    if (protocol_version === 1 && !labels.has(strategy)) labels.set(strategy, strategy_label || strategy);
+  for (const { strategy, strategy_label } of entries) {
+    if (!labels.has(strategy)) labels.set(strategy, strategy_label || strategy);
   }
   const seen = new Set<string>();
   const collisions = new Set<string>();
@@ -118,7 +155,10 @@ export function strategyLabels(entries: Entry[]) {
 export function parseHash(hash: string) {
   const wanted: Partial<Query> = {};
   for (const [key, raw] of new URLSearchParams(hash.slice(1))) {
-    if (!/^[a-zA-Z0-9_-]{1,96}$/.test(key) || ["id", "__proto__", "prototype", "constructor"].includes(key))
+    if (
+      !/^[a-zA-Z0-9_-]{1,96}$/.test(key) ||
+      ["choice_id", "__proto__", "prototype", "constructor"].includes(key)
+    )
       continue;
     if (contextKeys.has(key)) {
       if (key === "day" && !/^\d{8}$/.test(raw)) continue;
@@ -126,7 +166,11 @@ export function parseHash(hash: string) {
     } else {
       try {
         const value = JSON.parse(raw);
-        if (typeof value === "string" || typeof value === "boolean" || Number.isFinite(value))
+        if (
+          typeof value === "string" ||
+          typeof value === "boolean" ||
+          Number.isFinite(value)
+        )
           wanted[key] = value;
       } catch {
         wanted[key] = raw;

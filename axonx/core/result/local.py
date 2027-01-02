@@ -1,101 +1,75 @@
-"""A single commit publishes one result or a complete set of time slots."""
+"""Read immutable result manifests through atomic, per-execution commit records."""
 
-import json
+import logging
 
-from finance_mcp.core.files import atomic, checked, read
+from finance_mcp.core.files import atomic, checked
 from reme_app import FlowError
 
 from ..schema import Manifest
-from .storage import directories, locate, lock, record, reference, task_dirs
-from .writer import validate_accounts
-
-
-def combinations(item):
-    return {tuple(sorted((k, v) for k, v in row.items() if k != "id")) for row in item["choices"]}
-
-
-def identity(item):
-    return tuple(item[k] for k in ("strategy", "batch", "slot", "view", "day"))
+from ..schema.artifacts import checksum, verify_files
+from .storage import locate, lock, record, reference, task_dirs
 
 
 def ordered(items):
     return sorted(items, key=lambda r: (r.get("day", ""), r.get("published_at", "")), reverse=True)
 
 
-def batch(item):
-    return item["strategy"], item["batch"], item["day"]
+def _read_entry(folder, key, receipt, verify):
+    owner = folder
+    if "producer" in receipt:
+        owner = locate(folder.parents[2], receipt["producer"])
+        original = record(owner / "commit.json") or {}
+        if original.get(key) != {"checksum": receipt["checksum"]}:
+            raise ValueError("Uncommitted producer")
+    path = checked(owner / "results", key, "manifest.json")
+    if checksum(path) != receipt["checksum"]:
+        raise ValueError("Manifest checksum mismatch")
+    entry = Manifest.model_validate(record(path)).model_dump(mode="json", exclude_none=True)
+    if not reference(owner).items() <= entry.items():
+        raise ValueError("Unexpected result owner")
+    if verify:
+        verify_files(owner, entry["files"])
+    return entry
 
 
-def catalog(workspace, *, day=None, signal=None, version=None, studio=False):
-    """Only a complete commit makes a task's results visible."""
-    items = {}
+def committed(folder, *, verify=False, only=None):
+    return {
+        key: _read_entry(folder, key, receipt, verify)
+        for key, receipt in (record(folder / "commit.json") or {}).items()
+        if only is None or key == only
+    }
+
+
+def published(folder):
+    """Skip damaged entries for browsing. Keep producer validation strict for calculations."""
+    for key, receipt in (record(folder / "commit.json") or {}).items():
+        try:
+            entry = _read_entry(folder, key, receipt, False)
+        except (FileNotFoundError, KeyError, ValueError) as exc:
+            logging.getLogger(__name__).warning("Invalid publication %s/%s: %s", folder, key, exc)
+            continue
+        yield key, entry
+
+
+def catalog(workspace, *, day=None):
+    rows = {}
     for folder in task_dirs(workspace):
-        rows = record(folder / "commit.json")
-        if rows is None:
+        if not (folder / "run.json").is_file():
             continue
-        # Expose only a version marker to Studio. Writers must not replace unknown evidence.
-        if studio and any(row["protocol_version"] != 1 for row in rows):
-            if version is None:
-                for row in rows:
-                    protocol = row["protocol_version"]
-                    if type(protocol) is int and protocol != 1:
-                        items[protocol] = {"protocol_version": protocol}
-            continue
-        # A bookmarked release stays readable after another backtest of the same day.
-        if version is not None and not any(row["version"] == version for row in rows):
-            continue
-        if rows and day and rows[0]["day"] != day:
-            continue
-        if rows and signal and (rows[0]["strategy"], rows[0]["batch"]) != signal:
-            continue
-        group = [Manifest.model_validate(r).model_dump(mode="json", exclude_none=True) for r in rows]
-        if not group or not any(reference(folder).items() <= r.items() for r in group):
-            raise ValueError("Invalid publication owner")
-        first = group[0]
-        if first["view"] == "backtest" and first.get("slots"):
-            if sorted(r["slot"] for r in group) != first["slots"] or any(
-                r["view"] != "backtest"
-                or r.get("slots") != first["slots"]
-                or batch(r) != batch(first)
-                or r["task_name"] != first["task_name"]
-                for r in group
-            ):
-                raise ValueError("Incomplete publication group")
-        elif len(group) != 1:
-            raise ValueError("Unexpected publication group")
-        for entry in group:
-            key = identity(entry)
-            if key in items and entry["view"] != "backtest":
-                raise ValueError("Conflicting published evidence")
-            if key not in items or items[key]["published_at"] < entry["published_at"]:
-                items[key] = entry
-    return ordered(items.values())
-
-
-def prepared(workspace, task_name, day):
-    """Collect private nightly manifests for recovery, never for Studio."""
-    entries = {}
-    for folder in task_dirs(workspace, task_name):
-        for path in directories(checked(folder, "results")):
-            row = record(path / "manifest.json")
-            if not row or row["day"] != str(day) or row["view"] != "backtest" or not row.get("slots"):
-                continue
-            entry = Manifest.model_validate(row).model_dump(mode="json", exclude_none=True)
-            if not reference(folder).items() <= entry.items() or entry["version"] != path.name:
-                raise ValueError("Invalid prepared result")
-            key = identity(entry)
-            if key in entries:
-                raise ValueError("Conflicting prepared results")
-            entries[key] = entry
-    return entries
+        for key, entry in published(folder):
+            if entry.get("view") and (day is None or entry["day"] == str(day)):
+                rows[entry["task_name"], entry["task_id"], key] = entry
+    return ordered(rows.values())
 
 
 PUBLIC_COLUMNS = {
     "daily": "trade_date net_value cash count turnover net_return gross_return transaction_cost cash_weight delayed_exits unfilled_entries",
     "positions": "trade_date ts_code shares price value units market_value weight entry_date planned_exit_date exit_delayed",
     "orders": "trade_date ts_code side amount notional fee status reason",
+    "trades": "ts_code entry_date exit_date entry_price exit_price principal realized_return fee",
     "rankings": "ts_code rank previous_rank rank_confirmed pred pred_confirmed score score_confirmed signal_price signal_price_confirmed daily_return changes session_amount session_amount_confirmed",
-    "summary": "model received previous snapshot replay changed_cells changed_columns only_live only_confirmed live_snapshot online_version",
+    "rebalance": "ts_code action reason action_confirmed reason_confirmed",
+    "summary": "model received previous snapshot replay changed_columns only_live only_confirmed live_snapshot",
 }
 
 
@@ -103,126 +77,52 @@ def project(data, kind):
     return {key: data[key] for key in PUBLIC_COLUMNS[kind].split() if key in data}
 
 
-def visible_rows(frame, kind):
-    columns = [key for key in PUBLIC_COLUMNS[kind].split() if key in frame.columns]
-    return json.loads(frame.select(columns).write_json())
-
-
 class LocalResults:
     def __init__(self, workspace):
         self.workspace = workspace
 
     def catalog(self):
-        return catalog(self.workspace, studio=True)
+        fields = {
+            "task_name",
+            "task_id",
+            "day",
+            "view",
+            "strategy",
+            "strategy_label",
+            "slot",
+            "choices",
+            "published_at",
+            "filters",
+            "model_version",
+        }
+        return [{k: v for k, v in entry.items() if k in fields} for entry in catalog(self.workspace)]
 
-    def resume(self, task_name, live):
-        """Finish an interrupted release without generating a new version."""
-        key = (*identity(live)[:3], "backtest", live["day"])
-        entry = prepared(self.workspace, task_name, live["day"]).get(key)
-        if not entry:
-            return None
-        if entry["slots"] != live["slots"]:
-            raise ValueError("Conflicting publication slots")
-        return self.commit(entry)
-
-    def commit(self, entry):
-        signal = entry["strategy"], entry["batch"]
-        with lock(self.workspace, "publish", *signal):
-            items = {identity(r): r for r in catalog(self.workspace, day=entry["day"], signal=signal)}
-            key = identity(entry)
-            if entry["view"] != "backtest" and key in items:
-                saved = items[key]
-                if not saved.get("evidence") or saved.get("evidence") != entry.get("evidence"):
-                    raise ValueError("Cannot overwrite published evidence")
-                return saved
-            if entry["view"] == "comparison":
-                live = items.get((*key[:3], "online", key[4]))
-                if (
-                    not live
-                    or live["version"] != entry["online_version"]
-                    or live["model_version"] != entry["model_version"]
-                ):
-                    raise ValueError("Unmatched live result")
-                if not combinations(entry) <= combinations(live):
-                    raise ValueError("Unmatched live choices")
-            folder = locate(self.workspace, entry)
-            path = checked(folder, "results", entry["version"], "manifest.json")
-            if entry["view"] == "backtest" and entry.get("slots"):
-                if key in items:
-                    if items[key]["version"] != entry["version"]:
-                        raise ValueError("Nightly group already published")
-                    return items[key]
-                group = self._stage_group(entry, path)
-                if not group:
-                    return entry
-            else:
-                atomic(path, entry)
-                group = [entry]
-            atomic(folder / "commit.json", group)
-            return entry
-
-    def _stage_group(self, entry, path):
-        pending = prepared(self.workspace, entry["task_name"], entry["day"])
-        ready = {r["slot"]: r for r in pending.values() if batch(r) == batch(entry)}
-        slots = entry["slots"]
-        if any(r["slots"] != slots for r in ready.values()):
-            raise ValueError("Conflicting publication slots")
-        if entry["slot"] in ready:
-            if ready[entry["slot"]] != entry:
-                raise ValueError("Nightly slot already prepared")
-        else:
+    def commit(self, result, check):
+        folder = result.directory
+        entry = result.seal()
+        if locate(self.workspace, entry) != folder:
+            raise ValueError("Invalid publication directory")
+        with lock(self.workspace, "publish", *reference(folder).values()):
+            receipts = record(folder / "commit.json") or {}
+            if result.key in receipts:
+                raise ValueError("Already committed")
+            check()
+            path = result.path / "manifest.json"
             atomic(path, entry)
-            ready[entry["slot"]] = entry
-        if len(ready) != len(slots):
-            return []
-        group = [ready[s] for s in slots]
-        for row in group:
-            if identity(row) in pending:
-                result = checked(locate(self.workspace, row), "results", row["version"])
-                validate_accounts(result, row["day"], row["choices"])
-        return group
+            receipts[result.key] = {"checksum": checksum(path)}
+            atomic(folder / "commit.json", receipts)
+        return entry
 
     def detail(self, selection):
-        """Return None when the version belongs to another workspace."""
-        import polars as pl
+        from .query import detail
 
-        group = catalog(self.workspace, version=selection.version, studio=True)
-        item = next((row for row in group if row["version"] == selection.version), None)
-        if item is None:
+        folder = locate(self.workspace, selection.model_dump())
+        if not (folder / "run.json").is_file():
             return None
-        view = selection.view
-        if item["protocol_version"] != 1 or item["view"] != view:
-            raise FlowError("not_found")
-        choice = next((row for row in item["choices"] if row["id"] == selection.choice_id), None)
-        if not choice:
-            raise FlowError("not_found")
-        root = checked(locate(self.workspace, item), "results", selection.version)
-        if view == "backtest":
-            folder = checked(root, selection.choice_id)
-            daily = read(checked(folder, "daily.json"))
-            day = selection.day or daily[-1]["trade_date"]
-            if day not in {r["trade_date"] for r in daily}:
-                raise FlowError("not_found")
-            result = {"day": day, "daily": [project(row, "daily") for row in daily]}
-            for key in ("positions", "orders"):
-                frame = (
-                    pl.scan_parquet(checked(folder, f"{key}.parquet"))
-                    .filter(pl.col("trade_date") == day)
-                    .collect()
-                )
-                result[key] = visible_rows(frame, key)
-            return result
-        if selection.day and item["day"] != selection.day:
-            raise FlowError("not_found")
-        top = pl.col("rank") <= choice["top"]
-        if view == "comparison":
-            top |= pl.col("rank_confirmed") <= choice["top"]
-        for f in item["filters"]:
-            key = f["key"]
-            if key != "top":
-                top &= pl.col(key) == choice[key]
-        rows = pl.scan_parquet(checked(root, "rankings.parquet")).filter(top).collect()
-        return {
-            "rows": visible_rows(rows, "rankings"),
-            "summary": project(read(checked(root, "summary.json")), "summary"),
-        }
+        for key, entry in published(folder):
+            if entry.get("view") != selection.view:
+                continue
+            for choice in entry["choices"]:
+                if choice["choice_id"] == selection.choice_id:
+                    return detail(self.workspace, key, entry, choice, selection)
+        raise FlowError("not_found")

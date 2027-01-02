@@ -27,7 +27,7 @@
 - **[A158](https://flowllm-ai.github.io/AxonX/zh/research/workflow)** 从本地行情快照计算 158 个特征，训练 LightGBM 模型，生成股票排名和回测账户。
 - **[Studio](https://flowllm-ai.github.io/AxonX/zh/getting-started/studio)** 提供只读的网页界面。选中某一天，就能核对持仓、订单和净值，再追溯到产生这条曲线的任务。
 
-![A158 五个任务分别保留执行记录，回测发布后可在 Studio 查询。](https://raw.githubusercontent.com/FlowLLM-AI/AxonX/main/docs/figure/axonx-research.svg)
+![A158 六个任务分别保留执行记录，回测发布后可在 Studio 查询。](https://raw.githubusercontent.com/FlowLLM-AI/AxonX/main/docs/figure/axonx-research.svg)
 
 ## ✨ 为什么用 AxonX？
 
@@ -35,12 +35,12 @@
 | --- | --- |
 | 训练时能看到哪些数据？ | 核对这次运行的日期和训练报告。训练只使用截止日前已知的标签。 |
 | 改持股数需要重新训练吗？ | 一份排名可以在同一次回测里生成多个 Top N 方案。 |
-| 这条曲线是哪次运行生成的？ | 用发布版本找到回测任务，再按父任务 ID 查到另外四个阶段。 |
+| 这条曲线是哪次运行生成的？ | 用生产任务找到回测任务，再按父任务 ID 查到另外五个阶段。 |
 | 自己的策略也能用 Studio 吗？ | [注册一个任务](https://flowllm-ai.github.io/AxonX/zh/plugins/management)，按照[展示协议](https://flowllm-ai.github.io/AxonX/zh/reference/task-contracts)提交报告或发布账户。 |
 
 ## 📰 最新动态
 
-- **2026-12-30** · [Studio、Daily 和 A158 拆分为独立插件](https://github.com/FlowLLM-AI/AxonX/commit/e00fdf7103318df5d1aa2b5d8aeb5cd7616a4ee3)。默认加载 Studio 和 A158。只想浏览已有结果时，用 `config=studio` 启动。
+- 调度能力由 Core 提供。Studio 和 A158 可分别加载。
 
 ## 🚀 快速开始
 
@@ -111,28 +111,27 @@ PY
 
 AXON_MARKET_ROOT="$PWD/.axonx/sample/finance/resource/tushare" \
   axonx task workspace.root=./.axonx/research a158_research \
-  batch=sample start=20240101 cutoff=20240429 end=20240531 \
-  'tops=[5,10,20]' rounds=4
+  'tasks={"etl":{"args":{"end":"20240531"}},"train":{"args":{"start":"20240101","cutoff":"20240429","rounds":4}},"backtest":{"args":{"tops":[5,10,20]}}}'
 ```
 
-**第二步，找到发布版本。** 查看 `result` 中的五条记录，它们应该有相同的 `parent_task_id`。最后一条记录的 `status` 应为 `succeeded`。记下它的 `version`，后面可以用来核对回测结果。
+**第二步，查找回测。** 用 `parent_task_id` 找到同一次研究的六个阶段，核对回测的实际生产任务和 `choice_id`。
 
-**第三步，对比持仓。** 刷新 Studio，选择 `A158`、`sample`、`15:00` 和完整日期范围。固定一个股票池，先选 Top 5，再切到 Top 20，查看同一天的持仓。两个股票池各有三种持股数，你会得到 **6 个账户，每个账户有 25 个交易日**。
+**第三步，对比持仓。** 刷新 Studio，选择 `A158`、`15:00` 和完整日期范围。固定一个股票池，先选 Top 5，再切到 Top 20，查看同一天的持仓。两个股票池各有三种持股数，你会得到 **6 个账户，每个账户有 25 个交易日**。
 
 ## 🔌 让 Agent 帮你核对一次研究
 
 先在终端 B 看看客户端能查到什么。
 
 ```sh
-axonx list_task_runs batch=sample limit=5 --url http://127.0.0.1:8081
+axonx list_task_runs plugin=a158 limit=7 --url http://127.0.0.1:8081
 axonx list_studio_options --url http://127.0.0.1:8081
 ```
 
 将 MCP 客户端连接到 `http://127.0.0.1:8081/mcp`，把 `AXONX_TOKEN` 的值填入客户端的 Bearer Token 设置。令牌不要写进对话。试着这样问 Agent。
 
-> sample 这次研究跑了哪五个任务？列出它们的状态，核对发布版本是否与回测任务一致，再告诉我每个股票池可以查看哪些持股数。
+> sample 这次研究跑了哪六个任务？列出它们的状态，核对生产任务是否与回测任务一致，再告诉我每个股票池可以查看哪些持股数。
 
-要用 `get_studio_data` 查一个账户，请从[结果目录](https://flowllm-ai.github.io/AxonX/zh/guides/overview)的同一条记录中取出 `view`、`version` 和选项 ID。体验结束后在终端 A 按 Ctrl+C 停止服务。
+要用 `get_studio_data` 查一个账户，请从[结果目录](https://flowllm-ai.github.io/AxonX/zh/guides/overview)的同一条记录中取出 `view`、`task_name` + `task_id` 和选项 ID。体验结束后在终端 A 按 Ctrl+C 停止服务。
 
 ## 🧠 AxonX 如何工作？
 
@@ -140,13 +139,14 @@ axonx list_studio_options --url http://127.0.0.1:8081
 
 | 阶段 | 产物 | 可以核对什么 |
 | --- | --- | --- |
-| [准备数据](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/etl.py) | `features.parquet`、`quotes.parquet`、`columns.json` | 特征列和估值所用的行情 |
+| [准备数据](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/etl.py) | `features.parquet`、`quotes.parquet`、`metadata.json` | 特征列和估值所用的行情 |
 | [训练](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/train.py) | `model.txt` | 训练得到的模型及其训练区间 |
 | [预测](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/predict.py) | `scores.parquet` | 每只股票每天的得分 |
-| [排名](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/portfolio.py) | `ranks.parquet` | 全市场和沪深 300 各自的排名 |
+| Evaluate | `daily.parquet` | Rank IC, Top N, IR, Sharpe |
+| [排名](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/selection.py) | `ranks.parquet` | 全市场和沪深 300 各自的排名 |
 | [回测](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/backtest.py) | 已发布的账户 | 每日净值、持仓和订单 |
 
-如果[只改 Top N](https://flowllm-ai.github.io/AxonX/zh/research/workflow)，复用已有排名，单独重跑 `a158_backtest` 即可。记得把希望保留的持股数都列出来。如果换了行情快照、训练区间或模型，请使用新批次。
+如果[只改 Top N](https://flowllm-ai.github.io/AxonX/zh/research/workflow)，复用已有排名，单独重跑 `a158_backtest` 即可。记得把希望保留的持股数都列出来。修改输入后，框架自动判断每一步能否复用。
 
 <details>
 <summary>使用自己的行情快照</summary>
@@ -156,11 +156,10 @@ axonx list_studio_options --url http://127.0.0.1:8081
 ```sh
 export AXON_MARKET_ROOT=/path/to/finance-workspace/resource/tushare
 axonx task workspace.root=./.axonx/research a158_research \
-  batch=example start=20190101 cutoff=20240101 end=20241231 \
-  'tops=[5,10,20]' rounds=100
+  'tasks={"etl":{"args":{"end":"20241231"}},"train":{"args":{"start":"20190101","cutoff":"20240101","rounds":100}},"backtest":{"args":{"tops":[5,10,20]}}}'
 ```
 
-在 Studio 中打开 `example` 批次。解读曲线前，先了解[收盘价模拟、费用和交易约束](https://flowllm-ai.github.io/AxonX/zh/research/backtest)。
+在 Studio 选择对应账户。解读曲线前，先了解[收盘价模拟、费用和交易约束](https://flowllm-ai.github.io/AxonX/zh/research/backtest)。
 
 </details>
 

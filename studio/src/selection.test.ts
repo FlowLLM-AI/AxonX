@@ -8,26 +8,29 @@ import {
   strategyLabels,
 } from "./selection.ts";
 
-const one = { id: "one", pool: "all", ema: 40, top: 5 };
-const two = { id: "two", pool: "hs300", ema: 0, top: 20 };
+const one = { choice_id: "one", pool: "all", ema: 40, top: 5 };
+const two = { choice_id: "two", pool: "hs300", ema: 0, top: 20 };
 const base: Entry = {
-  protocol_version: 1,
+  task_name: "example",
   filters: ["pool", "ema", "top"].map((key) => ({ key, label: key })),
   strategy: "first",
   slot: "1445",
-  batch: "daily",
+
   day: "20240102",
   view: "backtest",
   choices: [one, two],
-  version: "a",
+  task_id: "a",
   published_at: "",
 };
 const entries: Entry[] = [
   base,
-  { ...base, view: "online", choices: [one], version: "b" },
+  { ...base, view: "online", choices: [one], task_id: "b" },
 ];
 test("choices are actual tuples, never a cross product", () => {
-  const result = resolve(entries, { pool: "hs300", top: 5 });
+  const result = resolve([{ ...base, view: "online" }], {
+    pool: "hs300",
+    top: 5,
+  });
   assert.deepEqual(result.fields.top, [20]);
   assert.equal(result.q.ema, 0);
 });
@@ -36,11 +39,14 @@ test("missing inherited Top N never falls back and missing close stays pending",
     resolve(entries, { ...one, view: "online", top: 20 }, true).valid,
     false,
   );
-  assert.equal(resolve(entries, { view: "comparison" }).entry, undefined);
+  assert.equal(
+    resolve(entries, { view: "comparison" }).tabs.includes("comparison"),
+    false,
+  );
 });
 test("offline only with no smoothing", () => {
   const filters = base.filters.filter(({ key }) => key !== "ema");
-  const choices = [{ id: "basic", pool: "all", top: 5 }];
+  const choices = [{ choice_id: "basic", pool: "all", top: 5 }];
   const state = resolve([{ ...base, filters, choices }], {});
   assert.deepEqual(state.tabs, ["backtest"]);
   assert.equal(state.fields.ema, undefined);
@@ -50,37 +56,28 @@ test("custom and fixed dimensions use only the current view", () => {
   const extra = {
     ...base,
     filters: [{ key: "adjusted", label: "复权" }],
-    choices: [{ id: "q", adjusted: false }],
+    choices: [{ choice_id: "q", adjusted: false }],
   };
-  const state = resolve([extra], {});
+  const state = resolve([{ ...extra, view: "online" }], {});
   assert.deepEqual(state.portfolio, ["adjusted"]);
   assert.equal(state.q.adjusted, false);
   assert.ok(
-    resolve([{ ...base, filters: [], choices: [{ id: "only" }] }], {}).valid,
+    resolve([{ ...base, filters: [], choices: [{ choice_id: "only" }] }], {})
+      .valid,
   );
 });
-test("only the matching live publication can be compared", () => {
-  function comparison(online_version: string) {
-    const entry: Entry = {
-      ...base,
-      view: "comparison",
-      version: "c",
-      online_version,
-    };
-    return resolve([...entries, entry], { view: "comparison" }).entry;
-  }
-  assert.equal(comparison("wrong"), undefined);
-  assert.equal(comparison("b")?.version, "c");
-  for (const key of ["strategy", "batch", "slot"]) {
-    const missing = resolve(entries, { [key]: "missing" }, true);
-    assert.equal(missing.valid, false);
-    assert.equal(missing.q[key], "missing");
-  }
-  const missing = resolve(entries, { view: "online", day: "20240103" }, true);
-  assert.equal(missing.entry, undefined);
-  assert.equal(resolve([{ ...base, protocol_version: 9 }], {}).valid, false);
+test("published days and models stay distinct", () => {
+  const a = { ...entries[1], model_version: "abc" };
+  const b = { ...a, model_version: "def", choices: [two] };
+  const state = resolve([a, b], { model_version: "def" });
+  assert.equal(state.entry, b);
+  assert.deepEqual(state.fields.top, [20]);
+  assert.equal(
+    resolve(entries, { view: "online", day: "20240103" }, true).entry,
+    undefined,
+  );
+  assert.equal(resolve([], {}).tabs.length, 0);
 });
-
 test("shareable filters retain typed values independently of the deployment port", () => {
   const q = {
     ...resolve(entries, {}).q,
@@ -109,4 +106,19 @@ test("labels come from publications and never change the selected strategy ID", 
   assert.equal(labels.get("second"), "Momentum (second)");
   const selected = resolve(both, { strategy: "second" }).entry;
   assert.equal(selected?.strategy, "second");
+});
+
+test("two deployments of the same model remain separately selectable", () => {
+  const first = { ...entries[1], model_version: "abc" };
+  const second = { ...first, choices: [two] };
+  const rows = [first, second];
+  const { fields, q } = resolve(rows, {});
+  assert.equal(fields.publication.length, 2);
+  const next = resolve(rows, { ...q, publication: fields.publication[1] });
+  assert.equal(next.entry, second);
+  assert.equal(
+    resolve(rows, parseHash(selectionHash(next.q)).wanted, true).entry,
+    second,
+  );
+  assert.equal(resolve([first], {}).portfolio.includes("publication"), false);
 });

@@ -35,7 +35,8 @@ const icons = {
 };
 const labels: Record<string, string[]> = {
   strategy: ["模型方案", "Model"],
-  batch: ["批次", "Batch"],
+  model_version: ["模型版本", "Model version"],
+  publication: ["执行记录", "Execution"],
   slot: ["信号时点", "Signal"],
   pool: ["股票池", "Universe"],
   ema: ["排序策略", "Ranking"],
@@ -56,9 +57,7 @@ function App() {
   const [dark, theme] = useState(localStorage.theme === "dark");
   const [revision, refresh] = useState(0);
   const [reports, setReports] = useState<Report[]>([]);
-  const [selection, setSelection] = useState(() =>
-    parseHash(location.hash),
-  );
+  const [selection, setSelection] = useState(() => parseHash(location.hash));
   const [allTasks, showAllTasks] = useState(false);
   useEffect(() => {
     const restore = () => setSelection(parseHash(location.hash));
@@ -106,10 +105,7 @@ function App() {
     read<Report[]>(
       "list_task_runs",
       {
-        include_reports: true,
-        ...(allTasks
-          ? { limit: 30 }
-          : { strategy: q.strategy, batch: q.batch, slot: q.slot, limit: 10 }),
+        limit: allTasks ? 100 : 30,
       },
       ctrl.signal,
     )
@@ -118,7 +114,7 @@ function App() {
       })
       .catch(() => {});
     return () => ctrl.abort();
-  }, [revision, q.strategy, q.batch, q.slot, allTasks]);
+  }, [revision, allTasks]);
   const change = (patch: Partial<Query>, keep = false) => {
     const next = resolve(entries, { ...q, ...patch }, keep);
     history.pushState(null, "", selectionHash(next.q));
@@ -154,9 +150,7 @@ function App() {
           className="pick"
           aria-label={label}
           value={current}
-          onChange={(e) =>
-            change({ [k]: values[Number(e.target.value)] }, k === "day")
-          }
+          onChange={(e) => change({ [k]: values[Number(e.target.value)] })}
         >
           {current < 0 && (
             <option value={-1} disabled>
@@ -194,7 +188,7 @@ function App() {
     .map((k) => formatted(k, q[k]))
     .join(" · ");
   const waiting = !!entries.length && !entry && q.view === "comparison";
-  const supported = entries.some((row) => row.protocol_version === 1);
+  const supported = entries.length > 0;
   const missing = error || !entries.length || !valid;
   return (
     <>
@@ -212,7 +206,7 @@ function App() {
                   key={v}
                   className="flex"
                   aria-current={v === q.view}
-                  onClick={() => change({ view: v }, true)}
+                  onClick={() => change({ view: v })}
                 >
                   <I className="ico" />
                   {titles[v][lang]}
@@ -295,7 +289,7 @@ function App() {
           entry && (
             <Results
               {...{ entry, q, entries, t }}
-              select={(strategy) => change({ strategy }, true)}
+              key={[q.strategy, q.slot, q.day, revision].join("/")}
             />
           )
         )}
@@ -307,26 +301,20 @@ function App() {
             </summary>
             <button className="link" onClick={() => showAllTasks(!allTasks)}>
               {allTasks
-                ? t("仅看本方案", "Current selection")
-                : t("查看所有任务", "All tasks")}
+                ? t("最近 30 条", "Latest 30")
+                : t("最近 100 条", "Latest 100")}
             </button>
-            {reports.map((r) => (
-              <div className="meta" key={r.task_id}>
-                <b>
-                  {[r.task_name, r.strategy, r.batch, r.slot && clock(r.slot)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </b>{" "}
-                {r.trigger === "scheduled"
-                  ? r.schedule_name
-                  : t("手动", "Manual")}{" "}
-                · {r.stage} · {r.status} {r.error}
-                <code>{r.task_id}</code>
-                <time>
-                  {new Date(r.updated).toLocaleString(en ? "en-GB" : "zh-CN")}
-                </time>
-                <ReportBlocks report={r} t={t} />
-              </div>
+            {[
+              ...new Set(reports.map((r) => r.parent_task_id ?? r.task_id)),
+            ].map((id) => (
+              <section key={id}>
+                <code>{id}</code>
+                {reports
+                  .filter((r) => (r.parent_task_id ?? r.task_id) === id)
+                  .map((r) => (
+                    <ReportBlocks key={r.task_id} report={r} t={t} />
+                  ))}
+              </section>
             ))}
           </details>
         )}

@@ -4,10 +4,23 @@ import asyncio
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from reme_app import BaseStep, JobContext, Ref, register
+from reme_app import BaseStep, JobContext, Ref, Settings, register
 
-from ..components.daily_planner import BaseDailyPlanner
-from ..schema import ClockSettings
+from .planner import BaseDailyPlanner
+
+
+class ClockSettings(Settings):
+    plugin: str
+    tasks: dict[str, str]
+
+    def targets(self, registry):
+        if not self.tasks:
+            raise ValueError("No scheduled tasks")
+        for stage, name in self.tasks.items():
+            task = registry.get("task", name)
+            if registry.source("task", name) != self.plugin or getattr(task, "stage", None) != stage:
+                raise ValueError(f"Invalid scheduled target {name} for {stage}")
+        return self.tasks
 
 
 @register("daily_clock_step")

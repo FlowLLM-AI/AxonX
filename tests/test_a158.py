@@ -1,25 +1,39 @@
 import asyncio
-import json
 import math
-import subprocess
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
-from threading import Barrier
-from types import SimpleNamespace
+from uuid import uuid4
 
 import polars as pl
 import pytest
 from finance_mcp import Market
-from finance_mcp.core.files import atomic
-from reme_app import register
+from reme_app.task.catalog import TaskCatalog
+from reme_app.task.runner import run_task
 
 from axonx import AxonXApp
-from axonx.core.result import reference
-from axonx.core.result.storage import task_dir
-from axonx.core.tasks import OFFLINE, OfflineTask, research_chain
-from axonx.plugins.a158.data.dataset import TABLES, build
-from axonx.plugins.a158.schema import Plan
+from axonx.core.result.storage import locate, record, reference
+from axonx.plugins.a158.schema import DatasetRequest, TrainRequest
+
+
+def runner(root, plugin):
+    plan = AxonXApp.plan({"plugins": [plugin], "workspace": {"root": str(root)}})
+    catalog = TaskCatalog(plan.registry)
+
+    def task(stage, **kwargs):
+        spec = catalog.prepare(plan, plugin + "_" + stage, kwargs, direct=True, task_id=uuid4().hex)
+        output = run_task(catalog, spec, lambda *_: None, lambda: None)
+        assert output["status"] == "succeeded"
+        return locate(root, output)
+
+    return task
+
+
+def children(root, parent):
+    return {
+        p.parent.parent.name.split("_", 1)[1]: p.parent
+        for p in (root / "tasks").glob("*/*/run.json")
+        if record(p).get("parent_task_id") == parent.name
+    }
 
 
 def market(tmp_path):
@@ -90,154 +104,136 @@ def market(tmp_path):
 
 
 def test_research(tmp_path, monkeypatch):
-    monkeypatch.delenv("FINANCE_WORKSPACE", raising=False)
-    monkeypatch.delenv("AXON_MARKET_ROOT", raising=False)
+    from axonx.core.result import LocalResults
+
     days = market(tmp_path)
-    workspace = tmp_path / "axonx"
+    monkeypatch.setenv("FINANCE_WORKSPACE", str(tmp_path / "finance"))
+    monkeypatch.delenv("AXON_MARKET_ROOT", raising=False)
+    root = tmp_path / "research"
+    run = runner(root, "a158")
+    recipe = {
+        "backtest": {"args": {"tops": [5, 10]}},
+        "train": {"args": {"rounds": 4, "cutoff": days[85]}},
+        "etl": {"args": {"end": days[-1]}},
+    }
+    tasks = children(root, run("research", tasks=recipe))
+    assert set(tasks) == {"etl", "train", "predict", "evaluate", "selection", "backtest"}
+    assert pl.read_parquet(tasks["predict"] / "data/scores.parquet").height == 600
+    assert pl.read_parquet(tasks["selection"] / "data/ranks.parquet").height == 1200
+    assert len(record(tasks["etl"] / "metadata.json")["features"]) == 158
+    assert "tops" not in record(tasks["train"] / "args.json")
+    assert record(tasks["backtest"] / "run.json")["upstream"].keys() == {"selection", "dataset"}
+    assert len(record(tasks["train"] / "metadata.json")["models"]) == 1
+    before = LocalResults(root).catalog()
+    assert len(before) == 1 and len(before[0]["choices"]) == 4
+    for task in tasks.values():
+        (task / "report.json").unlink(missing_ok=True)
+    again = children(root, run("research", tasks=recipe))
+    assert all(
+        record(folder / "run.json")["reused_from"] == reference(tasks[k]) for k, folder in again.items()
+    )
+    assert LocalResults(root).catalog() == before
+    request = {"upstream": {"dataset": reference(again["etl"])}, "rounds": 4, "cutoff": days[85]}
 
-    def execute(name="a158_research", root=workspace, cutoff=days[85], *, expect_failure=False):
-        command = [
-            sys.executable,
-            "-I",
-            "-m",
-            "axonx",
-            "task",
-            f"workspace.root={root}",
-            name,
-            f"cutoff={cutoff}",
-            f"end={days[-1]}",
-            "rounds=4",
-            "tops=[5]",
-        ]
-        completed = subprocess.run(
-            command, check=False, cwd=tmp_path, text=True, capture_output=True, timeout=120
-        )
-        if expect_failure:
-            assert completed.returncode != 0, completed.stdout
-            return None
-        assert completed.returncode == 0, completed.stderr
-        return json.loads(completed.stdout)
+    def submit(_):
+        return record(run("train", **request) / "run.json")
 
-    snap = Market(tmp_path / "finance/resource/tushare").snapshot(TABLES)
-    snap.partitions["daily"].pop(days[-1])
-    with pytest.raises(ValueError, match="Missing open session"):
-        build(snap, days[-1])
-
-    execute(cutoff="invalid", expect_failure=True)
-    assert not (workspace / "tasks").exists()
-
-    parent = execute()
-    rows = parent["result"]
-    assert {row["parent_task_id"] for row in rows} == {parent["task_id"]}
-    assert [r["task_name"] for r in rows] == ["a158_" + name for name in OFFLINE]
-    assert len({r["task_id"] for r in rows}) == 5
-    assert not (workspace / "daemon").exists()
-    result = rows[-1]
-    assert "reports" not in result
-    assert result["status"] == "succeeded"
+    with ThreadPoolExecutor(2) as pool:
+        copies = list(pool.map(submit, range(2)))
+    assert all(r["reused_from"] == reference(tasks["train"]) for r in copies)
+    forced = run("train", force=True, **request)
+    assert "reused_from" not in record(forced / "run.json")
+    for path in (forced, tasks["train"]):
+        (path / "data/model.txt").write_text("corrupt")
+    fresh = run("train", **request)
+    assert "reused_from" not in record(fresh / "run.json")
+    alias = again["etl"] / "args.json"
+    original = alias.read_bytes()
+    alias.write_text("{}")
+    with pytest.raises(ValueError, match="Mismatched reuse source"):
+        run("train", **request)
+    alias.write_bytes(original)
 
     async def query():
-        async with AxonXApp(workspace={"root": str(workspace)}) as app:
-            assert set(app.registry.backends("task")) == {"a158_" + name for name in (*OFFLINE, "research")}
-            (entry,) = (await app.call("list_studio_options")).answer
-            assert entry["version"] == result["version"]
-            assert all("ema" not in option for option in entry["choices"])
-            token = entry["choices"][0]["id"]
-            response = await app.call(
-                "get_studio_data", view="backtest", version=entry["version"], choice_id=token
+        async with AxonXApp(plugins=["studio"], workspace={"root": str(root)}) as app:
+
+            async def call(job, **kwargs):
+                result = await app.call(job, **kwargs)
+                assert result.success, result
+                return result.answer
+
+            data = await call("list_task_runs", task_name="a158_etl")
+            assert len(data) == 2 and all("fields" not in r and "files" not in r for r in data)
+            data = await call(
+                "list_task_runs", **reference(again["etl"]), field_offset=50, include_reports=True
             )
-            assert response.success, response
-            assert len(response.answer["daily"]) == 25
-            (report,) = (
-                await app.call("list_task_runs", include_reports=True, task_id=result["task_id"])
-            ).answer
-            assert report["trigger"] == "manual"
-            assert report["stage"] == "backtest"
-            assert report["parent_task_id"] == parent["task_id"]
-            (etl,) = (await app.call("list_task_runs", include_reports=True, task_name="a158_etl")).answer
-            assert etl["reports"][-1]["summary"]["feature_count"] == 158
-            assert len((await app.call("list_task_runs", trigger="manual")).answer) == 5
-            assert not (
-                await app.call(
-                    "get_studio_data", view="backtest", version=entry["version"], choice_id="1" * 32
-                )
-            ).success
+            assert data[0]["fields"][0]["index"] == 51
+            assert len(data[0]["fields"]) == 50 and "report" not in data[0]
+            models = await call("list_task_runs", **reference(fresh), include_reports=True)
+            assert len(models[0]["models"]) == 1 and "path" not in str(models[0]["models"])
+            page = await call("list_accounts", filters={"pool": "all"}, limit=1)
+            assert page["total"] == 2
+            row = page["items"][0]
+            detail = await call(
+                "get_studio_data",
+                view="backtest",
+                **reference(tasks["backtest"]),
+                choice_id=row["choice"]["choice_id"],
+                period=3,
+            )
+            assert len(detail["daily"]) == 3 and detail["day"] == days[-1]
 
     asyncio.run(query())
-    reused = execute()["result"]
-    assert [r["reused_from"] for r in reused] == [r["task_id"] for r in rows]
-    assert reused[-1]["version"] == rows[-1]["version"]
-    assert not (workspace / "tasks/.index").exists()
-
-    assert execute("a158_backtest")["result"]["reused_from"] == rows[-1]["task_id"]
-
-    # ETL succeeds, but a one-day training window cannot produce valid labels.
-    rejected = tmp_path / "rejected"
-    execute(root=rejected, cutoff=days[1], expect_failure=True)
-    states = {
-        file.parent.parent.name: json.loads(file.read_text())["status"]
-        for file in rejected.glob("tasks/*/*/metadata.json")
-    }
-    assert states == {"a158_etl": "succeeded", "a158_train": "failed"}
-    assert not list(rejected.glob("tasks/*/*/commit.json"))
 
 
-def test_research_rejects_ambiguous_producers(tmp_path):
-    plan = SimpleNamespace(family="a158", batch="trial", slot="1500")
-    row = {"strategy": "a158", "batch": plan.batch, "slot": plan.slot, "status": "succeeded", "stage": "etl"}
-    first, second = [task_dir(tmp_path, "a158_etl", key) for key in ("first", "second")]
-    for folder in (first, second):
-        atomic(folder / "metadata.json", {**row, **reference(folder)})
-    with pytest.raises(ValueError, match="Conflicting"):
-        research_chain(tmp_path, plan)
-    atomic(second / "metadata.json", {**row, **reference(second), "reused_from": first.name})
-    assert research_chain(tmp_path, plan) == {"etl": first}
-    atomic(first / "source.json", {"task_name": "train", "task_id": "missing"})
-    with pytest.raises(ValueError, match="Broken"):
-        research_chain(tmp_path, plan)
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"args": {"upstream": {}}},
+        {"args": {"force": True}},
+        {"task_name": "a158_etl"},
+        {"task_name": "other"},
+    ],
+)
+def test_research_validates_before_submission(tmp_path, patch):
+    task = runner(tmp_path, "a158")
+    with pytest.raises(ValueError):
+        task("research", tasks={"train": patch})
+    assert not (tmp_path / "tasks/a158_etl").exists()
 
 
-def test_numeric_dates_and_invalid_days():
-    for name in ("start", "cutoff", "end"):
-        options = Plan.model_json_schema()["properties"][name]["anyOf"]
-        assert {o["type"] for o in options} == {"string", "integer"}
-    assert Plan(cutoff=20240229, end=20240301).cutoff == "20240229"
-    for day in [True, 20240230, 2024011, 202301011, 20240229.0]:
-        with pytest.raises(ValueError):
-            Plan(cutoff=day, end=20240301)
+@pytest.mark.parametrize("date", ["20240231", 20241301, "2024"])
+def test_dates(date):
+    assert DatasetRequest(end=20240101).end == "20240101"
+    with pytest.raises(ValueError):
+        TrainRequest(cutoff=date)
 
 
-def test_manual_and_scheduled_runs_share_one_producer(tmp_path):
-    @register("sample_etl")
-    class Sample(OfflineTask):
-        stage = "etl"
-        input_model = Plan
+@pytest.mark.parametrize(
+    "scores,expected",
+    [
+        ([1.0, 2.0, 3.0], 1.0),
+        ([3.0, 2.0, 1.0], -1.0),
+        ([1.0, 1.0, 1.0], None),
+        ([1.0, 1.0, 2.0], 0.8660254037844387),
+    ],
+)
+def test_evaluation_keeps_missing_winners(scores, expected):
+    from axonx.plugins.a158.schema import EvaluationRequest
+    from axonx.plugins.a158.strategy.evaluation import evaluate, report
 
-        def execute_stage(self, ctx, args, run, info):
-            (run.artifacts / "payload").write_text(ctx.task_id)
+    keys = ["trade_date", "ts_code"]
+    frame = pl.DataFrame({"trade_date": ["20240401"] * 3, "ts_code": list("ABC"), "pred": scores})
+    labels = frame.select(keys).with_columns(
+        label_valid=pl.lit(True), label_return=pl.Series([0.01, 0.02, 0.03])
+    )
 
-    concurrent = Barrier(2)
+    def measure(y):
+        return evaluate(frame, y, keys, EvaluationRequest(tops=[1], groups=2), lambda: None)
 
-    def execute(schedule):
-        ctx = SimpleNamespace(
-            paths=SimpleNamespace(workspace=tmp_path),
-            task_name="sample_etl",
-            task_id="timed" if schedule else "direct",
-            task_dir=tmp_path / "tasks" / "sample_etl" / ("timed" if schedule else "direct"),
-            schedule_name=schedule,
-            parent_task_id=None,
-            request=Plan(cutoff=20230101, end=20241231),
-            check_cancelled=lambda: None,
-            report=lambda **kw: None,
-        )
-        concurrent.wait(timeout=10)
-        return Sample().execute(ctx)
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        rows = list(pool.map(execute, [None, "app.daily"]))
-    assert {r["trigger"] for r in rows} == {"manual", "scheduled"}
-    (producer,) = [r for r in rows if "reused_from" not in r]
-    (reuse,) = [r for r in rows if "reused_from" in r]
-    assert reuse["reused_from"] == producer["task_id"]
-    (payload,) = tmp_path.glob("tasks/sample_etl/*/artifacts/payload")
-    assert payload.read_text() == producer["task_id"]
+    value = measure(labels)["pred_ic"].item()
+    assert value == pytest.approx(expected) if expected is not None else value is None
+    late = measure(labels.with_columns(label_valid=pl.lit(False)))
+    assert late["pred_top1_valid"].item() == 0 and late["pred_top1"].item() is None
+    assert report(late).tables[1].rows[0]["sharpe"] is None
+    assert report(late).tables[2].rows[0]["valid"] == 0

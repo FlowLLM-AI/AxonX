@@ -5,7 +5,7 @@ import asyncio
 from reme_app import BaseStep, JobContext, Ref, register
 
 from ..components.studio_reader import BaseStudioReader
-from ..schema import StudioDataRequest, TaskRunsRequest
+from ..schema import AccountsRequest, StudioDataRequest, TaskRunsRequest
 
 
 class StudioStep(BaseStep):
@@ -32,3 +32,11 @@ class GetStudioDataStep(StudioStep):
 
     async def execute(self, ctx: JobContext[StudioDataRequest]):
         return await asyncio.to_thread(self.reader.detail, ctx.request)
+
+
+@register("list_accounts_step")
+class ListAccountsStep(StudioStep):
+    input_model = AccountsRequest
+
+    async def execute(self, ctx: JobContext[AccountsRequest]):
+        return await asyncio.to_thread(self.reader.accounts, ctx.request)

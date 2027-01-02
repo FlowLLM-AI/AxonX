@@ -1,3 +1,0 @@
-backends:
-  - components.daily_planner.local
-  - steps.clock

@@ -1,112 +1,195 @@
-"""Resolve each offline stage from its successful producer and explicit inputs."""
+"""Resolve direct inputs once. Only immutable successful producers can be reused."""
 
-import os
 from abc import abstractmethod
-from shutil import copytree
+from dataclasses import dataclass
 
-from finance_mcp.core.files import atomic, checked
+from finance_mcp.core.files import atomic
+from pydantic import Field
+from reme_app import Request
 
+from ..result.local import committed
 from ..result.storage import locate, lock, record, reference, task_dirs
 from ..schedule import market_root
-from .base import OFFLINE, BaseTask
+from ..schema import DatasetSchema, ModelManifest, TaskRecord, TaskRef
+from ..schema.artifacts import checksum, digest, files_in, verify_files
+from .base import BaseTask
 
 
-def research_chain(workspace, plan):
-    """Return the actual producers in dependency order. Never guess between forks."""
-    nodes = {}
-    for folder in task_dirs(workspace):
-        row = record(folder / "metadata.json")
-        if not row or row["status"] != "succeeded" or row.get("reused_from") or row.get("day"):
+@dataclass(frozen=True)
+class Stage:
+    name: str
+    inputs: tuple[str, ...]
+    output: str
+
+
+ETL = Stage("etl", (), "dataset")
+TRAIN = Stage("train", ("dataset",), "model")
+PREDICT = Stage("predict", ("dataset", "model"), "prediction")
+EVALUATE = Stage("evaluate", ("prediction", "dataset"), "evaluation")
+SELECTION = Stage("selection", ("prediction", "dataset"), "selection")
+BACKTEST = Stage("backtest", ("selection", "dataset"), "account")
+STAGES = {s.name: s for s in (ETL, TRAIN, PREDICT, EVALUATE, SELECTION, BACKTEST)}
+
+
+class StageRequest(Request):
+    upstream: dict[str, TaskRef] = Field(default_factory=dict)
+    force: bool = False
+
+    @classmethod
+    def override(cls, defaults, overrides):
+        return defaults | overrides
+
+
+def validate(folder, role, plugin):
+    row = TaskRecord.model_validate(record(folder / "run.json"))
+    if (
+        row.plugin != plugin
+        or row.status != "succeeded"
+        or row.reused_from
+        or row.stage not in STAGES
+        or STAGES[row.stage].output != role
+        or reference(folder) != {"task_name": row.task_name, "task_id": row.task_id}
+    ):
+        raise ValueError("Invalid upstream producer")
+    if "args.json" not in row.files:
+        raise ValueError("Missing input checksum")
+    verify_files(folder, row.files)
+    if role == "model":
+        raw = record(folder / "metadata.json")
+        manifest = ModelManifest.model_validate({"models": raw["models"]})
+        for item in manifest.models:
+            verify_files(folder, item.files)
+    if role == "account" and not committed(folder, verify=True):
+        raise ValueError("Unpublished account")
+    return row
+
+
+def resolve(workspace, ref, role, plugin):
+    folder = locate(workspace, ref.model_dump())
+    alias = folder
+    row = TaskRecord.model_validate(record(folder / "run.json"))
+    if row.reused_from:
+        if (
+            row.status != "succeeded"
+            or row.plugin != plugin
+            or (row.task_name, row.task_id) != (ref.task_name, ref.task_id)
+        ):
+            raise ValueError("Invalid reuse source")
+        folder = locate(workspace, row.reused_from.model_dump())
+    producer = validate(folder, role, plugin)
+    if row.reused_from and signature(row, record(alias / "args.json")) != signature(
+        producer, record(folder / "args.json")
+    ):
+        raise ValueError("Mismatched reuse source")
+    return folder
+
+
+def signature(row, args):
+    return digest(
+        [
+            row.plugin,
+            row.task_name,
+            row.stage,
+            row.implementation,
+            args,
+            row.snapshot,
+            {k: v.model_dump() for k, v in row.upstream.items()},
+        ]
+    )
+
+
+def cached(run, key, role):
+    candidates = []
+    for folder in task_dirs(run.workspace, run.record.task_name):
+        try:
+            raw = record(folder / "run.json")
+        except ValueError:
             continue
-        if (row.get("strategy"), row.get("batch"), row.get("slot")) != (plan.family, plan.batch, plan.slot):
+        if (
+            isinstance(raw, dict)
+            and raw.get("status") == "succeeded"
+            and not raw.get("reused_from")
+            and isinstance(raw.get("finished"), str)
+        ):
+            candidates.append((raw["finished"], folder, raw))
+    for _, folder, raw in sorted(candidates, reverse=True):
+        try:
+            if signature(TaskRecord.model_validate(raw), record(folder / "args.json")) != key:
+                continue
+            validate(folder, role, run.record.plugin)
+        except (KeyError, ValueError, FileNotFoundError):
             continue
-        if row.get("stage") not in OFFLINE:
-            continue
-        if reference(folder) != {"task_id": row["task_id"], "task_name": row["task_name"]}:
-            raise ValueError("Invalid research producer")
-        parent = record(folder / "source.json")
-        nodes[folder] = (row["stage"], locate(workspace, parent) if parent else None)
-    if not nodes:
-        return {}
-    tips = nodes.keys() - {parent for _, parent in nodes.values()}
-    if len(tips) != 1:
-        raise ValueError("Conflicting research sources")
-    cursor = tips.pop()
-    chain = []
-    while cursor in nodes:
-        stage, parent = nodes.pop(cursor)
-        chain.append((stage, cursor))
-        cursor = parent
-    if nodes or cursor is not None:
-        raise ValueError("Broken research lineage")
-    producers = {}
-    for stage, folder in reversed(chain):
-        if stage in producers and stage != "backtest":
-            raise ValueError("Duplicate research stage")
-        producers[stage] = folder
-    if tuple(producers) != OFFLINE[: len(producers)]:
-        raise ValueError("Invalid upstream stage")
-    return producers
-
-
-def checkpoint(directory, stage):
-    folder = directory / "artifacts"
-    info = record(folder / "dataset.json")
-    if not info or info["done"] != list(OFFLINE[: OFFLINE.index(stage) + 1]):
-        raise ValueError("Invalid upstream stage")
-    for name, size in info["files"].items():
-        path = checked(folder, name)
-        if not path.is_file() or path.stat().st_size != size:
-            raise ValueError(f"Missing or incomplete artifact {name}")
-    return info
+        return TaskRef(**reference(folder))
 
 
 class OfflineTask(BaseTask):
-    stage: str
+    input_model = StageRequest
+    contract: Stage
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        cls.stage = cls.contract.name
 
     @classmethod
-    def inputs(cls, config, paths) -> dict:
-        return {"market_root": str(market_root(config, paths))} if cls.stage == "etl" else {}
+    def inputs(cls, config, paths):
+        return {"market_root": str(market_root(config, paths))} if cls.contract == ETL else {}
 
-    def dimensions(self, args):
-        return {"strategy": args.family, "batch": args.batch, "slot": args.slot}
-
-    def guard(self, run, args):
-        return lock(run.workspace, "research", args.family, args.batch, args.slot)
+    def prepare(self, ctx, args, run, **sources):
+        """Freeze external snapshots and normalize effective arguments before cache lookup."""
+        return args
 
     def compute(self, ctx, args, run):
-        chain = research_chain(run.workspace, args)
-        plan = args.model_dump(mode="json")
-        info = {"plan": plan, "last": args.end, "done": []}
-        if chain:
-            stage = self.stage if self.stage in chain else next(reversed(chain))
-            producer = chain[stage]
-            info = checkpoint(producer, stage)
-            if info["plan"] | {"tops": plan["tops"]} != plan:
-                raise ValueError("Choose a new batch to change settings")
-            if self.stage == stage:
-                if stage != "backtest" or info["plan"]["tops"] == plan["tops"]:
-                    return run.reuse(stage, producer, info.get("version"))
-                info["done"].pop()
-                info.pop("version", None)
-            info["plan"] = plan
-            atomic(run.directory / "source.json", reference(producer))
-            # Stages only add files and atomically replace their own checkpoint.
-            copytree(producer / "artifacts", run.artifacts, copy_function=os.link, dirs_exist_ok=True)
-        if info["done"] != list(OFFLINE[: OFFLINE.index(self.stage)]):
-            raise ValueError("Missing prerequisite stage")
-        run.report(self.stage)
-        publication = self.execute_stage(ctx, args, run, info)
-        if publication:
-            info["version"] = publication.version
-        info["done"].append(self.stage)
-        info["files"] = {
-            str(p.relative_to(run.artifacts)): p.stat().st_size
-            for p in run.artifacts.rglob("*")
-            if p.is_file() and p.name != "dataset.json"
+        stage = self.contract
+        if set(args.upstream) != set(stage.inputs):
+            raise ValueError(f"Expected upstream roles {stage.inputs}")
+        sources = {
+            role: resolve(run.workspace, ref, role, run.record.plugin) for role, ref in args.upstream.items()
         }
-        atomic(run.artifacts / "dataset.json", info)
-        return publication or info
+        for role, source in sources.items():
+            upstream = record(source / "run.json")["upstream"]
+            if (
+                role in ("prediction", "selection")
+                and stage != EVALUATE
+                and upstream["dataset"] != reference(sources["dataset"])
+            ):
+                raise ValueError("Mixed research datasets")
+        run.record.upstream = {k: TaskRef(**reference(v)) for k, v in sources.items()}
+        run.record.force = args.force
+        request = args.model_copy(update={"upstream": {}, "force": False})
+        effective = self.prepare(ctx, request, run, **sources)
+        values = effective.model_dump(mode="json", exclude={"force", "upstream"}, exclude_none=True)
+        run.args(values)
+        key = signature(run.record, values)
+        run.resources.enter_context(lock(run.workspace, "offline", key))
+        ctx.check_cancelled()
+        if (
+            ctx.inputs["tasks"][ctx.task_name]["cacheable"]
+            and not args.force
+            and (found := cached(run, key, stage.output))
+        ):
+            run.record.reused_from = found
+            return
+        run.data.mkdir()
+        result = self.execute_stage(ctx, effective, run, **sources)
+        if stage in (ETL, TRAIN):
+            expected = DatasetSchema if stage == ETL else ModelManifest
+            if not isinstance(result, expected):
+                raise ValueError("Missing output description")
+            atomic(run.directory / "metadata.json", result.model_dump(mode="json", exclude_none=True))
+            run.record.files["metadata.json"] = checksum(run.directory / "metadata.json")
+        if stage == TRAIN:
+            for model in result.models:
+                verify_files(run.directory, model.files)
+        elif stage == BACKTEST:
+            run.publish(result)
+        else:
+            files = files_in(run.directory, run.data)
+            if not files:
+                raise ValueError("Missing output data")
+            run.record.files.update(files)
+        run.record.files["args.json"] = checksum(run.directory / "args.json")
+        ctx.check_cancelled()
 
     @abstractmethod
-    def execute_stage(self, ctx, args, run, info): ...
+    def execute_stage(self, ctx, args, run, **sources):
+        """Read only the supplied producers. Write new data into run.data."""

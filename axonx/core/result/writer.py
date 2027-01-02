@@ -1,138 +1,121 @@
-"""Build private drafts. Visibility is decided separately by the result store."""
+"""Prepare a single immutable publication. A catalog never scans unpublished drafts."""
 
 from datetime import UTC, datetime
-from itertools import product
 from math import isfinite
-from uuid import uuid4
 
-from finance_mcp.core.files import atomic, read
+from finance_mcp.core.files import checked
 
 from ..schema import Filter, Manifest
+from ..schema.artifacts import digest, files_in
 from .storage import reference
 
 
 class Publication:
-    def __init__(self, directory, strategy, view, batch, slot, day, *, filters=(), strategy_label=None):
-        self.version = uuid4().hex
-        self.path = directory / "results" / self.version
-        self.path.mkdir(parents=True)
+    def __init__(
+        self, directory, strategy, view, slot, day, *, key="", filters=(), strategy_label=None, **metadata
+    ):
+        self.directory = directory
+        self.key = key
+        self.path = checked(directory / "results", key)
+        self.data = checked(directory / "data", key)
+        self.path.mkdir(parents=True, exist_ok=False)
         self.entry = dict(
             **reference(directory),
-            version=self.version,
             strategy=strategy,
             strategy_label=strategy_label,
             view=view,
-            batch=batch,
             slot=slot,
             day=str(day),
+            **metadata,
         )
-        self.filters = {item.key: item for item in filters}
+        self.filters = {f.key: f for f in filters}
         self.choices = []
-        self.metadata = {}
+        self._streams = {}
 
     def choice(self, values):
-        if "id" in values:
-            raise ValueError("Combination ids are assigned by the publisher")
-        token = uuid4().hex
-        self.choices.append({"id": token, **values})
+        if "choice_id" in values:
+            raise ValueError("Reserved choice_id")
+        token = digest([self.key, values])[:32]
+        self.choices.append(dict(choice_id=token, **values))
         for key in values:
-            if key not in self.filters:
-                label = {"pool": "股票池", "ema": "排序策略", "top": "Top N"}.get(key, key)
-                self.filters[key] = Filter(key=key, label=label, unit="%" if key == "ema" else None)
+            self.filters.setdefault(key, Filter(key=key, label=key))
         return token
 
-    def portfolio(self, pool, ema, top, **extra):
-        values = {"pool": pool, **({"ema": ema} if ema is not None else {}), "top": top, **extra}
-        return self.path / self.choice(values)
+    def account(self, token, daily, frames):
+        import polars as pl
 
-    def rankings(self, frame, *, tops, summary, dimensions=(), **metadata):
+        dates = [r["trade_date"] for r in daily]
+        if (
+            not dates
+            or dates != sorted(set(dates))
+            or dates[-1] != self.entry["day"]
+            or not all(isfinite(r["net_value"]) and r["net_value"] > 0 for r in daily)
+        ):
+            raise ValueError("Invalid daily account")
+        for name, table in {"daily": pl.DataFrame(daily, infer_schema_length=None), **frames}.items():
+            if name not in ("daily", "orders", "positions", "trades"):
+                raise ValueError("Unknown result table")
+            if name != "daily" and not {"ts_code", "exit_date" if name == "trades" else "trade_date"} <= set(
+                table.columns
+            ):
+                raise ValueError("Invalid account rows")
+            table = table.with_columns(choice_id=pl.lit(token))
+            from pyarrow.parquet import ParquetWriter
+
+            arrow = table.to_arrow()
+            if name not in self._streams:
+                self._streams[name] = ParquetWriter(
+                    self.path / f"{name}.parquet", arrow.schema, compression="zstd"
+                )
+            self._streams[name].write_table(arrow)
+
+    def rankings(self, frame, actions):
         import polars as pl
 
         compare = self.entry["view"] == "comparison"
-        keys = list(dimensions)
-        if {"top", "id", "rank", "rank_confirmed", "ts_code"} & set(keys) or len(keys) != len(set(keys)):
-            raise ValueError("Invalid ranking dimensions")
-        if (
-            self.entry["view"] == "backtest"
-            or frame.is_empty()
-            or frame.schema["ts_code"] != pl.String
-            or frame["ts_code"].null_count()
-            or frame["ts_code"].str.strip_chars().eq("").any()
-            or frame.select(*keys, "ts_code").is_duplicated().any()
-        ):
-            raise ValueError("Expected unique ranked securities")
-        if not compare and frame["rank"].null_count():
-            raise ValueError("Missing live rank")
-        if compare and (
-            summary.get("replay") is not True
-            or frame.filter(pl.col("rank").is_null() & pl.col("rank_confirmed").is_null()).height
-        ):
-            raise ValueError("Missing verified comparison")
-        for suffix in ["", "_confirmed"] if compare else [""]:
+        for suffix in ("", "_confirmed") if compare else ("",):
             rank = "rank" + suffix
             side = frame.filter(pl.col(rank).is_not_null())
+            keys = [k for k in self.filters if k in frame]
             if (
-                not {"score" + suffix, "pred" + suffix} <= set(frame.columns)
-                or side.is_empty()
-                or not side.schema[rank].is_integer()
-                or side[rank].min() < 1
+                not frame.schema[rank].is_integer()
+                or side.select(*keys, "ts_code").is_duplicated().any()
                 or side.select(*keys, rank).is_duplicated().any()
-            ):
-                raise ValueError("Invalid rankings")
-            if side.filter(
-                pl.any_horizontal(
-                    *[
-                        pl.col(col + suffix).is_null() | ~pl.col(col + suffix).is_finite()
-                        for col in ("score", "pred")
-                    ]
+                or side["ts_code"].null_count()
+                or (len(side) and side[rank].min() < 1)
+                or any(
+                    side[k + suffix].null_count() or not side[k + suffix].is_finite().all()
+                    for k in ("score", "pred")
                 )
-            ).height:
-                raise ValueError("Missing ranking value")
-        groups = frame.select(keys).unique().sort(keys).to_dicts() if keys else [{}]
-        for group, top in product(groups, tops):
-            self.choice({**group, "top": top})
-        order = keys + ["rank"] + (["rank_confirmed"] if compare else []) + ["ts_code"]
-        frame.sort(order, nulls_last=True).write_parquet(self.path / "rankings.parquet")
-        atomic(self.path / "summary.json", summary)
-        return self.prepare(**metadata, online_version=summary.get("online_version"))
-
-    def prepare(self, **metadata):
-        self.metadata = metadata
-        return self
+            ):
+                raise ValueError("Invalid ranking")
+        if not compare and frame["rank"].null_count():
+            raise ValueError("Missing ranking")
+        frame.write_parquet(self.path / "rankings.parquet")
+        actions.write_parquet(self.path / "rebalance.parquet")
 
     def seal(self):
-        """Validate the complete draft before allowing one atomic commit."""
-        item = Manifest(
+        for stream in self._streams.values():
+            stream.close()
+        if self.entry["view"] == "backtest":
+            import polars as pl
+
+            if not {"daily", "orders", "positions"} <= self._streams.keys():
+                raise ValueError("Missing accounts")
+            rows = pl.read_parquet(self.path / "daily.parquet", columns=["choice_id", "trade_date"])
+            if rows.is_duplicated().any() or set(rows["choice_id"]) != {r["choice_id"] for r in self.choices}:
+                raise ValueError("Invalid account coverage")
+        elif self.entry["view"] and not all(
+            (self.path / f"{name}.parquet").is_file() for name in ("rankings", "rebalance")
+        ):
+            raise ValueError("Incomplete ranking")
+        files = files_in(self.directory, self.path) | files_in(self.directory, self.data)
+        if not files:
+            raise ValueError("Empty publication")
+        return Manifest(
             **self.entry,
             filters=list(self.filters.values()),
             choices=self.choices,
+            files=files,
             published_at=datetime.now(UTC).isoformat(),
-            **self.metadata,
-        )
-        if item.view == "backtest":
-            validate_accounts(self.path, item.day, self.choices)
-        elif not (self.path / "rankings.parquet").is_file() or not (self.path / "summary.json").is_file():
-            raise ValueError("Incomplete ranking")
-        return item.model_dump(mode="json", exclude_none=True)
-
-
-def validate_accounts(path, day, choices):
-    import polars as pl
-
-    for choice in choices:
-        account = path / choice["id"]
-        daily = read(account / "daily.json")
-        if not daily or any(not {"trade_date", "net_value"} <= row.keys() for row in daily):
-            raise ValueError("Incomplete account")
-        dates = [row["trade_date"] for row in daily]
-        if (
-            not all(isinstance(d, str) and len(d) == 8 and d.isdigit() for d in dates)
-            or dates != sorted(set(dates))
-            or dates[-1] != day
-            or any(not isfinite(row["net_value"]) for row in daily)
-        ):
-            raise ValueError("Unordered account history")
-        for key in ("positions", "orders"):
-            columns = pl.read_parquet_schema(account / f"{key}.parquet")
-            if not {"trade_date", "ts_code"} <= columns.keys():
-                raise ValueError("Incomplete account rows")
+        ).model_dump(mode="json", exclude_none=True)

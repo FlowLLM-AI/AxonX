@@ -51,7 +51,7 @@ export const implementations = {
   tushare: 'axonx/plugins/a158/data/dataset.py',
   backtest: 'axonx/plugins/a158/strategy/simulation.py',
   queries: 'axonx/plugins/studio/components/studio_reader/local.py',
-  'studio-components': 'axonx/plugins/daily/steps/clock.py',
+  'studio-components': 'axonx/core/schedule/clock.py',
   troubleshooting: 'axonx/core/result/local.py',
   architecture: 'axonx/core/tasks/offline.py',
   'task-protocol': 'axonx/core/schema/result.py',

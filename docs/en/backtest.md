@@ -14,7 +14,7 @@ In the [synthetic run](workflow.md), `cutoff=20240429`. Thursday’s signal can 
 
 ## Follow a score into a pool
 
-[Portfolio construction](../../axonx/plugins/a158/tasks/portfolio.py) first filters buyable securities. The `all` and `hs300` pools share the scores. A positive index weight is required for the latter. Within a pool and date, scores sort descending and the security code breaks ties ascending. Keep the pool fixed when comparing two Top N choices.
+[Portfolio construction](../../axonx/plugins/a158/tasks/selection.py) first filters buyable securities. The `all` and `hs300` pools share the scores. A positive index weight is required for the latter. Within a pool and date, scores sort descending and the security code breaks ties ascending. Keep the pool fixed when comparing two Top N choices.
 
 ## Reconcile the account
 
@@ -24,4 +24,4 @@ The [simulator](../../axonx/plugins/a158/strategy/simulation.py) starts with one
 2. Attempt to sell from the next session after a purchase. A sale credits `amount - fee` with a 0.15% fee.
 3. Walk the first N rankings. Skip holdings and ineligible purchases. A buy costs `amount + fee` with a 0.05% fee. A stock can sell and re-enter on the same day, incurring both fees.
 
-[Query an account](queries.md) for one date and compare `cash + sum(positions.value)` with that day's `net_value`. Record the version, date and choice ID. The example assumes close-price fills and omits order book depth and actual execution timing.
+[Query an account](queries.md) for one date and compare `cash + sum(positions.value)` with that day's `net_value`. Record the producing task, date and choice ID. The example assumes close-price fills and omits order book depth and actual execution timing.

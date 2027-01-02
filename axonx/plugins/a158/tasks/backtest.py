@@ -1,40 +1,48 @@
 from reme_app import register
 
 from axonx.core.result import Publication
-from axonx.core.tasks import OfflineTask
+from axonx.core.tasks import BACKTEST, OfflineTask
 
-from ..schema import Plan
+from ..schema import BacktestRequest
 
 
 @register("a158_backtest")
 class A158BacktestTask(OfflineTask):
-    input_model = Plan
-    stage = "backtest"
-    views = ("backtest",)
+    contract = BACKTEST
+    input_model = BacktestRequest
 
-    def execute_stage(self, ctx, args, run, info):
+    def execute_stage(self, ctx, args, run, *, selection, dataset):
         import polars as pl
 
         from ..strategy.simulation import simulate
 
-        quotes = pl.read_parquet(run.artifacts / "quotes.parquet")
-        ranks = pl.read_parquet(run.artifacts / "ranks.parquet")
+        rows = pl.read_parquet(selection / "data/ranks.parquet")
+        start = pl.read_parquet(selection / "data/sessions.parquet")["trade_date"].min()
+        quotes = pl.read_parquet(dataset / "data/quotes.parquet")
         prices = {
             d: p
-            for (d,), p in quotes.filter(pl.col("trade_date") >= args.cutoff)
+            for (d,), p in quotes.filter(pl.col("trade_date") >= start)
             .partition_by("trade_date", as_dict=True)
             .items()
         }
-        pub = Publication(
-            run.directory, args.family, "backtest", args.batch, args.slot, max(prices), strategy_label="A158"
-        )
-        for (pool,), rows in ranks.partition_by("pool", as_dict=True).items():
+        pub = Publication(run.directory, "a158", "backtest", "1500", max(prices), strategy_label="A158")
+        for pool in ("all", "hs300"):
+            ranks = rows.filter(pl.col("pool") == pool)
             signals = {
-                d: part.head(max(args.tops)).to_dicts()
-                for (d,), part in rows.partition_by("trade_date", as_dict=True).items()
+                d: part.sort("rank").head(max(args.tops)).to_dicts()
+                for (d,), part in ranks.partition_by("trade_date", as_dict=True).items()
             }
             for top in args.tops:
                 ctx.check_cancelled()
-                simulate(pub.portfolio(pool, None, top), prices, signals, top)
-        run.report(self.stage, rows=len(prices))
-        return pub.prepare(snapshot=info["snapshot"])
+                token = pub.choice(
+                    {
+                        "pool": pool,
+                        "top": top,
+                        "buy_cost_rate": args.buy_cost_rate,
+                        "sell_cost_rate": args.sell_cost_rate,
+                    }
+                )
+                daily, frames = simulate(prices, signals, top, args)
+                pub.account(token, daily, frames)
+        run.report(days=len(prices), accounts=len(pub.choices))
+        return pub

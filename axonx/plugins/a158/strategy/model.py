@@ -68,6 +68,20 @@ def predict(frame, model, cutoff):
     rows = frame.filter(pl.col("trade_date") >= cutoff)
     if rows.is_empty():
         raise ValueError("No prediction sessions")
-    return rows.select(
-        "ts_code", "trade_date", "index_weight_hs300", "is_buyable_at_signal", "label_return"
-    ).with_columns(pl.Series("pred", model.predict(matrix(rows), num_threads=4)))
+    return rows.select("ts_code", "trade_date", "trade_time").with_columns(
+        pl.Series("pred", model.predict(matrix(rows), num_threads=4))
+    )
+
+
+def read_features(folder):
+    from finance_mcp.core.files import read
+
+    from axonx.core.schema import DatasetSchema
+
+    info = DatasetSchema.model_validate(read(folder / "metadata.json"))
+    data = pl.read_parquet(folder / "data/features.parquet")
+    if info.columns != list(FEATURES) or any(
+        str(data.schema[f.name]).lower() != f.dtype for f in info.features
+    ):
+        raise ValueError("Feature definition mismatch")
+    return data

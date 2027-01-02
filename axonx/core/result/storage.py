@@ -91,7 +91,7 @@ def record(path):
 
 @contextmanager
 def lock(workspace, *key):
-    """Scope coordination to a single batch or signal across machines."""
+    """Scope coordination to a calculation or publication across machines."""
     suffix = sha256(json.dumps(key).encode()).hexdigest()
     path = checked(workspace, "tasks", f".{suffix}.lock")
     path.parent.mkdir(parents=True, exist_ok=True)

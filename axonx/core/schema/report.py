@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, Field, TypeAdapter, ValidationError, model_validator
+from pydantic import AwareDatetime, Field, model_validator
 from reme_app import Request
 
 Key = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,96}$")]
@@ -42,6 +42,20 @@ class Table(Display):
     columns: list[Display] = Field(min_length=1, max_length=24)
     rows: list[dict[Key, Scalar]] = Field(max_length=100)
 
+    @classmethod
+    def preview(cls, key, label, rows):
+        if not rows:
+            raise ValueError("A preview needs columns")
+        if len(rows) > 100:
+            label += f" · {len(rows) - 100} omitted"
+        return cls(
+            type="table",
+            key=key,
+            label=label,
+            columns=[Display(key=k, label=k.replace("_", " ")) for k in rows[0]],
+            rows=rows[:100],
+        )
+
     @model_validator(mode="after")
     def aligned(self):
         keys = {c.key for c in self.columns}
@@ -50,55 +64,43 @@ class Table(Display):
         return self
 
 
-Block = Annotated[Metric | Line | Table, Field(discriminator="type")]
-_block = TypeAdapter(Block)
+class TaskReport(Request):
+    metrics: list[Metric] = Field(default_factory=list, max_length=32)
+    charts: list[Line] = Field(default_factory=list, max_length=16)
+    tables: list[Table] = Field(default_factory=list, max_length=16)
+
+    @model_validator(mode="after")
+    def bounded(self):
+        blocks = [*self.metrics, *self.charts, *self.tables]
+        if len({b.key for b in blocks}) != len(blocks) or any(
+            len(b.model_dump_json().encode()) > 65536 for b in blocks
+        ):
+            raise ValueError("Duplicate or oversized report block")
+        return self
 
 
-class Progress(Request):
-    stage: Key
-    summary: dict[Key, Scalar] = Field(default_factory=dict, max_length=32)
-    blocks: list[Block] = Field(default_factory=list, max_length=16)
-    omitted: int = Field(default=0, ge=0)
-
-    @model_validator(mode="before")
-    @classmethod
-    def filter_blocks(cls, data):
-        """Apply the same bounds to new reports and records read from another worker."""
-        if not isinstance(data, dict) or not isinstance(data.get("blocks"), (list, tuple)):
-            return data
-        blocks = data["blocks"]
-        valid = {}
-        for item in blocks[:16]:
-            try:
-                block = _block.validate_python(item)
-                if len(block.model_dump_json().encode()) <= 65536:
-                    valid.setdefault(block.key, block)
-            except ValidationError:
-                continue
-        omitted = data.get("omitted", 0)
-        if not isinstance(omitted, int) or omitted < 0:
-            raise ValueError("Invalid omitted count")
-        return {**data, "blocks": list(valid.values()), "omitted": omitted + len(blocks) - len(valid)}
-
-
-class Execution(Request):
-    protocol_version: Literal[1] = 1
+class TaskRef(Request):
     task_name: Key
     task_id: Key
+
+
+class TaskRecord(TaskRef):
     parent_task_id: Key | None = None
+    instance: str | None = None
+    plugin: Key
+    stage: Key
     trigger: Trigger = "manual"
     schedule_name: ScheduleName | None = None
-    status: Literal["running", "succeeded", "failed", "cancelled", "unknown"]
+    status: Literal["running", "succeeded", "failed", "cancelled"] = "running"
+    started: AwareDatetime
     updated: AwareDatetime
-    strategy: Key | None = None
-    batch: Key | None = None
-    slot: Slot | None = None
+    finished: AwareDatetime | None = None
+    error: str | None = None
+    upstream: dict[Key, TaskRef] = Field(default_factory=dict)
+    reused_from: TaskRef | None = None
+    progress: dict[Key, Scalar] = Field(default_factory=dict, max_length=32)
+    implementation: Key
+    snapshot: dict = Field(default_factory=dict)
+    force: bool = False
+    files: dict[str, str] = Field(default_factory=dict)
     day: str | None = Field(default=None, pattern=r"^\d{8}$")
-    stage: Key | None = None
-    error: Key | None = None
-    version: str | None = None
-    reused_from: Key | None = None
-
-
-class TaskRecord(Execution):
-    reports: list[Progress] = Field(default_factory=list)

@@ -1,0 +1,17 @@
+tasks:
+  etl:
+    task_name: a158_etl
+    args:
+      end: "20251231"
+  train:
+    task_name: a158_train
+    args:
+      cutoff: "20250101"
+  predict:
+    task_name: a158_predict
+  evaluate:
+    task_name: a158_evaluate
+  selection:
+    task_name: a158_selection
+  backtest:
+    task_name: a158_backtest

@@ -1,111 +1,101 @@
-"""One execution owns its run directory. Results are invisible until committed."""
+"""A single lifecycle for research, calculations and daily tasks."""
 
 import asyncio
 from abc import ABC, abstractmethod
-from contextlib import nullcontext
+from contextlib import ExitStack
 from datetime import UTC, datetime
 
 from finance_mcp.core.files import atomic
 from reme_app import BaseTask as FrameworkTask
 from reme_app import Request
 
-from ..result import LocalResults, Publication
-from ..result.storage import reference, task_dir
-from ..schema import Progress, TaskRecord
-
-OFFLINE = ("etl", "train", "predict", "portfolio", "backtest")
+from ..result import LocalResults
+from ..result.storage import lock, task_dir
+from ..schema import TaskRecord, TaskReport
 
 
 class Run:
-    def __init__(self, ctx, dimensions):
+    def __init__(self, ctx, stage):
+        self.resources = ExitStack()
         self.ctx = ctx
         self.workspace = ctx.paths.workspace
-        schedule = ctx.schedule_name
+        self.directory = ctx.task_dir
+        if self.directory != task_dir(self.workspace, ctx.task_name, ctx.task_id):
+            raise ValueError("Invalid execution directory")
+        self.data = self.directory / "data"
+        binding = ctx.inputs["tasks"][ctx.task_name]
+        now = datetime.now(UTC)
         self.record = TaskRecord(
-            trigger="scheduled" if schedule else "manual",
-            schedule_name=schedule,
             task_name=ctx.task_name,
             task_id=ctx.task_id,
+            plugin=binding["source"],
+            stage=stage,
+            implementation=binding["implementation"],
             parent_task_id=ctx.parent_task_id,
-            status="running",
-            updated=datetime.now(UTC),
-            **dimensions,
+            started=now,
+            updated=now,
+            schedule_name=ctx.schedule_name,
+            trigger="scheduled" if ctx.schedule_name else "manual",
         )
-        expected = task_dir(self.workspace, ctx.task_name, ctx.task_id)
-        self.directory = ctx.task_dir
-        if self.directory != expected:
-            raise ValueError("Task registration and execution directory disagree")
-        self.artifacts = self.directory / "artifacts"
-        self.artifacts.mkdir(parents=True, exist_ok=False)
+        with lock(self.workspace, "run", ctx.task_name, ctx.task_id):
+            if (self.directory / "run.json").exists():
+                raise ValueError("Task ID already used")
+            self.save()
 
     def save(self):
         self.record.updated = datetime.now(UTC)
-        atomic(self.directory / "metadata.json", self.record.model_dump(mode="json", exclude_none=True))
+        atomic(self.directory / "run.json", self.record.model_dump(mode="json", exclude_none=True))
 
-    def report(self, stage, *, blocks=(), **summary):
-        self.ctx.check_cancelled()
-        progress = Progress(stage=stage, summary=summary, blocks=blocks)
-        self.record.stage = progress.stage
-        self.record.reports.append(progress)
+    def args(self, values):
+        atomic(self.directory / "args.json", values)
         self.save()
-        self.ctx.report(stage=stage, summary=progress.summary)
 
-    def reuse(self, stage, directory, version=None):
-        atomic(self.directory / "source.json", reference(directory))
-        self.record.reused_from = directory.name
-        self.report(stage, reused=True)
-        return {"version": version}
-
-    def finish(self, result, views):
+    def report(self, report: TaskReport | None = None, **progress):
         self.ctx.check_cancelled()
-        if isinstance(result, Publication):
-            if result.path.parent.parent != self.directory or (
-                views is not None and result.entry["view"] not in views
-            ):
-                raise ValueError("Unexpected view for task")
-            entry = result.seal()
-            self.ctx.check_cancelled()
-            result = LocalResults(self.workspace).commit(entry)
-        self.record.version = result.get("version") if result else None
-        self.record.status = "succeeded"
+        if report is not None:
+            atomic(self.directory / "report.json", report.model_dump(mode="json", exclude_none=True))
+        self.record.progress = progress
+        self.save()
+        self.ctx.report(stage=self.record.stage, summary=progress)
+
+    def publish(self, result):
+        self.ctx.check_cancelled()
+        if result.directory != self.directory:
+            raise ValueError("Publication owner mismatch")
+        return LocalResults(self.workspace).commit(result, self.ctx.check_cancelled)
 
 
 class BaseTask(FrameworkTask, ABC):
     input_model = Request
     direct = True
     stage: str
-    views = None
+    dependencies: tuple[str, ...] = ()
 
     @classmethod
-    def inputs(cls, config, paths) -> dict:
-        """Select deployment inputs before the task process starts."""
+    def inputs(cls, config, paths):
         return {}
-
-    def dimensions(self, args):
-        return {}
-
-    def guard(self, run, args):
-        return nullcontext()
 
     def execute(self, ctx):
-        args = ctx.request
-        run = Run(ctx, self.dimensions(args))
-        run.save()
+        run = Run(ctx, self.stage)
+        with run.resources:
+            return self._execute(ctx, run)
+
+    def _execute(self, ctx, run):
         try:
-            if isinstance(args, Request):
-                atomic(run.directory / "input.json", args.model_dump(mode="json"))
-            with self.guard(run, args):
+            ctx.check_cancelled()
+            self.compute(ctx, ctx.request, run)
+            if run.record.status == "running":
                 ctx.check_cancelled()
-                result = self.compute(ctx, args, run)
-                run.finish(result, self.views)
-                run.save()
+                run.record.status = "succeeded"
         except (Exception, asyncio.CancelledError) as exc:
             run.record.status = "cancelled" if isinstance(exc, asyncio.CancelledError) else "failed"
-            run.record.error = type(exc).__name__
-            run.save()
+            run.record.error = type(exc).__name__ + ": " + str(exc)[:512]
             raise
-        return run.record.model_dump(mode="json", exclude={"reports"}, exclude_none=True)
+        finally:
+            run.record.finished = datetime.now(UTC)
+            run.save()
+        return run.record.model_dump(mode="json", exclude_none=True, exclude={"files", "snapshot"})
 
     @abstractmethod
     def compute(self, ctx, args, run):
-        """Use run.report for progress and return a private draft or no publication."""
+        """Resolve the inputs and produce this invocation's result."""

@@ -1,20 +1,12 @@
-import asyncio
 import subprocess
 import sys
 
 import pytest
-from pydantic import ValidationError
 from reme_app import RuntimePlan, register
-from reme_app.components.daemon_client import BaseDaemonClient
 
 from axonx import AxonXApp
 from axonx.core.schedule import market_root
 from axonx.core.tasks import BaseTask
-from axonx.plugins.daily.components.daily_planner import LocalDailyPlanner
-from axonx.plugins.daily.schema import PlannerSettings
-from axonx.plugins.daily.steps.clock import DailyClockStep
-
-__all__ = ["CustomClock", "Forecast"]
 
 
 @register("custom_forecast")
@@ -23,28 +15,6 @@ class Forecast(BaseTask):
 
     def compute(self, ctx, args, run):
         return None
-
-
-@register("custom_clock")
-class CustomClock(DailyClockStep):
-    """Use the same scheduling rules for an application-defined clock."""
-
-
-class ScheduledApp(AxonXApp):
-    backends = (sys.modules[__name__],)
-
-
-def clock_config(mode, backend="daily_clock_step"):
-    return {
-        "plugins": ["daily"],
-        "components": {"daily_planner": {"default": {"backend": "local"}}},
-        "jobs": {
-            "tick": {
-                "expose": False,
-                "steps": [{"backend": backend, "settings": {"mode": mode}}],
-            }
-        },
-    }
 
 
 def test_import_leaves_market_data_and_compute_engine_unloaded():
@@ -57,7 +27,7 @@ assert not empty.plugins.loaded and not empty.config.service.web.enabled
 assert not any(m.startswith("axonx.plugins.") for m in sys.modules)
 studio = AxonXApp.plan({"config": "studio"})
 assert list(studio.plugins.loaded) == ["studio"]
-assert not {"axonx.plugins.a158", "axonx.plugins.daily"} & sys.modules.keys()
+assert not {"axonx.plugins.a158"} & sys.modules.keys()
 default = AxonXApp.plan({})
 assert list(default.plugins.loaded) == ["studio", "a158"]
 assert not {"polars", "lightgbm", "finance_mcp.plugins.finance.data.tushare.store"} & sys.modules.keys()
@@ -71,103 +41,11 @@ def test_plan_checks_the_final_task_name(name):
         @classmethod
         def configure(cls, merged, assembly):
             assembly.registry.add(name, Forecast)
+            super().configure(merged, assembly)
 
     with pytest.raises(ValueError, match="Invalid task name") as error:
         ResearchApp.plan({"plugins": []})
     assert repr(name) in str(error.value)
-
-
-def test_clock_validates_only_the_stages_it_uses():
-    with pytest.raises(ValueError, match="missing task for stage online"):
-        AxonXApp.plan(clock_config("live"), managed=True)
-    with pytest.raises(ValueError, match="missing task for stage compare"):
-        ScheduledApp.plan(clock_config("close", backend="custom_clock"), managed=True)
-    with pytest.raises(ValueError, match="requires a managed service"):
-        ScheduledApp.plan(clock_config("live"))
-
-
-def test_planner_rejects_invalid_windows_and_duplicate_signals():
-    model = {"family": "example", "batch": "spring", "slots": ["1030"]}
-    with pytest.raises(ValueError, match="close_start"):
-        PlannerSettings(close_start="0900", close_end="0700")
-    with pytest.raises(ValidationError, match="distinct model batches") as error:
-        PlannerSettings(models=[model, model])
-    assert error.value.errors()[0]["loc"] == ("models",)
-    for slots in (["1030", "1030"], ["1200"]):
-        with pytest.raises(ValueError, match="signal time"):
-            PlannerSettings(models=[dict(model, slots=slots)])
-
-
-def test_clock_submits_registered_name_from_stage(tmp_path, monkeypatch):
-    args = {"family": "sample", "batch": "one", "slot": "1400", "day": 20261218}
-    monkeypatch.setattr(LocalDailyPlanner, "pending", lambda *_: [("online", args)])
-    requests = []
-
-    class TestDaemon(BaseDaemonClient):
-        async def _send(self, op, **data):
-            requests.append((op, data))
-            return {"active": [], "submit": "test"}[op]
-
-    async def run():
-        async with (
-            TestDaemon() as daemon,
-            ScheduledApp(
-                daemon_client=daemon, workspace={"root": str(tmp_path)}, **clock_config("live")
-            ) as app,
-        ):
-            result = await app.call("tick")
-            assert result.success
-            assert result.answer is None
-
-    asyncio.run(run())
-    assert [op for op, _ in requests] == ["active", "submit"]
-    data = requests[1][1]
-    assert data["name"] == "custom_forecast"
-    assert data["args"] == args
-    assert set(data) == {"name", "args", "caller", "origin"}
-    assert data["origin"]["job"] == "tick"
-
-
-def test_clock_reserves_cpu_and_gpu_only_for_current_tick(monkeypatch):
-    planner = LocalDailyPlanner(
-        settings={"capacity": {"cpu": 2, "gpu": 1}, "resources": {"forecast": {"gpu": 1}}}
-    )
-    targets = {"online": "forecast"}
-    pending = [("online", {"batch": "one"}), ("online", {"batch": "two"})]
-    monkeypatch.setattr(planner, "candidates", lambda *_: pending)
-    assert planner.pending(None, targets, [{"name": "forecast"}]) == []
-    assert planner.pending(None, targets, [{"name": "other"}] * 2) == []
-    assert planner.pending(None, targets, []) == pending[:1]
-    assert planner.pending(None, targets, [{"name": "other"}]) == pending[:1]
-
-
-@pytest.mark.parametrize("status", ["starting", "running", "stopping", "unknown"])
-def test_resumed_schedule_charges_an_unfinished_task_once(monkeypatch, status):
-    from types import SimpleNamespace
-    from unittest.mock import Mock
-
-    from reme_app import Request
-
-    class Signal(Request):
-        batch: str
-        source: str = "fixture"
-
-    planner = LocalDailyPlanner(settings={"capacity": {"cpu": 2}})
-    planner.app = SimpleNamespace(registry=Mock())
-    planner.app.registry.get.return_value.input_model = Signal
-    targets = {"online": "forecast"}
-    pending = [("online", {"batch": "one"}), ("online", {"batch": "two"})]
-    monkeypatch.setattr(planner, "candidates", lambda *_: pending)
-    active = [
-        {
-            "name": "forecast",
-            "status": status,
-            "owner": "app.signals",
-            "args": {"batch": "one", "source": "fixture"},
-        }
-    ]
-    assert planner.pending(None, targets, active, "app.signals") == pending[1:]
-    assert planner.pending(None, targets, active, "other.signals") == pending[:1]
 
 
 def test_market_workspace_resolution_and_recovery(tmp_path, monkeypatch):
@@ -192,8 +70,10 @@ def test_market_workspace_resolution_and_recovery(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="AXON_MARKET_ROOT"):
         restored.snapshot("a158_research")
     assert (
-        AxonXApp.task_inputs(restored.registry.get("task", "a158_train"), restored.config, restored.paths)
-        == {}
+        AxonXApp.task_inputs(restored.registry.get("task", "a158_train"), restored.config, restored.paths)[
+            "tasks"
+        ]
+        == restored.config.registrations
     )
 
 
@@ -201,3 +81,32 @@ def test_market_workspace_resolution_and_recovery(tmp_path, monkeypatch):
 def test_invalid_market_directory_does_not_select_another_archive(value):
     with pytest.raises(ValueError, match="market_root"):
         AxonXApp.plan({"workspace": {"market_root": value}})
+
+
+from types import SimpleNamespace
+
+from axonx.core.schedule.clock import ClockSettings
+from axonx.core.schedule.planner import BaseDailyPlanner, PlannerSettings
+
+
+def test_stage_bindings():
+    plan = AxonXApp.plan({"plugins": ["a158"]})
+    targets = {"train": "a158_train"}
+    assert ClockSettings(plugin="a158", tasks=targets).targets(plan.registry) == targets
+    for plugin, mapping in [("other", targets), ("a158", {}), ("a158", {"train": "a158_predict"})]:
+        with pytest.raises(ValueError):
+            ClockSettings(plugin=plugin, tasks=mapping).targets(plan.registry)
+
+
+@pytest.mark.parametrize("capacity,expected", [(1, 0), (2, 1), (3, 1)])
+def test_planner_respects_active_work(capacity, expected):
+    plan = AxonXApp.plan({"plugins": ["a158"]})
+    active = [{"name": "a158_etl", "args": {"end": "20240102", "force": False, "upstream": {}}}]
+    planner = SimpleNamespace(
+        settings=PlannerSettings(
+            capacity={"cpu": capacity, "gpu": 1}, resources={"a158_etl": {"cpu": 1, "gpu": 0}}
+        ),
+        app=SimpleNamespace(registry=plan.registry),
+        candidates=lambda *_: [("etl", {"end": d}) for d in ("20240102", "20240103", "20240103")],
+    )
+    assert len(BaseDailyPlanner.pending(planner, None, {"etl": "a158_etl"}, active)) == expected

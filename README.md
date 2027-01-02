@@ -27,7 +27,7 @@ Your backtest changed after you raised the portfolio size from 5 stocks to 20. D
 - **[A158](https://flowllm-ai.github.io/AxonX/en/research/workflow)** turns a local market snapshot into 158 features, a LightGBM model, stock rankings and backtest accounts.
 - **[Studio](https://flowllm-ai.github.io/AxonX/en/getting-started/studio)** lets you inspect holdings, orders and net value in a read-only browser and trace the result back to the tasks that produced it.
 
-![The five A158 tasks write separate records. Studio reads the published backtest.](https://raw.githubusercontent.com/FlowLLM-AI/AxonX/main/docs/figure/axonx-research.svg)
+![The six A158 tasks write separate records. Studio reads the published backtest.](https://raw.githubusercontent.com/FlowLLM-AI/AxonX/main/docs/figure/axonx-research.svg)
 
 ## ✨ Why use AxonX?
 
@@ -35,12 +35,12 @@ Your backtest changed after you raised the portfolio size from 5 stocks to 20. D
 | --- | --- |
 | What did the model know on the cutoff date? | Inspect the dates and training report for the run. Training uses labels available before the cutoff. |
 | Can I compare portfolio sizes without retraining? | Use the same ranking for several Top N choices in one backtest. |
-| Which run produced this curve? | Match the published version to the backtest and follow its parent ID to the other four tasks. |
+| Which run produced this curve? | Match the producing task to the backtest and follow its parent ID to the other five tasks. |
 | Can Studio display my own strategy? | [Register a task](https://flowllm-ai.github.io/AxonX/en/plugins/management) and publish a report or account using the [same protocol](https://flowllm-ai.github.io/AxonX/en/reference/task-contracts). |
 
 ## 📰 Latest updates
 
-- **2026-12-30** · [Studio, Daily and A158 are separate plugins](https://github.com/FlowLLM-AI/AxonX/commit/e00fdf7103318df5d1aa2b5d8aeb5cd7616a4ee3). The default app loads Studio and A158. Use `config=studio` to browse existing results on their own.
+- Scheduling is part of Core. Studio and A158 can load independently.
 
 ## 🚀 Quick start
 
@@ -111,28 +111,27 @@ PY
 
 AXON_MARKET_ROOT="$PWD/.axonx/sample/finance/resource/tushare" \
   axonx task workspace.root=./.axonx/research a158_research \
-  batch=sample start=20240101 cutoff=20240429 end=20240531 \
-  'tops=[5,10,20]' rounds=4
+  'tasks={"etl":{"args":{"end":"20240531"}},"train":{"args":{"start":"20240101","cutoff":"20240429","rounds":4}},"backtest":{"args":{"tops":[5,10,20]}}}'
 ```
 
-**2. Find the published version.** Look for five entries in `result` with the same `parent_task_id`. The final entry should have `status` set to `succeeded`. Keep its `version` to identify this backtest.
+**2. Find the backtest.** Group the six stages by `parent_task_id` and keep the backtest producer and `choice_id`.
 
-**3. Compare accounts.** Refresh Studio. Select `A158`, `sample`, `15:00` and the full date range. Keep the stock pool fixed, switch from Top 5 to Top 20 and inspect the holdings on the same day. Two pools and three portfolio sizes give you **six accounts with 25 sessions each**.
+**3. Compare accounts.** Refresh Studio. Select `A158`, `15:00` and the full date range. Keep the stock pool fixed, switch from Top 5 to Top 20 and inspect the holdings on the same day. Two pools and three portfolio sizes give you **six accounts with 25 sessions each**.
 
 ## 🔌 Check a run with an agent
 
 First, confirm what a client can read in terminal B.
 
 ```sh
-axonx list_task_runs batch=sample limit=5 --url http://127.0.0.1:8081
+axonx list_task_runs plugin=a158 limit=7 --url http://127.0.0.1:8081
 axonx list_studio_options --url http://127.0.0.1:8081
 ```
 
 Connect an MCP client to `http://127.0.0.1:8081/mcp`. Use the value of `AXONX_TOKEN` as its bearer token. Keep it out of the prompt. Try asking your agent the following question.
 
-> Which five tasks belong to the sample run? List their statuses, then check that the published version matches the backtest. Which portfolio sizes can I inspect in each pool?
+> Which six tasks belong to the sample run? List their statuses, then check that the producing task matches the backtest. Which portfolio sizes can I inspect in each pool?
 
-To inspect one account with `get_studio_data`, take `view`, `version` and the choice ID from the same [catalog entry](https://flowllm-ai.github.io/AxonX/en/guides/overview). Stop the service with Ctrl+C in terminal A when finished.
+To inspect one account with `get_studio_data`, take `view`, `task_name` + `task_id` and the choice ID from the same [catalog entry](https://flowllm-ai.github.io/AxonX/en/guides/overview). Stop the service with Ctrl+C in terminal A when finished.
 
 ## 🧠 How does AxonX work?
 
@@ -140,13 +139,14 @@ Each stage has its own execution ID. Follow the artifacts from a market snapshot
 
 | Stage | Output | What to inspect |
 | --- | --- | --- |
-| [Prepare](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/etl.py) | `features.parquet`, `quotes.parquet`, `columns.json` | Feature columns and the prices used for valuation |
+| [Prepare](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/etl.py) | `features.parquet`, `quotes.parquet`, `metadata.json` | Feature columns and the prices used for valuation |
 | [Train](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/train.py) | `model.txt` | The fitted model and its training period |
 | [Predict](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/predict.py) | `scores.parquet` | Scores by date and stock |
-| [Rank](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/portfolio.py) | `ranks.parquet` | Rankings for the full market and CSI 300 pools |
+| Evaluate | `daily.parquet` | Rank IC, Top N, IR, Sharpe |
+| [Rank](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/selection.py) | `ranks.parquet` | Rankings for the full market and CSI 300 pools |
 | [Backtest](https://github.com/FlowLLM-AI/AxonX/blob/main/axonx/plugins/a158/tasks/backtest.py) | Published accounts | Daily net value, holdings and orders |
 
-To [change only Top N](https://flowllm-ai.github.io/AxonX/en/research/workflow), reuse the ranking and rerun `a158_backtest`. Include every size you want in the published result. Start a new batch for a different market snapshot, training period or model.
+To [change only Top N](https://flowllm-ai.github.io/AxonX/en/research/workflow), reuse the ranking and rerun `a158_backtest`. Include every size you want in the published result. Matching calculations are reused automatically.
 
 <details>
 <summary>Use your own market snapshot</summary>
@@ -156,11 +156,10 @@ Check the [seven input tables](https://flowllm-ai.github.io/AxonX/en/research/tu
 ```sh
 export AXON_MARKET_ROOT=/path/to/finance-workspace/resource/tushare
 axonx task workspace.root=./.axonx/research a158_research \
-  batch=example start=20190101 cutoff=20240101 end=20241231 \
-  'tops=[5,10,20]' rounds=100
+  'tasks={"etl":{"args":{"end":"20241231"}},"train":{"args":{"start":"20190101","cutoff":"20240101","rounds":100}},"backtest":{"args":{"tops":[5,10,20]}}}'
 ```
 
-Open the `example` batch in Studio. Review the [close-price simulation, fees and trading constraints](https://flowllm-ai.github.io/AxonX/en/research/backtest) before interpreting the curve.
+Open the account list in Studio. Review the [close-price simulation, fees and trading constraints](https://flowllm-ai.github.io/AxonX/en/research/backtest) before interpreting the curve.
 
 </details>
 

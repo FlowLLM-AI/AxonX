@@ -22,13 +22,18 @@ defaults:
         - backend: schedule_status_step
 
     list_studio_options:
-      description: List published Studio views, versions, dates and valid filter combinations.
-      description_zh: 列出 Studio 可查看的页面、版本、交易日和有效筛选组合。
+      description: List published Studio views, executions, dates and valid filter combinations.
+      description_zh: 列出 Studio 可查看的页面、执行记录、交易日和有效筛选组合。
       steps:
         - backend: list_studio_options_step
 
     get_studio_data:
-      description: Read backtest, online prediction or evening comparison data for a published version and filter combination.
-      description_zh: 按页面、版本和筛选组合读取回测、盘中预测或晚间对比数据。
+      description: Read backtest, online prediction or evening comparison data by producing task and filter combination.
+      description_zh: 按页面、执行记录和筛选组合读取回测、盘中预测或晚间对比数据。
       steps:
         - backend: get_studio_data_step
+
+    list_accounts:
+      description: Filter, sort and page the confirmed account summaries.
+      steps:
+        - backend: list_accounts_step

@@ -19,6 +19,8 @@ export type Order = {
   amount?: number;
   notional?: number;
   fee: number;
+  status?: string;
+  reason?: string;
 };
 export type Rank = {
   ts_code: string;
@@ -37,12 +39,24 @@ export type Rank = {
 };
 export type History = {
   daily: Day[];
+  base: number;
+  metrics: Metrics;
+  benchmarks: Record<string, (number | null)[]>;
+  trades?: {
+    ts_code: string;
+    entry_date: string;
+    exit_date: string;
+    realized_return: number;
+    fee: number;
+  }[];
   positions: Position[];
   orders: Order[];
   day: string;
 };
 export type Signal = {
   rows: Rank[];
+  unavailable?: string;
+  rebalance: Record<string, string>[];
   summary: {
     model: string;
     received: string;
@@ -72,18 +86,39 @@ export type Report = {
   updated: string;
   status: string;
   error?: string;
-  strategy?: string;
-  batch?: string;
-  slot?: string;
-  reports: {
-    stage: string;
-    summary: Record<string, Value | null>;
-    blocks: Block[];
-    omitted: number;
+  plugin: string;
+  started: string;
+  finished?: string;
+  market_snapshot?: string;
+  force: boolean;
+  day?: string;
+  progress: Record<string, Value>;
+  upstream: Record<string, Ref>;
+  reused_from?: Ref;
+  report?: { metrics: Block[]; charts: Block[]; tables: Block[] };
+  fields?: {
+    index: number;
+    name: string;
+    dtype: string;
+    shape?: number[];
+    representation?: string;
+    description?: string;
   }[];
+  total_fields?: number;
+  counts?: Record<string, number>;
+  models?: { active_from?: string; version: string; files: number }[];
+};
+export type Ref = { task_name: string; task_id: string };
+export type Metrics = Record<string, number | null>;
+export type Account = Ref & {
+  choice: import("./selection").Choice;
+  start: string;
+  end: string;
+  metrics: Metrics;
 };
 
 type Operation =
+  | "list_accounts"
   | "list_task_runs"
   | "list_schedules"
   | "list_studio_options"
@@ -117,8 +152,9 @@ export async function detail(
     "get_studio_data",
     {
       view: entry.view,
-      version: entry.version,
-      choice_id: choice.id,
+      task_name: entry.task_name,
+      task_id: entry.task_id,
+      choice_id: choice.choice_id,
       day,
     },
     signal,

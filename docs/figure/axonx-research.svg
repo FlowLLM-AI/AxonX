@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 456" role="img" aria-labelledby="title desc">
   <title id="title">AxonX · One A158 research run</title>
-  <desc id="desc">Five tasks turn a snapshot of published market data into a backtest. Each task keeps its own record. Studio can read the account after publication.</desc>
+  <desc id="desc">Six tasks turn a snapshot of published market data into a backtest. Each task keeps its own record. Studio can read the account after publication.</desc>
   <defs>
     <linearGradient id="rise" x1="15" y1="109" x2="67" y2="8" gradientUnits="userSpaceOnUse">
       <stop stop-color="#1665ec"/>
@@ -60,7 +60,7 @@
       </g>
     </g>
     <text x="48" y="25" style="font-size:24px">A158 research</text>
-    <text x="250" y="24" class="mono">❯ axonx task a158_research cutoff=20240101 end=20241231</text>
+    <text x="250" y="24" class="mono">❯ axonx task a158_research</text>
     <circle cx="876" cy="17" r="5" fill="#0ba78b"/>
     <text x="893" y="22" class="small">OFFLINE · 15:00</text>
   </g>
@@ -82,13 +82,13 @@
     <rect x="-82" y="-42" width="164" height="120" class="activity" rx="16"/>
     <g class="ink" transform="translate(0 -9)"><path d="M-20 14h40M-15 7V1M-5 7V-6M5 7V-2M15 7V-14" stroke-width="4.5"/><path d="m-16-9 10-6 10 5 11-9" stroke-width="2" opacity=".45"/></g>
     <text text-anchor="middle" y="32">Predict</text>
-    <text text-anchor="middle" y="56" class="note">Daily scores</text>
+    <text text-anchor="middle" y="56" class="note">Scores · Evaluate</text>
     <path class="wire" d="M89 0h44"/><path class="progress" pathLength="100" d="M90 0h42"/>
   </g>
   <g transform="translate(783 126)" style="--delay:3.9s;color:#00836f">
     <rect x="-82" y="-42" width="164" height="120" class="activity" rx="16"/>
     <g class="ink" transform="translate(0 -9)"><path d="M-7-12H17M-7 0H11M-7 12H4" stroke-width="5"/><path d="M-17-12h.1M-17 0h.1M-17 12h.1" stroke-width="6"/></g>
-    <text text-anchor="middle" y="32">Rank</text>
+    <text text-anchor="middle" y="32">Selection</text>
     <text text-anchor="middle" y="56" class="note">Two pools</text>
     <path class="wire" d="M89 0h44"/><path class="progress" pathLength="100" d="M90 0h42"/>
   </g>
@@ -118,12 +118,12 @@
   <text x="608" y="330" class="mono">tasks/&lt;name&gt;/&lt;id&gt;/</text>
   <path d="M616 340v50h15m-15-27h15" fill="none" stroke="#97b1cf" stroke-width="1.6"/>
   <text x="640" y="367" class="mono">metadata.json</text>
-  <text x="640" y="395" class="mono">artifacts/</text>
+  <text x="640" y="395" class="mono">data/</text>
   <path class="wire" d="M798 359h63"/>
   <g transform="translate(963 341)">
     <g class="seal" stroke="#078979" stroke-width="2.5" fill="#e5f9f4">
       <circle r="22"/><path d="m-10 0 7 7L11-7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
     </g>
-    <text text-anchor="middle" y="51" style="fill:#08796c">Published version</text>
+    <text text-anchor="middle" y="51" style="fill:#08796c">Published results</text>
   </g>
 </svg>

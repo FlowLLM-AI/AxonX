@@ -17,3 +17,4 @@ class ResearchWorkspace(Workspace):
 
 class ResearchConfig(RuntimeConfig):
     workspace: ResearchWorkspace = Field(default_factory=ResearchWorkspace)
+    registrations: dict = Field(default_factory=dict)

@@ -15,6 +15,7 @@ dependencies = [
     "finance-mcp>=0.3.0,<0.4",
     "polars>=1.40,<2",
     "numpy>=2",
+    "pyarrow>=16",
     "lightgbm>=4.5",
     "pydantic>=2.14.4,<3",
 ]
@@ -31,7 +32,6 @@ dev = [
 
 [project.entry-points."axonx.plugins"]
 studio = "axonx.plugins.studio"
-daily = "axonx.plugins.daily"
 a158 = "axonx.plugins.a158"
 
 [project.scripts]
@@ -50,8 +50,7 @@ namespaces = false
 [tool.setuptools.package-data]
 axonx = ["py.typed", "builtin/config/*.yaml", "static/*", "static/assets/*"]
 "axonx.plugins.studio" = ["plugin.yaml"]
-"axonx.plugins.daily" = ["plugin.yaml"]
-"axonx.plugins.a158" = ["plugin.yaml"]
+"axonx.plugins.a158" = ["plugin.yaml","research.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

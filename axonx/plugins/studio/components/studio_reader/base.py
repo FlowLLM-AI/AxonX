@@ -14,3 +14,6 @@ class BaseStudioReader(BaseComponent, ABC):
 
     @abstractmethod
     def detail(self, selection): ...
+
+    @abstractmethod
+    def accounts(self, query): ...

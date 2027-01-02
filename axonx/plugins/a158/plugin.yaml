@@ -3,5 +3,6 @@ backends:
   - tasks.etl
   - tasks.train
   - tasks.predict
-  - tasks.portfolio
+  - tasks.evaluate
+  - tasks.selection
   - tasks.backtest
